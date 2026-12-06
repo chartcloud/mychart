@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elliott Pro Test</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0e1116;--card:#161b22;--line:#252c36;--tx:#e6e9ee;--mu:#8b95a5;--ok:#26a69a;--warn:#e0a526;--bad:#ef5350;--ac:#5b8cff;--grid:#1c222b}
+@media(prefers-color-scheme:light){:root{--bg:#f4f6f9;--card:#fff;--line:#e2e6ec;--tx:#141a22;--mu:#667085;--ok:#0f9d8a;--warn:#b7791f;--bad:#d64545;--ac:#2f62e6;--grid:#eef1f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 Inter,system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px 28px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:18px;font-weight:700;margin:0 0 2px}
+.sub{color:var(--mu);font-size:12.5px;margin-bottom:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px;outline:none}
+input:focus,select:focus{border-color:var(--ac)}
+button{cursor:pointer;font-weight:600}
+button.go{background:var(--ac);border-color:var(--ac);color:#fff}
+button.seg{padding:5px 11px;font-size:12.5px}
+button.seg.on{border-color:var(--ac);color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card+.card{margin-top:14px}
+#chart{height:430px;border-radius:10px;overflow:hidden}
+.v{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dot{width:10px;height:10px;border-radius:50%}
+.vt{font-weight:700;font-size:15px}
+.mu{color:var(--mu)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;margin-top:8px}
+.kv b{text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mu);font-weight:500;text-align:left;padding:4px 0;font-size:12px}
+td{padding:6px 0;border-top:1px solid var(--line)}
+td:last-child,th:last-child{text-align:right}
+.lab{font-size:12px;color:var(--mu);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.row label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}
+.row input{width:100%}
+.warn{color:var(--bad);font-size:12.5px;margin-top:6px}
+#msg{color:var(--mu);padding:30px 0;text-align:center}
+.note{font-size:12px;color:var(--mu);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Elliott Pro Test</h1>
+  <div class="sub">Separate test view. Every count is checked against your own backtest before any target is shown.</div>
+  <div class="bar">
+    <input id="sym" value="BTCUSDT" spellcheck="false" autocapitalize="characters" style="width:130px">
+    <select id="tf"><option value="15m">15m</option><option value="1h" selected>1h</option><option value="4h">4h</option><option value="1d">1d</option></select>
+    <button class="go" id="go">Analyze</button>
+    <span id="alts" style="display:flex;gap:6px"></span>
+  </div>
+  <div id="msg">Press Analyze</div>
+  <div class="grid" id="main" style="display:none">
+    <div class="card"><div id="chart"></div></div>
+    <div>
+      <div class="card" id="verdict"></div>
+      <div class="card" id="levels"></div>
+      <div class="card" id="risk"></div>
+    </div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="../js/23-calibration.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id),CAL=window.EW_CAL||null;
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let chart,candle,line,lines=[],res=null,bars=[],idx=0,atr=0;
+
+const fmt=p=>p>=1000?p.toFixed(1):p>=1?p.toFixed(3):p.toPrecision(4);
+const pct=x=>(x>=0?'+':'')+(x*100).toFixed(2)+'%';
+
+async function load(sym,tf){
+  let err;
+  for(const h of HOSTS){
+    try{const r=await fetch(`${h}/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000`);
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const a=await r.json();return a.map(k=>({t:Math.floor(k[0]/1000),o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}
+    catch(e){err=e}
+  }
+  throw err;
+}
+function atr14(b){let a=0;for(let i=0;i<b.length;i++){const q=i?b[i-1].c:b[i].c,tr=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-q),Math.abs(b[i].l-q));a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14}return a}
+
+/* measured result of this pattern in the backtest */
+function verdict(c){
+  const k=c.kind+'-'+c.phase,s=CAL&&CAL.by&&CAL.by[k];
+  if(!s)return{k,lvl:'none',t:'Not measured',d:'This pattern was never tested, so no target is shown.',s:null};
+  const ch=s.chance,strict=s.right-s.moe>ch&&s.h1>50&&s.h2>50;
+  if(strict)return{k,lvl:'edge',t:'Measured edge',d:'Beat chance with margin, in both halves of the data.',s};
+  if(s.right>ch)return{k,lvl:'weak',t:'Weak, not proven',d:'Slightly above chance, but inside the margin of error or not stable in both halves.',s};
+  return{k,lvl:'none',t:'No edge',d:'Not better than a coin flip in the backtest, so no target is shown.',s};
+}
+function odds(arr,k){ /* arr = % at CAL.lv.ks */
+  const ks=CAL.lv.ks;if(k<=ks[0])return arr[0];if(k>=ks[ks.length-1])return arr[arr.length-1];
+  let i=0;while(ks[i+1]<k)i++;const f=(k-ks[i])/(ks[i+1]-ks[i]);return arr[i]+(arr[i+1]-arr[i])*f}
+
+function clearLines(){lines.forEach(l=>candle.removePriceLine(l));lines=[]}
+function addLine(p,c,t,st){lines.push(candle.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:t}))}
+
+function draw(){
+  const c=res.counts[idx],v=verdict(c),cur=bars[bars.length-1].c,show=v.lvl==='edge'||v.lvl==='weak';
+  clearLines();
+  line.setData(c.pts.map(p=>({time:bars[Math.min(p.i,bars.length-1)].t,value:p.p})));
+  const n=c.next,tg=show?(n.legs||[]):[],inv=n.inv;
+  const col={edge:css('--ok'),weak:css('--warn'),none:css('--bad')}[v.lvl];
+  if(inv)addLine(inv.p,css('--bad'),'Invalid',2);
+  tg.slice(0,3).forEach((g,i)=>addLine(g.p,col,i?'T'+(i+1):'Target',0));
+
+  /* verdict card */
+  const s=v.s;
+  $('verdict').innerHTML=`<div class="v"><span class="dot" style="background:${col}"></span><span class="vt">${v.t}</span></div>
+  <div class="mu">${v.d}</div>
+  <div class="kv"><span class="mu">Pattern</span><b>${c.kind==='impulse'?'Impulse, wave '+c.phase:'Correction, '+c.phase}</b>
+  <span class="mu">Fit score</span><b>${Math.round(c.score)} (${c.conf})</b>
+  ${s?`<span class="mu">Direction right in test</span><b>${s.right}%</b>
+  <span class="mu">Chance level</span><b>${s.chance}%</b>
+  <span class="mu">Margin of error</span><b>±${s.moe}</b>
+  <span class="mu">First / second half</span><b>${s.h1}% / ${s.h2}%</b>
+  <span class="mu">Tests</span><b>${s.n}</b>`:''}</div>
+  ${CAL?`<div class="note">All patterns together: right ${CAL.all.right}% vs chance ${CAL.all.chance}% (${CAL.all.n} tests, ${CAL.markets} markets).</div>`:''}`;
+
+  /* levels card */
+  let h=`<div class="lab">Levels</div>`;
+  if(!show&&!inv)h+=`<div class="mu">No levels for this count.</div>`;
+  else{
+    h+=`<table><tr><th></th><th>Price</th><th>Distance</th><th>Reached in 12 / 48 candles</th></tr>`;
+    const row=(l,p,color)=>{const d=(p-cur)/cur,k=Math.abs(p-cur)/atr,o=CAL&&CAL.lv?`${odds(CAL.lv.h12,k).toFixed(0)}% / ${odds(CAL.lv.h48,k).toFixed(0)}%`:'-';
+      return `<tr><td style="color:${color};font-weight:600">${l}</td><td>${fmt(p)}</td><td>${pct(d)}</td><td>${o}</td></tr>`};
+    tg.slice(0,3).forEach((g,i)=>h+=row(i?'T'+(i+1):'Target',g.p,col));
+    if(inv)h+=row('Invalid',inv.p,css('--bad'));
+    h+=`</table><div class="note">${inv?'Invalid: '+inv.l+'. If price reaches it, the count is wrong.':''}</div>`;
+  }
+  if(!show)h+=`<div class="note">Targets are hidden because this pattern has no proven edge.</div>`;
+  $('levels').innerHTML=h;
+
+  /* risk card */
+  if(!show||!tg.length||!inv){$('risk').style.display='none';return}
+  $('risk').style.display='';
+  const up=tg[0].p>cur;
+  $('risk').innerHTML=`<div class="lab">Position size</div>
+  <div class="row"><div><label>Account</label><input id="acc" type="number" value="1000" min="0"></div><div><label>Risk %</label><input id="rk" type="number" value="1" min="0" step="0.1"></div></div>
+  <div class="row"><div><label>Entry</label><input id="en" type="number" value="${cur}" step="any"></div><div><label>Stop (invalid level)</label><input id="st" type="number" value="${inv.p}" step="any"></div></div>
+  <div id="rout"></div>`;
+  const calc=()=>{
+    const A=+$('acc').value,R=+$('rk').value,E=+$('en').value,S=+$('st').value,T=tg[0].p,d=Math.abs(E-S);
+    if(!(A>0&&R>0&&E>0&&d>0)){$('rout').innerHTML='<div class="mu">Enter valid numbers.</div>';return}
+    const bad=up?S>=E:S<=E,risk=A*R/100,u=risk/d,rr=Math.abs(T-E)/d;
+    $('rout').innerHTML=`<div class="kv"><span class="mu">Direction</span><b>${up?'Long':'Short'}</b>
+    <span class="mu">Max loss</span><b>${risk.toFixed(2)}</b>
+    <span class="mu">Size (units)</span><b>${u>=1?u.toFixed(3):u.toPrecision(3)}</b>
+    <span class="mu">Position value</span><b>${(u*E).toFixed(2)}</b>
+    <span class="mu">Reward : risk (Target)</span><b>${rr.toFixed(2)} : 1</b></div>`+(bad?`<div class="warn">Stop is on the wrong side of entry for a ${up?'long':'short'}.</div>`:'');
+  };
+  ['acc','rk','en','st'].forEach(i=>$(i).oninput=calc);calc();
+}
+
+function altButtons(){
+  $('alts').innerHTML=res.counts.length>1?res.counts.map((_,i)=>`<button class="seg ${i===idx?'on':''}" data-i="${i}">Alt ${i+1}</button>`).join(''):'';
+  $('alts').querySelectorAll('button').forEach(b=>b.onclick=()=>{idx=+b.dataset.i;altButtons();draw()});
+}
+
+function mkChart(){
+  if(chart){chart.remove()}
+  chart=LightweightCharts.createChart($('chart'),{autoSize:true,layout:{background:{color:'transparent'},textColor:css('--mu'),fontFamily:'Inter'},
+    grid:{vertLines:{color:css('--grid')},horzLines:{color:css('--grid')}},rightPriceScale:{borderColor:css('--line')},timeScale:{borderColor:css('--line'),timeVisible:true}});
+  candle=chart.addCandlestickSeries({upColor:css('--ok'),downColor:css('--bad'),borderVisible:false,wickUpColor:css('--ok'),wickDownColor:css('--bad')});
+  line=chart.addLineSeries({color:css('--ac'),lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+}
+
+async function analyze(){
+  const sym=$('sym').value.trim().toUpperCase(),tf=$('tf').value,msg=$('msg');
+  msg.style.display='';msg.textContent='Loading...';$('main').style.display='none';$('alts').innerHTML='';
+  try{bars=await load(sym,tf)}catch(e){msg.textContent='Could not load '+sym+' ('+(e.message||e)+')';return}
+  if(!CAL){msg.textContent='Calibration file not found (js/23-calibration.js). Keep this folder inside the project.';return}
+  atr=atr14(bars);
+  try{res=EWE.run(bars,{})}catch(e){msg.textContent='Count failed: '+e.message;return}
+  if(!res.counts.length){msg.textContent='No valid count: '+(res.why||'nothing found');return}
+  msg.style.display='none';$('main').style.display='';
+  mkChart();candle.setData(bars.map(b=>({time:b.t,open:b.o,high:b.h,low:b.l,close:b.c})));
+  idx=0;altButtons();draw();
+  const first=res.counts[0].pts[0].i;chart.timeScale().setVisibleLogicalRange({from:Math.max(0,first-10),to:bars.length+8});
+}
+$('go').onclick=analyze;
+$('sym').onkeydown=e=>{if(e.key==='Enter')analyze()};
+})();
+</script>
+</body>
+</html>
