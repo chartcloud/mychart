@@ -6,7 +6,7 @@ const IS={cur:'M9 5v16l4-4 3 6 2.2-1-3-6H21z',mag:'M8 5v9a6 6 0 0 0 12 0V5h-4v9a
 const side=$('#side'),fly=$('#fly');
 side.innerHTML=`<button class="t" id="tcur" title="Cursor (Esc)">${svg(IS.cur)}</button>`+GROUPS.map(g=>`<button class="t g" data-g="${g.id}" title="${g.nm}"></button>`).join('')+
   `<hr><button class="t" id="tmag" title="Magnet: snap to OHLC (hold Shift to bypass)">${svg(IS.mag)}</button><button class="t" id="thide" title="Hide drawings"></button>`+
-  `<button class="t" id="tundo" title="Undo (Ctrl+Z)">${svg(IS.undo)}</button><button class="t" id="tredo" title="Redo (Ctrl+Y)">${svg(IS.redo)}</button><button class="t" id="tdel" title="Remove all drawings">${svg(I2.trash)}</button>`;
+  `<button class="t" id="tundo" title="Undo (Ctrl+Z)">${svg(IS.undo)}</button><button class="t" id="tredo" title="Redo (Ctrl+Y)">${svg(IS.redo)}</button><button class="t" id="tdel" title="Remove all drawings">${svg(I2.trash)}</button><hr><button class="t" id="tthm" title="Light / dark mode"></button>`;
 function urUI(){const u=$('#tundo'),r=$('#tredo');if(u)u.classList.toggle('dis',!HIST.length);if(r)r.classList.toggle('dis',!RED.length)}
 function sideIcons(){urUI();
   $$('#side [data-g]').forEach(b=>{const g=b.dataset.g;b.innerHTML=icon(S.gl[g]||GROUPS.find(x=>x.id===g).def);b.classList.toggle('on',!!tool&&TOOLS[tool].g===g)});
@@ -32,6 +32,7 @@ side.addEventListener('click',e=>{
   if(b.id==='tcur')setTool(null);
   if(b.id==='tmag'){S.mag=!S.mag;saveS();sideIcons()}
   if(b.id==='thide'){S.hide=!S.hide;saveS();select(null);sideIcons()}
+  if(b.id==='tthm'){S.theme=S.theme==='dark'?'light':'dark';saveS();theme()}
   if(b.id==='tundo')undo();
   if(b.id==='tredo')redo();
   if(b.id==='tdel'&&DR.length&&confirm('Remove all drawings on '+S.sym+'?')){snap();DR=[];saveDR();select(null)}

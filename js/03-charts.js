@@ -55,6 +55,7 @@ function theme(){
   candle.applyOptions({upColor:bg,downColor:ink,borderUpColor:ink,borderDownColor:ink,wickUpColor:ink,wickDownColor:ink});
   volData();
   $('#thm').innerHTML=`<svg viewBox="0 0 28 28"><path d="${d?ICON.sun:ICON.moon}"/></svg>`;
+  const tt=$('#tthm');if(tt)tt.innerHTML=svg(d?ICON.sun:ICON.moon);
 }
 function volData(){
   if(!BARS.length)return;const u='rgba(38,166,154,.5)',w='rgba(239,83,80,.5)';

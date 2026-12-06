@@ -10,9 +10,9 @@ $('#sym').addEventListener('change',e=>{
 });
 $('#sym').addEventListener('focus',e=>e.target.select());
 $('#tf').innerHTML=Object.keys(TF).map(k=>`<option>${k}</option>`).join('');
-const favTF=()=>Array.isArray(S.ftf)?Object.keys(TF).filter(k=>S.ftf.includes(k)):QUICK;
+const favTF=()=>Array.isArray(S.ftf)&&S.ftf.length<=4?Object.keys(TF).filter(k=>S.ftf.includes(k)):QUICK;
 function qtfBuild(){$('#qtf').innerHTML=favTF().map(k=>`<button class="b" data-k="${k}">${k}</button>`).join('');$$('#qtf .b').forEach(b=>b.classList.toggle('on',b.dataset.k===S.tf));$('#tf').style.color=favTF().includes(S.tf)?'':'var(--acc)'}
-function tfFav(k){const c=favTF();S.ftf=c.includes(k)?c.filter(x=>x!==k):c.concat(k);saveS();qtfBuild()}
+function tfFav(k){const c=favTF();S.ftf=c.includes(k)?c.filter(x=>x!==k):c.concat(k).slice(-4);saveS();qtfBuild()}
 qtfBuild();
 function setTF(k){
   try{setAuto(true)}catch(e){}

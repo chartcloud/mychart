@@ -543,3 +543,60 @@ html,body{background:#000}
 .dbar i{position:absolute;top:-3px;width:3px;height:10px;border-radius:2px;background:#fff}
 .dvol{margin-top:14px;display:flex;justify-content:space-between;color:#8c8c91;font-size:12.5px}.dvol b{color:#e3e3e6;font-weight:600}
 @media(max-height:760px){#wd{display:none}}
+
+#thm{display:none}
+
+/* ---------- modern polish (visual only, no layout change) ---------- */
+:root{--r:10px;--ease:cubic-bezier(.2,.7,.2,1)}
+#bar,#side,#fly,#drawer,#wl{--pan:#0e0f12;--bg:#16181d;--line:#262a31;--hi:#232730;--txt:#dfe3ea;--mut:#8b919c}
+html,body{background:#090a0c}
+#bar{height:50px;gap:6px;padding:0 12px;background:#0e0f12}
+#side{background:#0e0f12;padding:8px 0;gap:4px}
+#stack{border-radius:var(--r);box-shadow:0 0 0 1px rgba(255,255,255,.04)}
+#wl{border-left:0;border-radius:var(--r);margin:0 6px 6px 0;box-shadow:0 0 0 1px rgba(255,255,255,.05)}
+.b,#side .t{border-radius:8px}
+.b:hover,#side .t:hover{background:var(--hi)}
+/* timeframe pills */
+#qtf{gap:2px;padding:3px;background:#16181d;border-radius:10px}
+#qtf .b{height:28px;padding:0 11px;font-weight:600;font-size:12.5px;border-radius:8px}
+#qtf .b.on{background:#fff;color:#0e0f12}
+#tf{height:28px;font-weight:600;font-size:12.5px;padding:0 6px;border-radius:8px}
+/* inputs */
+#sym,#ex,.wsb{background:#16181d;border:1px solid transparent;border-radius:9px}
+#sym:hover,#ex:hover{border-color:var(--line)}
+#sym:focus,.wsb:focus-within{border-color:#4c5260;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+/* menus and floating bars */
+#fly{border-radius:12px;border:1px solid var(--line);background:rgba(18,20,24,.96);backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(0,0,0,.55)}
+#fly.open{display:block}
+#fly .i{border-radius:8px}
+#pbar{border-radius:12px;background:rgba(14,15,18,.9);backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
+/* selected-tool indicator */
+#side .t.on{background:var(--hi);box-shadow:inset 2px 0 #fff}
+/* watchlist rows */
+.wr{border-bottom-color:rgba(255,255,255,.05)}
+.wr:hover{background:#16181d}
+.wr.on{background:#1b1e25;border-radius:10px}
+/* thin scrollbars */
+*{scrollbar-width:thin;scrollbar-color:#2b2f37 transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2b2f37;border-radius:8px}
+/* readable numbers */
+body{font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:.005em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* hide the buttons now inside the View menu (they stay in the DOM and keep working) */
+#log,#vlg,#vtg,#vpn{display:none}
+.pm{position:fixed;z-index:3000;display:none;min-width:190px;padding:6px;border-radius:12px;background:rgba(18,20,24,.97);border:1px solid #262a31;box-shadow:0 16px 40px rgba(0,0,0,.55);color:#dfe3ea}
+.pm.open{display:block}
+.pm button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;height:34px;padding:0 10px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left}
+.pm button:hover{background:#232730}.pm button.dn{color:#ef5350}
+.pm i{width:30px;height:18px;border-radius:9px;background:#2b2f37;position:relative;flex:none}
+.pm i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#8b919c}
+.pm i.on{background:#fff}.pm i.on::after{left:14px;background:#0e0f12}
+#cmdk{position:fixed;inset:0;z-index:4000;display:none;background:rgba(0,0,0,.45);align-items:flex-start;justify-content:center;padding-top:12vh}
+#cmdk.open{display:flex}
+#cmdk>input{width:min(560px,92vw);height:48px;padding:0 16px;border:1px solid #262a31;border-radius:12px 12px 0 0;background:#0e0f12;color:#dfe3ea;font-size:15px;outline:none}
+#cmdk>div{position:absolute;top:calc(12vh + 48px);width:min(560px,92vw);max-height:50vh;overflow:auto;background:#0e0f12;border:1px solid #262a31;border-top:0;border-radius:0 0 12px 12px;color:#dfe3ea;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+.ci{display:flex;align-items:center;gap:12px;padding:9px 16px;cursor:pointer}
+.ci.on,.ci:hover{background:#232730}
+.ci em{font-style:normal;font-size:11px;color:#8b919c;width:70px;flex:none}.ci b{font-weight:500;flex:1}.ci small{color:#8b919c}
+.ce{padding:16px;color:#8b919c}
