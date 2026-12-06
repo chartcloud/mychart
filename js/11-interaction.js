@@ -66,7 +66,7 @@ function indHandles(){
   const ls=indLines(SELI).filter(a=>a&&a.length);if(!ls.length||S.hid[SELI])return;
   const lr=chart.timeScale().getVisibleLogicalRange();if(!lr)return;
   const i0=Math.max(0,Math.ceil(lr.from)),i1=Math.min(BARS.length-1,Math.floor(lr.to)),n=i1-i0;if(n<6)return;
-  cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();cx.lineWidth=2;cx.strokeStyle='#4f8cff';cx.fillStyle=BGC();
+  cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();cx.lineWidth=2;cx.strokeStyle='#2962ff';cx.fillStyle=BGC();
   ls.forEach((a,j)=>{for(let m=0;m<6;m++){const i=Math.round(i0+(m+.12+.76*((j*.37)%1))*n/6),v=a[i];if(v==null)continue;const x=XL(i),y=Y(v);if(x==null||y==null)continue;cx.beginPath();cx.arc(x,y,4.5,0,7);cx.fill();cx.stroke()}});
   cx.restore();
 }

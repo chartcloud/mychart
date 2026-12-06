@@ -19,33 +19,33 @@ async function pull(ask){if(!sb||!user)return;
     if(rt>lt){if(ask&&!confirm('Newer work found from another device. Load it now?'))return;apply(r.keys||{},rt);location.reload()}
     else if(lt>rt)await push();else st('Up to date')}catch(e){st('Cloud error: '+((e&&(e.message||e.error_description))||'network'))}}
 const css=document.createElement('style');css.textContent=`
-#cmod{position:fixed;inset:0;background:rgba(4,6,10,.62);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}#cmod.open{display:flex}
-#cbox{width:min(400px,100%);background:#10131a;color:#e3e6ec;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-size:13px;max-height:92vh;overflow:auto}
+#cmod{position:fixed;inset:0;background:rgba(7,7,7,.62);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}#cmod.open{display:flex}
+#cbox{width:min(400px,100%);background:#141414;color:#e7e7e7;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-size:13px;max-height:92vh;overflow:auto}
 #cbox .ch{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-#cbox .ci{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(91,140,255,.14);color:#5b8cff;flex:none}
+#cbox .ci{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,0.077);color:#ffffff;flex:none}
 #cbox .ci svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cbox h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
-#cbox .ch p{margin:2px 0 0;color:#8b93a1;font-size:12px;line-height:1.4}
+#cbox .ch p{margin:2px 0 0;color:#959595;font-size:12px;line-height:1.4}
 #cbox .ch>div:nth-child(2){flex:1;min-width:0}
-#cbox .cxb{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#8b93a1;cursor:pointer;font-size:14px;flex:none}#cbox .cxb:hover{background:#1d222d;color:#fff}
-#cbox input{width:100%;height:44px;margin:0 0 10px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:#161a23;color:#e3e6ec;padding:0 13px;outline:none;font-size:14px}
-#cbox input::placeholder{color:#6b7383}
-#cbox input:focus{border-color:#5b8cff;box-shadow:0 0 0 3px rgba(91,140,255,.2)}
-#cbox input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #161a23 inset;-webkit-text-fill-color:#e3e6ec;caret-color:#e3e6ec}
+#cbox .cxb{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#959595;cursor:pointer;font-size:14px;flex:none}#cbox .cxb:hover{background:#242424;color:#fff}
+#cbox input{width:100%;height:44px;margin:0 0 10px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:#1c1c1c;color:#e7e7e7;padding:0 13px;outline:none;font-size:14px}
+#cbox input::placeholder{color:#767676}
+#cbox input:focus{border-color:#ffffff;box-shadow:0 0 0 3px rgba(255,255,255,0.11)}
+#cbox input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #1c1c1c inset;-webkit-text-fill-color:#e7e7e7;caret-color:#e7e7e7}
 #cbox button{font:inherit;cursor:pointer}
 #cbox .gbtn,#cbox .pbtn,#cbox .sbtn{width:100%;height:44px;border-radius:11px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;border:1px solid transparent;transition:background .12s}
-#cbox .gbtn{background:#fff;color:#1f1f1f}#cbox .gbtn:hover{background:#eef0f4}
-#cbox .pbtn{background:#5b8cff;color:#fff}#cbox .pbtn:hover{background:#6c99ff}
-#cbox .sbtn{background:#161a23;color:#e3e6ec;border-color:rgba(255,255,255,.09)}#cbox .sbtn:hover{background:#1d222d}
-#cbox .lnk{display:block;margin:6px auto 0;border:0;background:none;color:#8b93a1;font-size:12.5px;padding:6px}#cbox .lnk:hover{color:#fff}
-#cbox .or{display:flex;align-items:center;gap:10px;margin:14px 0;color:#6b7383;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+#cbox .gbtn{background:#fff;color:#1f1f1f}#cbox .gbtn:hover{background:#f1f1f1}
+#cbox .pbtn{background:#fff;color:#0a0a0a}#cbox .pbtn:hover{background:#e6e6e6}
+#cbox .sbtn{background:#1c1c1c;color:#e7e7e7;border-color:rgba(255,255,255,.09)}#cbox .sbtn:hover{background:#242424}
+#cbox .lnk{display:block;margin:6px auto 0;border:0;background:none;color:#959595;font-size:12.5px;padding:6px}#cbox .lnk:hover{color:#fff}
+#cbox .or{display:flex;align-items:center;gap:10px;margin:14px 0;color:#767676;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
 #cbox .or::before,#cbox .or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
 #cbox .row2{display:flex;gap:8px}#cbox .row2 .sbtn,#cbox .row2 .pbtn{margin-bottom:0}
-#cbox .acc{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:14px;border-radius:12px;background:#161a23;border:1px solid rgba(255,255,255,.07)}
-#cbox .av2{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#5b8cff;color:#fff;font-weight:700;font-size:15px;flex:none;text-transform:uppercase}
+#cbox .acc{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:14px;border-radius:12px;background:#1c1c1c;border:1px solid rgba(255,255,255,.07)}
+#cbox .av2{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0a0a0a;font-weight:700;font-size:15px;flex:none;text-transform:uppercase}
 #cbox .acc b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cbox .acc small{color:#2ebd85;font-size:11.5px}
-#cbox #cmsg{min-height:18px;margin-top:10px;color:#8b93a1;font-size:12px;text-align:center;line-height:1.4}
-#cbox code{background:#161a23;padding:1px 5px;border-radius:4px}
+#cbox #cmsg{min-height:18px;margin-top:10px;color:#959595;font-size:12px;text-align:center;line-height:1.4}
+#cbox code{background:#1c1c1c;padding:1px 5px;border-radius:4px}
 `;document.head.appendChild(css);
 const bar=document.getElementById('thm'),btn=document.createElement('button');btn.className='b';btn.id='cloud';btn.title='Cloud sync';btn.textContent='☁';bar.parentNode.insertBefore(btn,bar);
 const m=document.createElement('div');m.id='cmod';m.innerHTML='<div id="cbox"></div>';document.body.appendChild(m);

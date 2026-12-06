@@ -27,19 +27,33 @@ function renderWL(){
   const tabs=[['all','All',n],['up','Gainers',up],['dn','Losers',dn],['pin','Pinned',pins]].map(([k,t,c])=>`<button data-wf="${k}" class="${wf===k?'on':''}">${t}<em>${c}</em></button>`).join('');
   const head=n?`<div class="wsum"><div class="pulse" title="Gainers vs losers">${cn?`<i class="up" style="flex:${up||.0001}"></i><i class="dn" style="flex:${dn||.0001}"></i>`:'<i style="flex:1;background:rgba(255,255,255,.08)"></i>'}</div><div class="pr"><span><b class="up">▲ ${up}</b> <b class="dn">▼ ${dn}</b></span><span>${cn?'avg '+(avg>=0?'+':'')+avg.toFixed(2)+'%':''}</span><span class="sp"></span><span class="live" title="Last update">${WLU?new Date(WLU).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''}</span><select class="wli" title="Auto refresh">${[[5,'5s'],[15,'15s'],[30,'30s'],[60,'60s'],[0,'Off']].map(([v,t])=>`<option value="${v}"${v===wi?' selected':''}>${t}</option>`).join('')}</select></div><div class="wtabs">${tabs}</div></div>`:'';
   const keep=i=>{const f=S.fav[i],q=PX[f.e+':'+f.s];return wf==='all'||(wf==='pin'&&f.pin)||(wf==='up'&&q&&q.c!=null&&q.c>=0)||(wf==='dn'&&q&&q.c!=null&&q.c<0)};
-  const rows=wlOrder().filter(keep).map(i=>{const f=S.fav[i],k=f.e+':'+f.s,q=PX[k],c=q&&q.c!=null?q.c:null,fl=FL[k],sp=SP[k]&&SP[k].a,on=f.s===S.sym&&f.e===S.ex;
-    const pos=q&&q.h!=null&&q.l!=null&&isFinite(q.h)&&isFinite(q.l)&&q.h>q.l?Math.max(0,Math.min(1,(+q.p-q.l)/(q.h-q.l))):null;
-    return `<div class="wr${on?' on':''}${fl?' f'+fl:''}${q?'':' ld'}" data-i="${i}" title="${f.s} · ${EXN[f.e]}">${wlAv(f.s)}<span class="s"><b>${f.pin?'<i class="pn">★</i>':''}${f.s}</b>${f.al&&f.al.length?'<i class="al">🔔</i>':''}<small>${EXN[f.e]}</small></span><span class="k">${sp?sparkSVG(sp):''}</span><span class="p">${q?wlFmt(q.p):'<i class="sk"></i>'}</span><span class="m">${pos!=null?`<span class="rb" title="24h range"><i style="left:calc(${(pos*100).toFixed(0)}% - 1px)"></i></span>`:''}<em>${q&&q.v!=null?(wlV(q.v)?'Vol '+wlV(q.v):''):''}</em></span><span class="c pill ${c==null?'':c>=0?'up':'dn'}">${c==null?'':(c>=0?'+':'')+c.toFixed(2)+'%'}</span><div class="ac"><button data-pin="${i}">${f.pin?'★ Unpin':'☆ Pin'}</button><button data-al="${i}">🔔 Alert</button><button class="x" data-x="${i}">✕ Remove</button></div></div>`});
+  const dec=t=>{const m=String(t).replace(/,/g,'').split('.')[1];return m?Math.min(m.length,8):0},sg=(v,d)=>(v>=0?'+':'−')+Math.abs(v).toFixed(d);
+  const rows=wlOrder().filter(keep).map(i=>{const f=S.fav[i],k=f.e+':'+f.s,q=PX[k],c=q&&q.c!=null?q.c:null,fl=FL[k],on=f.s===S.sym&&f.e===S.ex,cl=c==null?'':c>=0?'up':'dn';
+    let ab='';if(q&&c!=null&&isFinite(+q.p)){const p=+q.p;ab=sg(p-p/(1+c/100),dec(wlFmt(p)))}
+    return `<div class="wr${on?' on':''}${fl?' f'+fl:''}${q?'':' ld'}" data-i="${i}" title="${f.s} · ${EXN[f.e]}"><span class="s">${wlAv(f.s)}<b>${f.pin?'<i class="pn">★</i>':''}${f.s}</b>${f.al&&f.al.length?'<i class="al">🔔</i>':''}</span><span class="p">${q?wlFmt(q.p):'<i class="sk"></i>'}</span><span class="ab ${cl}">${ab}</span><span class="c ${cl}">${c==null?'':sg(c,2)+'%'}</span><div class="ac"><button data-pin="${i}" title="${f.pin?'Unpin':'Pin'}">${f.pin?'★':'☆'}</button><button data-al="${i}" title="Price alert">🔔</button><button class="x" data-x="${i}" title="Remove">✕</button></div></div>`});
+  const colh='<div class="wcol2"><span>Symbol</span><span>Last</span><span>Chg</span><span>Chg%</span></div>';
   const empty=`<div class="we"><div class="we-i"><svg viewBox="0 0 28 28"><path d="M14 4l3 6.5 7 .8-5.2 4.8 1.5 7L14 19.6 7.7 23l1.5-7L4 11.3l7-.8z"/></svg></div><h4>Build your watchlist</h4><p>Track prices, spot movers and set price alerts.</p><button class="wbtn" data-addcur>＋ Add ${S.sym}</button><div class="wq">${['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT'].map(x=>`<button data-qa="${x}">${wlBase(x)}</button>`).join('')}</div></div>`;
-  $('#wll').innerHTML=n?head+(rows.length?rows.join(''):'<div class="we sm">Nothing in this filter yet.</div>'):empty;
-  for(const k in FL)delete FL[k]}
+  $('#wll').innerHTML=n?head+(rows.length?colh+rows.join(''):'<div class="we sm">Nothing in this filter yet.</div>'):empty;
+  for(const k in FL)delete FL[k];wlDetail()}
+function wlDetail(){
+  const el=$('#wd');if(!el)return;const k=S.ex+':'+S.sym,q=PX[k];
+  if(!q){el.innerHTML='';if($('#wrap').classList.contains('wl')&&Date.now()-(wlDetail.t||0)>10000){wlDetail.t=Date.now();tick({e:S.ex,s:S.sym}).then(d=>{PX[k]=d;wlDetail()}).catch(()=>{})}return}
+  const c=q.c,cl=c==null?'':c>=0?'up':'dn',p=+q.p,t=wlFmt(q.p),hd=t.length>2?t.slice(0,-2):'',tl=t.length>2?t.slice(-2):t,base=wlBase(S.sym),quote=S.sym.slice(base.length),
+    d=String(t).replace(/,/g,'').split('.')[1],dd=d?Math.min(d.length,8):0,ab=c!=null&&isFinite(p)?(p-p/(1+c/100)):null,
+    pos=q.h!=null&&q.l!=null&&isFinite(q.h)&&isFinite(q.l)&&q.h>q.l?Math.max(0,Math.min(1,(p-q.l)/(q.h-q.l))):null;
+  el.innerHTML=`<div class="dh2">${wlAv(S.sym)}<b>${S.sym}</b></div><div class="dsub">${base}${quote?' / '+quote:''} · ${EXN[S.ex].toUpperCase()}</div><div class="dsub">Spot · Crypto</div>`+
+   `<div class="dpx"><span>${hd}</span><span class="${cl}">${tl}</span><small>${quote}</small></div>`+
+   (c!=null?`<div class="dch ${cl}">${ab>=0?'+':'−'}${Math.abs(ab).toFixed(dd)} &nbsp;${c>=0?'+':'−'}${Math.abs(c).toFixed(2)}%</div>`:'')+
+   (pos!=null?`<div class="drg"><div class="dl"><span>24h low</span><span>24h high</span></div><div class="dv"><b>${wlFmt(q.l)}</b><b>${wlFmt(q.h)}</b></div><div class="dbar"><i style="left:calc(${(pos*100).toFixed(1)}% - 1.5px)"></i></div></div>`:'')+
+   (wlV(q.v)?`<div class="dvol"><span>Volume (24h)</span><b>${wlV(q.v)}</b></div>`:'');
+}
 async function tick(f){
   const ex=f.e,p=pairOf(ex,f.s);
   if(ex==='binance'){const d=await jget('/api/v3/ticker/24hr?symbol='+encodeURIComponent(f.s));return{p:d.lastPrice,c:+d.priceChangePercent,h:+d.highPrice,l:+d.lowPrice,v:+d.quoteVolume}}
   if(ex==='bitstamp'){const d=await xget('https://www.bitstamp.net/api/v2/ticker/'+p+'/');return{p:d.last,c:d.percent_change_24!=null?+d.percent_change_24:(d.open?(d.last-d.open)/d.open*100:null),h:+d.high,l:+d.low,v:+d.volume*+d.last}}
   if(ex==='bitfinex'){const d=await xget('https://api-pub.bitfinex.com/v2/ticker/'+p);return{p:d[6],c:d[5]*100,h:+d[8],l:+d[9],v:+d[7]*+d[6]}}
   const d=(await xget('https://www.okx.com/api/v5/market/ticker?instId='+p)).data[0];return{p:d.last,c:(d.last-d.open24h)/d.open24h*100,h:+d.high24h,l:+d.low24h,v:+d.volCcy24h}}
-function wlToast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3000;background:rgba(23,27,36,.96);color:#fff;border:1px solid rgba(76,141,255,.45);border-radius:14px;padding:12px 18px;font-size:13px;font-weight:600;box-shadow:0 18px 48px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);max-width:90vw';document.body.appendChild(d);setTimeout(()=>d.remove(),7000);
+function wlToast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3000;background:rgba(24,24,26,.97);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px 18px;font-size:13px;font-weight:600;box-shadow:0 18px 48px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);max-width:90vw';document.body.appendChild(d);setTimeout(()=>d.remove(),7000);
   try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.25)}catch(e){}
   try{if('Notification' in window&&Notification.permission==='granted')new Notification('Price alert',{body:m})}catch(e){}}
 function wlCheck(){let ch=false;for(const f of S.fav){if(!f.al||!f.al.length)continue;const q=PX[f.e+':'+f.s];if(!q)continue;const p=+q.p,keep=[];
@@ -54,8 +68,8 @@ function wlTimer(){clearInterval(wlT);const open=$('#wrap').classList.contains('
   if((open||hasAl)&&s>0)wlT=setInterval(()=>{if(!document.hidden)refreshWL()},s*1000)}
 async function refreshWL(){
   const open=$('#wrap').classList.contains('wl'),hasAl=S.fav.some(f=>f.al&&f.al.length);if(!open&&!hasAl)return;
-  await Promise.all(S.fav.map(async f=>{const k=f.e+':'+f.s;try{const n=await tick(f),o=PX[k];if(o&&+n.p!==+o.p)FL[k]=+n.p>+o.p?'u':'d';PX[k]=n}catch(e){}
-    if(open&&(!SP[k]||Date.now()-SP[k].t>3e5)){SP[k]={t:Date.now(),a:SP[k]&&SP[k].a};spk(f).then(a=>{if(a&&a.length>2){SP[k]={t:Date.now(),a};renderWL()}}).catch(()=>{})}}));
+  const L=S.fav.slice();if(open&&!L.some(f=>f.s===S.sym&&f.e===S.ex))L.push({s:S.sym,e:S.ex});
+  await Promise.all(L.map(async f=>{const k=f.e+':'+f.s;try{const n=await tick(f),o=PX[k];if(o&&+n.p!==+o.p)FL[k]=+n.p>+o.p?'u':'d';PX[k]=n}catch(e){}}));
   WLU=Date.now();wlCheck();renderWL()}
 function wlOpen(o){$('#wrap').classList.toggle('wl',o);$('#wlb').classList.toggle('on',o);S.wlo=o;saveS();if(o){refreshWL();if(innerWidth<=700)$('#drawer').classList.remove('open')}wlTimer()}
 $('#wlb').onclick=()=>wlOpen(!$('#wrap').classList.contains('wl'));
