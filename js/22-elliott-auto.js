@@ -93,7 +93,7 @@ function evalCorr(Qi,Qc,dir){
 /* what is most likely next: the standard Fibonacci target, the move after it, and the level that kills the count */
 function project(c,pre,bars){
   const dir=c.dir,Q=c.pts,v=Q.map(q=>q.v*dir),mk=x=>pre.inv(x*dir),legs=[],alts=[];let inv=null;
-  const push=(x,l,a)=>{(a?alts:legs).push({v:x,p:mk(x),l})};
+  const push=(x,l,a)=>{const y=mk(x),c0=mk(v[v.length-1]);if(!(y>0)||!isFinite(y)||y/c0<.2||y/c0>5)return;(a?alts:legs).push({v:x,p:y,l})};
   const L1=v[1]-v[0],cur=v[v.length-1];
   const first=(list,test)=>list.find(test)||null;
   if(c.kind==='impulse'){
@@ -177,7 +177,7 @@ function search(pre,U,n){
   for(let s=0;s<=last-3;s++){if(U[s].i<lo)continue;rec([s],U[s].h?-1:1)}
   return out;
 }
-/* a driving wave is one move: no counter-move inside it may undo more than half of it */
+/* a driving wave is one move: no counter-move inside it may undo more than 40% of it */
 function counterRatio(U,ja,jb){
   const a=U[ja],b=U[jb],up=!a.h,len=Math.abs(b.v-a.v);if(!(len>0))return 0;
   let run=a.v,worst=0;
@@ -186,16 +186,29 @@ function counterRatio(U,ja,jb){
     else{if(x<run)run=x;else worst=Math.max(worst,x-run)}}
   return worst/len;
 }
-const MAXCTR=.5;
+const MAXCTR=.4;
+/* waves 1, 3 and 5 must be of comparable duration and size: a 2-day wave 1 followed by a 30-day wave 3 is not one structure */
+function proportion(Q,full){
+  const k=Q.length-1;if(k<3)return{e:0,p:0};
+  const d=(a,b)=>Math.max(1,Q[b].i-Q[a].i),d1=d(0,1),d3=d(2,3),L1=Math.abs(Q[1].v-Q[0].v),L3=Math.abs(Q[3].v-Q[2].v);
+  if(d3/d1>12||L3/L1>10)return null;
+  if(k>=4&&(d1/d3>12))return null;
+  let r=Math.max(d3/d1,d1/d3);
+  if(k>=5){const d5=d(4,5);if(full&&(d5/d3>12||d3/d5>12||d5/d1>12||d1/d5>12))return null;if(full)r=Math.max(r,d5/d1,d1/d5,d5/d3,d3/d5)}
+  if(k===3)r=d3/d1;
+  return{e:r<=3?5:r<=6?3:1,p:5};
+}
 function rate(c,U,pre,bars,rsi,deep){
   const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null,iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
   const dg=degree(iq,pre.A);
   for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return null;
   if(dg.min<3)return null;                                               /* every driving wave must be a real swing, not noise */
+  const tp=proportion(iq,c.kind==='abc');if(!tp)return null;
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
   const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev);if(!ei)return null;
   let e=ei.e,p=ei.p;
   if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p}
+  e+=tp.e;p+=tp.p;
   e+=isExtreme(pre,iq,dir)?4:0;p+=4;
   let sc=e/p*100;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
@@ -287,7 +300,7 @@ function panel(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${g.l} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>g.l+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${n.inv.l})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${sc} · ${c.conf||''} · ${Math.round(c.score)}</i></div>${r2}`+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${sc} · ${c.conf||''} fit · ${Math.round(c.score)}</i></div>${r2}`+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
