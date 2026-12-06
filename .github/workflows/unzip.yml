@@ -23,7 +23,14 @@ jobs:
           if [ ${#zips[@]} -eq 0 ]; then echo "No zip files"; exit 0; fi
           for z in "${zips[@]}"; do
             echo "Unzipping $z"
-            unzip -o -q "$z" -x ".github/*" "__MACOSX/*" "*.DS_Store" -d .
+            rm -rf "$RUNNER_TEMP/u" && mkdir -p "$RUNNER_TEMP/u"
+            unzip -o -q "$z" -x "__MACOSX/*" "*.DS_Store" -d "$RUNNER_TEMP/u"
+            # if the zip has one wrapper folder, step inside it
+            items=("$RUNNER_TEMP"/u/*)
+            src="$RUNNER_TEMP/u"
+            if [ ${#items[@]} -eq 1 ] && [ -d "${items[0]}" ]; then src="${items[0]}"; fi
+            rm -rf "$src/.github"
+            cp -r "$src"/. .
             git rm -q -f "$z"
           done
 
