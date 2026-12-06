@@ -1,5 +1,5 @@
 "use strict";
-$$('#qtf .b').forEach(b=>b.onclick=()=>setTF(b.dataset.k));
+$('#qtf').addEventListener('click',e=>{const b=e.target.closest('.b');if(b)setTF(b.dataset.k)});
 function applyLog(){chart.priceScale('right').applyOptions({mode:S.log?1:0});$('#log').classList.toggle('on',S.log)}
 $('#log').onclick=()=>{S.log=!S.log;saveS();applyLog()};
 function views(){
