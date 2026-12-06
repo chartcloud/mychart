@@ -253,6 +253,7 @@ function run(bars,o){
     const seen2=new Set(counts.map(c=>c.kind+c.pts[0].i+'|'+c.pts[1].i));
     for(const c of pool){const k=c.kind+c.seq[0]+'|'+c.seq[1];if(seen2.has(k))continue;seen2.add(k);counts.push(mk(c));if(counts.length>=3)break}
   }
+  counts.sort((x,y)=>y.score-x.score);                /* Alt 1 = best fit, then lower and lower */
   if(counts.length)return{counts,why:''};
   const mr=more();if(mr)return mr;
   if(!last)return{counts:[],why:'Rule-valid swings found, but none starts at a clear swing high/low'};
