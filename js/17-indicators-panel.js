@@ -44,3 +44,7 @@ $('#drawer').addEventListener('click',e=>{
   const h=e.target.closest('.ih');if(h&&!e.target.matches('input')){const s=h.parentNode;if(!s.querySelector('.ib'))return;s.classList.toggle('x');OPEN[s.dataset.sec]=s.classList.contains('x')}
 });
 $('#cfg').onclick=()=>$('#drawer').classList.toggle('open');
+const scrim=document.createElement('div');scrim.id='scrim';document.body.appendChild(scrim);
+new MutationObserver(()=>scrim.classList.toggle('open',$('#drawer').classList.contains('open'))).observe($('#drawer'),{attributes:true,attributeFilter:['class']});
+scrim.onclick=()=>$('#drawer').classList.remove('open');
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').classList.remove('open')});
