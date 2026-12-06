@@ -88,7 +88,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.ri'))e.stopPro
 function indAt(x,y){
   const l=chart.timeScale().coordinateToLogical(x);if(l==null)return null;const i=Math.max(0,Math.min(BARS.length-1,Math.round(l)));if(!BARS.length)return null;
   let best=null,bd=7;
-  for(const k of['fbb','ema1','ema2','sma','bb','vwap','st','dc']){if(S.hid[k])continue;for(const a of indLines(k)){const v=a&&a[i];if(v==null)continue;const yy=Y(v);if(yy==null)continue;const d=Math.abs(yy-y);if(d<bd){bd=d;best=k}}}
+  for(const k of['fbb','ema1','ema2','sma','bb','vwap','st','dc']){if(S.hid[k])continue;for(const a of indLines(k)){const v=a&&a[i];if(v==null)continue;const yy=Y(v);if(yy==null)continue;const d=Math.abs(yy-y);if(d<bd&&d<=(k==='fbb'?3:7)){bd=d;best=k}}}
   return best;
 }
 chart.subscribeClick(p=>{

@@ -40,13 +40,16 @@ async function page(end){
   return a.map(k=>({t:k[0],o:k[1],c:k[2],h:k[3],l:k[4],v:k[5]})).reverse();
 }
 function merge(older){const f=BASE.length?BASE[0].t:Infinity;const add=older.filter(b=>b.t<f);BASE=add.concat(BASE);return add.length}
-async function loadMore(){
+let DEFER=false;
+async function loadMore(quiet){
   if(PD||more||ended||!BASE.length)return;more=true;const id=loadId;
-  try{let a=await page(BASE[0].t-1);if(S.ex==='okx')for(let k=0;k<4&&a.length;k++){const b=await page(a[0].t-1);if(!b.length)break;a=b.concat(a)}if(id!==loadId)return;while(PD)await new Promise(r=>setTimeout(r,120));if(id!==loadId)return;if(!merge(a))ended=true;else{rebuild(false,true);cachePut()}}catch(e){}
+  try{let a=await page(BASE[0].t-1);if(S.ex==='okx')for(let k=0;k<4&&a.length;k++){const b=await page(a[0].t-1);if(!b.length)break;a=b.concat(a)}if(id!==loadId)return;while(PD)await new Promise(r=>setTimeout(r,120));if(id!==loadId)return;if(!merge(a))ended=true;else if(!quiet){rebuild(false,true);cachePut()}}catch(e){}
   finally{if(id===loadId)more=false}
 }
-async function prefetch(id){
-  for(let k=0;k<8&&id===loadId&&!ended&&BASE.length<5000;k++){await new Promise(r=>setTimeout(r,60));while(PD)await new Promise(r=>setTimeout(r,300));if(id!==loadId)return;const n=BASE.length;await loadMore();if(BASE.length===n)break}
+async function prefetch(id){            /* older pages are merged quietly and drawn once at the end (every redraw recalculates all indicators) */
+  const n0=BASE.length;DEFER=true;
+  try{for(let k=0;k<8&&id===loadId&&!ended&&BASE.length<5000;k++){await new Promise(r=>setTimeout(r,60));while(PD)await new Promise(r=>setTimeout(r,300));if(id!==loadId)return;const n=BASE.length;await loadMore(true);if(BASE.length===n)break}}
+  finally{DEFER=false;if(id===loadId&&BASE.length!==n0){while(PD)await new Promise(r=>setTimeout(r,200));if(id===loadId){rebuild(false,true);cachePut()}}}
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<1500)loadMore()});
 function agg(base,step,week){

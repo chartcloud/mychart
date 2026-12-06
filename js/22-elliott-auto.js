@@ -151,8 +151,8 @@ function isExtreme(pre,Q,dir){                 /* wave 0 must be a real swing: n
   const a=Q[0],w1=Math.max(3,Q[1].i-a.i),w=Math.max(w1,Math.round((Q[Q.length-1].i-a.i)*LB)),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w1);
   for(let i=lo;i<=hi;i++)if(dir>0?arr[i]<a.v:arr[i]>a.v)return false;return true;
 }
-function search(pre,U,n){
-  const m=U.length,last=m-1,out=[],lo=n-1-SPAN;let nodes=0;
+function search(pre,U,n,sp){
+  const m=U.length,last=m-1,out=[],lo=n-1-sp;let nodes=0;
   function rec(seq,dir){
     if(++nodes>CAP)return;
     const len=seq.length,lj=seq[len-1],Q=seq.map(j=>U[j]);
@@ -220,29 +220,35 @@ function run(bars,o){
   if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
   const pre=prep(bars,!!o.log),n=bars.length,rsi=o.rsi||null,U=zigzag(pre,FINE);
   if(U.length<5)return{counts:[],why:'Price is too flat for a swing structure'};
-  const raw=search(pre,U,n);
-  if(!raw.length)return{counts:[],why:'No swing sequence ending at the latest candle obeys the three rules'};
-  /* strictest start rule first; relax the look-back only if no count survives, so a long one-way trend still gets a count */
-  let last=null;
+  /* count the recent structure first (about the width of the screen); only reach further back if nothing fits */
+  const sp=Math.min(SPAN,Math.max(120,Math.round(o.span||SPAN))),more=()=>sp<SPAN?run(bars,Object.assign({},o,{span:sp*2})):null;
+  const raw=search(pre,U,n,sp);
+  if(!raw.length)return more()||{counts:[],why:'No swing sequence ending at the latest candle obeys the three rules'};
+  /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
+  let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
+  const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
+    phase:c.kind==='impulse'?ph[q]:'ABC'[q-6],score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
   for(const lb of[.8,.4,.15,0]){
+    if(counts.length>=3)break;
     LB=lb;
     let cand=[];for(const c of raw){const r=rate(c,U,pre,bars,rsi,false);if(r)cand.push(Object.assign(c,r))}
     if(!cand.length)continue;
     cand.sort((a,b)=>b.rank-a.rank);cand=cand.slice(0,KEEP);
     const deep=[];for(const c of cand){const r=rate(c,U,pre,bars,rsi,true);if(r)deep.push(Object.assign(c,r))}
     deep.sort((a,b)=>b.rank-a.rank);
-    const ph=['','','','3','4','5'],seen=new Set(),counts=[];const top=deep[0]||null;last=top||last;
+    if(deep[0]&&(!last||deep[0].score>last.score))last=deep[0];
     for(const c of deep){
-      if(c.score<FLOOR)continue;
-      const k=c.kind+c.seq[0];
-      if(seen.has(k))continue;seen.add(k);
-      const Q=c.Q,q=Q.length-1;
-      const cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-        phase:c.kind==='impulse'?ph[q]:'ABC'[q-6],score:c.score,need:FLOOR,conf:grade(c.score)};
-      cnt.next=project(cnt,pre,bars);counts.push(cnt);if(counts.length>=3)break;
+      if(c.score<FLOOR)continue;pool.push(c);
+      const k=c.kind+c.seq[0];if(seenS.has(k))continue;seenS.add(k);
+      counts.push(mk(c));if(counts.length>=3)break;
     }
-    if(counts.length)return{counts,why:''};
   }
+  if(counts.length<3){                               /* still short: same start but a different wave 1 is a real alternative */
+    const seen2=new Set(counts.map(c=>c.kind+c.pts[0].i+'|'+c.pts[1].i));
+    for(const c of pool){const k=c.kind+c.seq[0]+'|'+c.seq[1];if(seen2.has(k))continue;seen2.add(k);counts.push(mk(c));if(counts.length>=3)break}
+  }
+  if(counts.length)return{counts,why:''};
+  const mr=more();if(mr)return mr;
   if(!last)return{counts:[],why:'Rule-valid swings found, but none starts at a clear swing high/low'};
   return{counts:[],why:'Best rule-valid candidate scored '+Math.round(last.score)+' (needs '+FLOOR+')'};
 }
@@ -326,9 +332,16 @@ ewp.addEventListener('click',e=>{
   else if(a==='next'){EW.next=!EW.next;paint()}
   else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint();reveal(EW.list[EW.idx])}
 });
-$('#ewa').onclick=()=>{
+$('#ewa').onclick=async()=>{
   if(!BARS.length)return;
-  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14)});
+  if(DEFER){                                       /* older candles are still loading: count only once the full data is in */
+    EW.list=[];EW.key=key();const k0=EW.key;
+    ewp.innerHTML='<div class="r1"><b>Loading history…</b><span>the count starts when all candles are in</span></div>';ewp.classList.add('open');place();
+    for(let t=0;DEFER&&t<150;t++)await new Promise(r=>setTimeout(r,200));
+    if(key()!==k0||!BARS.length)return;
+  }
+  const lr=chart.timeScale().getVisibleLogicalRange();
+  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN});
   r.counts.forEach(c=>c.pts.forEach(q=>q.t=BARS[q.i].t));EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
 };
 
