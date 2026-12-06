@@ -109,7 +109,7 @@ const R={
   const LV=f.lv.filter(q=>q.on&&isFinite(q.v)).sort((x,y)=>x.v-y.v);let py=null;
   LV.forEach(q=>{const p=f.rev?a.p+(b.p-a.p)*q.v:b.p+(a.p-b.p)*q.v,y=Y(p),col=f.one?d.c:q.c;
    if(f.bg&&py!=null)fillP([{x:xl,y:py},{x:xr,y:py},{x:xr,y},{x:xl,y}],f.bga,col);
-   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);if(CUR&&HITS.length){const h=HITS[HITS.length-1];h[0]=xl0;h[2]=xr0}cx.setLineDash([]);
+   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);cx.setLineDash([]);
    const t=(f.pc?+(q.v*100).toFixed(1)+'%':q.v)+(f.pr?` (${fmt(p)})`:''),al=f.lh,tx=al==='left'?xl+4:al==='center'?(xl+xr)/2:xr-4,ty=f.lv_==='top'?y-8:f.lv_==='bottom'?y+8:y;
    txt(t,tx,ty,{al,col,f:f.fz+'px '+FF})})},
  fibext(P,d){const[A,B,C]=P,[a,b,c]=d.p,f=fibCfg(d),xl0=C.x,xr0=C.x+Math.max(80,Math.abs(B.x-A.x)),xl=(f.ext==='left'||f.ext==='both')?0:xl0,xr=(f.ext==='right'||f.ext==='both')?W:xr0;
@@ -117,7 +117,7 @@ const R={
   const LV=f.lv.filter(q=>q.on&&isFinite(q.v)).sort((x,y)=>x.v-y.v);let py=null;
   LV.forEach(q=>{const p=f.rev?c.p-(b.p-a.p)*q.v:c.p+(b.p-a.p)*q.v,y=Y(p),col=f.one?d.c:q.c;
    if(f.bg&&py!=null)fillP([{x:xl,y:py},{x:xr,y:py},{x:xr,y},{x:xl,y}],f.bga,col);
-   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);if(CUR&&HITS.length){const h=HITS[HITS.length-1];h[0]=xl0;h[2]=xr0}cx.setLineDash([]);
+   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);cx.setLineDash([]);
    const t=(f.pc?+(q.v*100).toFixed(1)+'%':q.v)+(f.pr?` (${fmt(p)})`:''),al=f.lh,tx=al==='left'?xl+4:al==='center'?(xl+xr)/2:xr-4,ty=f.lv_==='top'?y-8:f.lv_==='bottom'?y+8:y;
    txt(t,tx,ty,{al,col,f:f.fz+'px '+FF})})},
  fibchan(P){const[a,b,c]=P,dy=c.y-lineY(a,b,c.x);[0,0.236,0.382,0.5,0.618,0.786,1,1.618].forEach(lv=>{const col=FC(lv),a2={x:a.x,y:a.y+dy*lv};cx.strokeStyle=col;ray(a2,{x:b.x,y:b.y+dy*lv});txt(lv,a2.x-6,a2.y,{al:'right',col})})},
