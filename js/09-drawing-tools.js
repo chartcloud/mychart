@@ -66,7 +66,7 @@ const defCol=k=>TOOLS[k].g==='fib'?'#787b86':'#2962ff';
 const defW=k=>TOOLS[k].g==='fib'||k==='box'?1:2;
 const newD=(k,p)=>({k,p,c:defCol(k),w:defW(k)});
 function migrate(d){if(!d)return null;if(d.p)return TOOLS[d.k]?d:null;const k=d.k==='fib'?'fibret':d.k;if(!TOOLS[k]||!d.a)return null;const o=newD(k,[d.a,d.b].filter(Boolean));if(d.s)o.s=d.s;return o}
-const loadDR=s=>LS('dr_'+s,[]).map(migrate).filter(Boolean);
+const loadDR=s=>LS('dr_'+s,[]).map(migrate).filter(d=>d&&!d.au);
 let DR=loadDR(S.sym),HIST=[],RED=[],tool=null,tmp=null,SEL=null,HOV=null;
-const saveDR=()=>save('dr_'+S.sym,DR);
+const saveDR=()=>save('dr_'+S.sym,DR.filter(d=>!d.au));   /* auto Elliott counts belong to one symbol + timeframe, so they are never stored */
 const snap=()=>{HIST.push(JSON.stringify(DR));RED.length=0;if(HIST.length>60)HIST.shift();typeof urUI==='function'&&urUI()};

@@ -358,6 +358,9 @@ chart.subscribeClick(p=>{
   setCut(i<BARS.length-1?BARS[i+1].t-1:BARS[i].t+IV-1);
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pick){pick=false;cutUI()}});
+setInterval(()=>{                                 /* symbol, exchange, timeframe or cut changed: the old count no longer fits, remove it at once */
+  if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
+},120);
 setInterval(()=>{
   if(CUT==null&&cutp.classList.contains('open')&&!pick)cutUI();
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key())closeEW();
