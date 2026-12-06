@@ -1,0 +1,286 @@
+"use strict";
+/* ---------- Elliott auto count (strict) + Cut ---------- */
+const EWE=(function(){
+const TH=70,TH3=78;
+const SCALES=[['small',3],['medium',5.5],['large',9]];
+const med=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
+const pc=x=>(x*100).toFixed(0)+'%';
+
+function prep(bars,log){
+  const f=log?Math.log:(x=>x),H=bars.map(b=>f(b.h)),L=bars.map(b=>f(b.l)),C=bars.map(b=>f(b.c)),n=H.length,A=new Array(n).fill(0),tr=[];
+  for(let i=0;i<n;i++){const q=i?C[i-1]:C[i];tr[i]=Math.max(H[i]-L[i],Math.abs(H[i]-q),Math.abs(L[i]-q))}
+  const N=14;let s=0;for(let i=0;i<N&&i<n;i++)s+=tr[i];let a=s/Math.min(N,n);
+  for(let i=0;i<n;i++){if(i>=N)a=(a*(N-1)+tr[i])/N;A[i]=a}
+  return{H,L,C,A,f,inv:log?Math.exp:(x=>x)};
+}
+/* swings sized by volatility (ATR); the last point is provisional (still moving) */
+function zigzag(pre,mult,a0,b0){
+  const{H,L,A}=pre,s0=a0==null?0:a0,n=b0==null?H.length:b0+1,P=[];let dir=0,hi=s0,lo=s0,ext=s0;
+  for(let i=s0+1;i<n;i++){
+    const th=mult*A[i];
+    if(dir===0){
+      if(H[i]>H[hi])hi=i;if(L[i]<L[lo])lo=i;
+      const up=H[i]-L[lo]>=th,dn=H[hi]-L[i]>=th;
+      if(up&&(!dn||lo<hi)){P.push({i:lo,v:L[lo],h:0});dir=1;ext=lo;for(let k=lo;k<=i;k++)if(H[k]>=H[ext])ext=k}
+      else if(dn){P.push({i:hi,v:H[hi],h:1});dir=-1;ext=hi;for(let k=hi;k<=i;k++)if(L[k]<=L[ext])ext=k}
+    }else if(dir===1){
+      if(H[i]>=H[ext])ext=i;
+      else if(H[ext]-L[i]>=th){P.push({i:ext,v:H[ext],h:1});dir=-1;ext=i}
+    }else{
+      if(L[i]<=L[ext])ext=i;
+      else if(H[i]-L[ext]>=th){P.push({i:ext,v:L[ext],h:0});dir=1;ext=i}
+    }
+  }
+  if(dir!==0)P.push({i:ext,v:dir===1?H[ext]:L[ext],h:dir===1?1:0,prov:true});
+  return P;
+}
+function rng(arr,a,b,dir){let m=null;for(let i=a;i<=b;i++){const x=arr[i];if(x==null)continue;const y=dir>0?x:100-x;if(m==null||y>m)m=y}return m}
+function avgV(bars,a,b){let s=0,c=0;for(let i=a+1;i<=b;i++){s+=bars[i].v;c++}return c?s/c:0}
+
+/* a wave is only counted if it is built like one: motive waves must hold a valid 5-wave structure at a smaller size, corrections at least 3 swings */
+function subMotive(pre,a,b,dir,mult){
+  if(b-a<9)return false;
+  for(const f of[.55,.4,.3]){
+    const P=zigzag(pre,mult*f,a,b);if(P.length!==6)continue;
+    if(P[0].h===(dir>0?1:0))continue;
+    if(evalImpulse(P,dir,true,{bars:null,pre,rsi:null},null,true))return true;
+  }
+  return false;
+}
+function subCorr(pre,a,b,mult){
+  if(b-a<4)return false;
+  for(const f of[.55,.4,.3]){const P=zigzag(pre,mult*f,a,b);if(P.length>=4)return true}
+  return false;
+}
+/* hard rules first; null = rejected. Then guideline score (earned / possible) */
+function evalImpulse(Q,dir,full,X,prevSame,hardOnly){
+  const k=Q.length-1,v=Q.map(q=>q.v*dir),L1=v[1]-v[0];
+  if(!(L1>0)||!(v[2]>v[0])||!(v[2]<v[1]))return null;                 /* wave 2 never beyond start of wave 1 */
+  let L3=0,L5=0;
+  if(k>=3){if(!(v[3]>v[1]))return null;L3=v[3]-v[2]}                  /* wave 3 goes beyond wave 1 */
+  if(k>=4){if(!(v[4]>v[1])||!(v[4]<v[3]))return null}                 /* wave 4 never overlaps wave 1 */
+  if(k>=5){L5=v[5]-v[4];if(full&&!(v[5]>v[3]))return null;if(L3<L1&&L3<L5)return null}  /* wave 3 never the shortest */
+  if(hardOnly)return{e:1,p:1};
+  if(X.mult){
+    const mot=[[0,1]];if(k>=4)mot.push([2,3]);if(k>=5&&full)mot.push([4,5]);
+    for(const[a,b]of mot)if(!subMotive(X.pre,Q[a].i,Q[b].i,dir,X.mult))return null;
+  }
+  let e=0,p=0;const add=(a,b)=>{e+=a;p+=b};
+  const r2=(v[1]-v[2])/L1;add(r2>=.5&&r2<=.65?15:r2>=.382&&r2<=.786?11:r2>=.236&&r2<=.9?6:2,15);
+  const r3=L3/L1;add(r3>=1.5&&r3<=2.7?20:r3>=1&&r3<1.5?13:r3>2.7&&r3<=4.3?14:r3>4.3?8:4,20);
+  let r4=null;
+  if(k>=4){r4=(v[3]-v[4])/L3;add(r4>=.236&&r4<=.5?15:r4>.5&&r4<=.618?9:r4>=.1&&r4<.236?8:r4>.618?2:4,15);
+    const dd=r2-r4,t2=Q[2].i-Q[1].i,t4=Math.max(1,Q[4].i-Q[3].i),tr=t2/t4;
+    add((dd>=.2?6:dd>=.1?4:dd<=-.1?1:2)+(tr>=1.5||tr<=.67?4:2),10)}
+  if(k>=5&&full){const r5=L5/L1;add(r5>=.618&&r5<=1.0?10:r5>=.382&&r5<=1.618?8:3,10)}
+  if(X.mult){add(subCorr(X.pre,Q[1].i,Q[2].i,X.mult)?4:0,4);if(k>=5)add(subCorr(X.pre,Q[3].i,Q[4].i,X.mult)?4:0,4)}
+  if(X.rsi){const a=rng(X.rsi,Q[0].i,Q[1].i,dir),b=rng(X.rsi,Q[2].i,Q[3].i,dir);if(a!=null&&b!=null&&k>=3)add(b>=a?5:1,5);
+    if(full){const c=rng(X.rsi,Q[4].i,Q[5].i,dir);if(b!=null&&c!=null)add(c<b?5:1,5)}}
+  if(k>=3){const a=avgV(X.bars,Q[0].i,Q[1].i),b=avgV(X.bars,Q[2].i,Q[3].i);if(a>0&&b>0){add(b>=a?3:1,3);if(full){const c=avgV(X.bars,Q[4].i,Q[5].i);if(c>0)add(b>=c?2:1,2)}}}
+  if(k>=3){let path=0;for(let i=Q[2].i;i<=Q[3].i;i++)path+=X.pre.H[i]-X.pre.L[i];const ef=path>0?L3/path:0;add(ef>=.45?5:ef>=.3?3:1,5)}
+  if(prevSame)add(v[0]<prevSame.v*dir?5:2,5);
+  return{e,p,r2,r3,r4};
+}
+function evalCorr(Qi,Qc,dir){
+  const v0=Qi[0].v*dir,v5=Qi[5].v*dir,c=Qc.map(q=>q.v*dir),R=v5-v0,j=Qc.length-1,vA=c[1];
+  if(!(vA<v5)||!(vA>v0))return null;
+  let e=0,p=0;const add=(a,b)=>{e+=a;p+=b};
+  const rA=(v5-vA)/R;add(rA>=.236&&rA<=.618?8:rA>.618&&rA<=.786?5:rA>=.1&&rA<.236?4:1,8);
+  if(j>=2){const vB=c[2];if(!(vB>vA)||!(vB<v5))return null;const rB=(vB-vA)/(v5-vA);add(rB>=.382&&rB<=.786?8:rB>.786?6:3,8)}
+  if(j>=3){const vB=c[2],vC=c[3];if(!(vC<vB)||!(vC>v0))return null;if(vC<vA){const rC=(vB-vC)/(v5-vA);add(rC>=.9&&rC<=1.15?8:(rC>=.58&&rC<.9)||(rC>1.15&&rC<=1.7)?6:2,8)}}
+  return{e,p};
+}
+
+/* what is most likely next: the standard Fibonacci target, the move after it, and the level that kills the count */
+function project(c,pre,bars){
+  const dir=c.dir,Q=c.pts,v=Q.map(q=>q.v*dir),mk=x=>pre.inv(x*dir),legs=[],alts=[];let inv=null;
+  const push=(x,l,a)=>{(a?alts:legs).push({v:x,p:mk(x),l})};
+  const L1=v[1]-v[0],cur=v[v.length-1];
+  const first=(list,test)=>list.find(test)||null;
+  if(c.kind==='impulse'){
+    const k=Q.length-1;
+    if(k===3){
+      const T=[1,1.618,2.618,4.236].map(r=>({r,x:v[2]+r*L1})),pr=first(T,t=>t.x>cur+.02*L1)||T[3];
+      push(pr.x,pr.r+'×W1');T.filter(t=>t!==pr&&t.x>cur).slice(0,2).forEach(t=>push(t.x,t.r+'×W1',1));
+      const top=pr.x,len=top-v[2],w4=[.382,.236].map(r=>({r,x:top-r*len})).find(t=>t.x>v[1]);
+      if(w4)push(w4.x,w4.r+' W3 pullback');
+      inv={v:v[0],l:'Wave 1 start'};
+    }else if(k===4){
+      const L3=v[3]-v[2],T=[.236,.382,.5,.618].map(r=>({r,x:v[3]-r*L3})).filter(t=>t.x>v[1]),pr=first(T,t=>t.x<cur-1e-12)||null;
+      if(pr){push(pr.x,pr.r+' of W3');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of W3',1));
+        const r31=L3/L1,C=[r31>=1.618?{l:'1.0×W1',x:pr.x+L1}:{l:'0.618×(0→3)',x:pr.x+.618*(v[3]-v[0])},{l:'1.0×W1',x:pr.x+L1},{l:'1.618×W1',x:pr.x+1.618*L1}],w5=first(C,t=>t.x>v[3]);
+        if(w5)push(w5.x,'W5 '+w5.l)}
+      inv={v:v[1],l:'Wave 1 end'};
+    }else{
+      const r31=(v[3]-v[2])/L1,base=v[4],pref=r31>=1.618?{l:'1.0×W1',x:base+L1}:{l:'0.618×(0→3)',x:base+.618*(v[3]-v[0])},
+        C=[{l:'0.618×W1',x:base+.618*L1},{l:'1.0×W1',x:base+L1},{l:'1.618×W1',x:base+1.618*L1},{l:'0.618×(0→3)',x:base+.618*(v[3]-v[0])}].filter(t=>t.x>cur+.02*L1).sort((a,b)=>a.x-b.x),
+        pr=pref.x>cur+.02*L1?pref:(C[0]||null);
+      if(pr){push(pr.x,pr.l);C.filter(t=>t.l!==pr.l).slice(0,2).forEach(t=>push(t.x,t.l,1))}
+      const top=pr?pr.x:cur;push(top-.382*(top-v[0]),'0.382 correction');alts.push({v:top-.618*(top-v[0]),p:mk(top-.618*(top-v[0])),l:'0.618 correction'});
+      inv={v:v[1],l:'Wave 1 end'};
+    }
+  }else{
+    const v0=v[0],v5=v[5],R=v5-v0,j=Q.length-6;
+    if(j===1){
+      const T=[.236,.382,.5,.618,.786].map(r=>({r,x:v5-r*R})),pr=first(T,t=>t.x<cur-1e-12);
+      if(pr){push(pr.x,pr.r+' of impulse');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of impulse',1));push(pr.x+.5*(v5-pr.x),'B 0.5 of A')}
+      inv={v:v5,l:'Impulse end'};
+    }else if(j===2){
+      const vA=v[6],T=[.382,.5,.618,.786].map(r=>({r,x:vA+r*(v5-vA)})),pr=first(T,t=>t.x>cur+1e-12);
+      if(pr){push(pr.x,'B '+pr.r+' of A');T.filter(t=>t!==pr&&t.x>cur).slice(0,2).forEach(t=>push(t.x,'B '+t.r+' of A',1));
+        const cx=pr.x-(v5-vA);push(cx>v0?cx:pr.x-.618*(v5-vA),'C 1.0×A')}
+      inv={v:v5,l:'Impulse end'};
+    }else{
+      const vA=v[6],vB=v[7],lenA=v5-vA,T=[.618,1,1.618].map(r=>({r,x:vB-r*lenA})).filter(t=>t.x>v0),pr=first(T,t=>t.x<cur-1e-12);
+      if(pr){push(pr.x,'C '+pr.r+'×A');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,'C '+t.r+'×A',1))}
+      push(v5,'Impulse high retest');
+      inv={v:v0,l:'Impulse start'};
+    }
+  }
+  const idx=Q.map(q=>q.i),dur=[];for(let i=1;i<idx.length;i++)dur.push(Math.max(1,idx[i]-idx[i-1]));
+  const md=Math.max(3,Math.round(med(dur)));
+  return{legs,alts,inv:inv&&{v:inv.v,p:mk(inv.v),l:inv.l},md,curDir:legs.length?(legs[0].v>cur?1:-1)*dir:0};
+}
+
+function build(bars,pz,pre,X,scale){
+  const m=pz.length,out=[],ph=['','','','3','4','5'];
+  for(let k=3;k<=5;k++){const s=m-1-k;if(s<0)continue;
+    const Q=pz.slice(s),dir=Q[0].h?-1:1,ev=evalImpulse(Q,dir,false,X,pz[s-2]);if(!ev)continue;
+    out.push({scale,kind:'impulse',dir,pts:Q.map(q=>({i:q.i,v:q.v,p:pre.inv(q.v),prov:!!q.prov})),phase:ph[k],score:ev.e/ev.p*100*(k===3?.94:k===4?.98:1),need:k===3?TH3:TH});
+  }
+  for(let j=1;j<=3;j++){const s=m-6-j;if(s<0)continue;
+    const Qi=pz.slice(s,s+6),Qc=pz.slice(s+5),dir=Qi[0].h?-1:1,ei=evalImpulse(Qi,dir,true,X,pz[s-2]);if(!ei)continue;
+    const ec=evalCorr(Qi,Qc,dir);if(!ec)continue;
+    out.push({scale,kind:'abc',dir,pts:pz.slice(s).map(q=>({i:q.i,v:q.v,p:pre.inv(q.v),prov:!!q.prov})),phase:'ABC'[j-1],score:(ei.e+ec.e)/(ei.p+ec.p)*100,need:TH});
+  }
+  out.forEach(c=>{c.next=project(c,pre,bars)});
+  return out;
+}
+function run(bars,o){
+  o=o||{};
+  if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
+  const pre=prep(bars,!!o.log),X={bars,pre,rsi:o.rsi||null},best=[];let top=null,amb=0;
+  for(const[name,mult]of SCALES){
+    X.mult=mult;const pz=zigzag(pre,mult);if(pz.length<5)continue;
+    const all=build(bars,pz,pre,X,name);
+    for(const c of all)if(!top||c.score>top.score)top=c;
+    const ok=all.filter(c=>c.score>=c.need).sort((a,b)=>b.score-a.score);
+    if(!ok.length)continue;
+    if(ok.length>1&&ok[0].next.curDir&&ok[1].next.curDir&&ok[0].next.curDir!==ok[1].next.curDir&&ok[0].score-ok[1].score<5){amb++;continue}
+    best.push(ok[0]);
+  }
+  best.sort((a,b)=>Math.abs(a.score-b.score)<3?(SCALES.findIndex(s=>s[0]===b.scale)-SCALES.findIndex(s=>s[0]===a.scale)):b.score-a.score);
+  const seen=new Set(),counts=best.filter(c=>{const k=c.kind+c.dir+c.phase+c.pts[0].i;if(seen.has(k))return false;seen.add(k);return true});
+  return{counts,why:counts.length?'':amb?'Two readings conflict at the same size':top?'Best candidate scored '+Math.round(top.score)+' (needs '+top.need+')':'No structure passes the three rules'};
+}
+return{run,zigzag,prep,TH};
+})();
+if(typeof module!=='undefined')module.exports=EWE;
+
+/* ---------- UI ---------- */
+(function(){
+if(typeof document==='undefined'||typeof chart==='undefined')return;
+const EW={list:[],idx:0,next:false,key:''};
+const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
+const pr=x=>fmt(x);
+const st=document.createElement('style');
+st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;max-width:calc(100% - 20px);box-sizing:border-box;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:12.5px;line-height:1.35}'+
+ '#ewp{padding:8px 10px;flex-direction:column;gap:6px;min-width:min(340px,calc(100% - 20px))}#ewp.open,#cutp.open{display:flex}'+
+ '#cutp{top:52px;padding:6px 8px 6px 12px;align-items:center;gap:8px;white-space:nowrap}'+
+ '#ewp .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#ewp .r1 b{font-weight:700}#ewp .r1 span{color:var(--mut)}#ewp .r1 i{margin-left:auto;font-style:normal;color:var(--mut);font-size:11.5px}'+
+ '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
+ '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
+ '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}';
+document.head.appendChild(st);
+const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
+function place(){ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight-42)+'px';cutp.style.top=(mb.offsetTop+52)+'px'}
+['pointerdown','mousedown','touchstart'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});
+
+/* ----- drawings ----- */
+const isAuto=d=>d.au==='ew'||d.au==='ewn';
+function clearDr(only){const n=DR.length;DR=DR.filter(d=>!(isAuto(d)&&(!only||d.au===only)));return n!==DR.length}
+const T=q=>({t:BARS[q.i].t,p:q.p});
+function countDr(c){
+  const pts=c.pts.map(T),o=[],imp=pts.slice(0,6);
+  o.push(Object.assign(newD('ew1',imp),{c:'#2962ff',w:2,au:'ew'}));
+  if(c.kind==='abc')o.push(Object.assign(newD('ew2',pts.slice(5)),{c:'#ff9800',w:2,au:'ew',lb:['','A','B','C']}));
+  return o;
+}
+function nextDr(c){
+  const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;if(!n.legs.length&&!n.inv)return o;
+  if(n.legs.length){
+    const lb=[''],p=[{t:BARS[last.i].t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
+    n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(g.l+' · '+pr(g.p));at+=n.md});
+    const up=n.curDir>=0;o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
+  }
+  if(n.inv){
+    const t0=BARS[c.pts[0].i].t;
+    o.push(Object.assign(newD('hray',[{t:t0,p:n.inv.p}]),{c:'#f23645',w:1,ds:1,au:'ewn'}));
+    o.push(Object.assign(newD('text',[{t:lToT(Math.max(0,n0-Math.round(n.md))),p:n.inv.p}]),{c:'#f23645',s:'Invalid · '+n.inv.l,au:'ewn'}));
+  }
+  return o;
+}
+function paint(){
+  const c=EW.list[EW.idx];snap();clearDr();
+  if(c){DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c))}
+  if(S.hide){S.hide=false;saveS();sideIcons()}
+  saveDR();select(null);NEED=1;panel();
+}
+function panel(){
+  const c=EW.list[EW.idx];
+  if(!c){const w=EW.why;ewp.innerHTML=`<div class="r1"><b>No clean count</b><span>${w||''}</span></div><div class="r3"><span class="sp"></span><button class="x" data-a="x" title="Close">✕</button></div>`;ewp.classList.add('open');place();return}
+  const arrow=c.dir>0?'▲':'▼',nm=c.kind==='impulse'?'Impulse':'Impulse + A-B-C',ph=c.kind==='impulse'?'wave '+c.phase:'wave '+c.phase+' (correction)',
+    sc=c.scale[0].toUpperCase()+c.scale.slice(1);
+  let r2='';
+  if(EW.next){const n=c.next;
+    const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${g.l} ${pr(g.p)}</b>`);
+    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>g.l+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${n.inv.l})`:''}</div>`}
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${sc} · score ${Math.round(c.score)}</i></div>${r2}`+
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+  ewp.classList.add('open');place();
+}
+function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
+ewp.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='x'){if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
+  else if(a==='next'){EW.next=!EW.next;paint()}
+  else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint()}
+});
+$('#ewa').onclick=()=>{
+  if(!BARS.length)return;
+  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14)});
+  EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();
+};
+
+/* ----- cut: hide every candle after the chosen one ----- */
+let pick=false;
+function cutUI(){
+  $('#cut').classList.toggle('on',pick||CUT!=null);
+  if(pick){cutp.innerHTML='Tap the last candle to keep <button data-a="c">Cancel</button>';cutp.classList.add('open')}
+  else if(CUT!=null&&BARS.length){const d=new Date(BARS[BARS.length-1].t);cutp.innerHTML='✂ Showing up to <b>'+d.toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:IV<864e5?'2-digit':undefined,minute:IV<864e5?'2-digit':undefined})+'</b> <button data-a="r">Restore</button>';cutp.classList.add('open')}
+  else cutp.classList.remove('open');
+  place();
+}
+function setCut(t){
+  const vr=chart.timeScale().getVisibleLogicalRange(),w=vr?vr.to-vr.from:182;
+  pick=false;CUT=t;CUTK=S.ex+'|'+S.sym;
+  if(DR.some(isAuto)){snap();clearDr();saveDR()}closeEW();
+  rebuild(false);
+  const n=BARS.length;if(t!=null&&n)chart.timeScale().setVisibleLogicalRange({from:n-1+12-w,to:n-1+12});
+  NEED=1;cutUI();
+}
+$('#cut').onclick=()=>{if(CUT!=null){setCut(null);return}if(tool)setTool(null);pick=!pick;cutUI()};
+cutp.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='r')setCut(null);else{pick=false;cutUI()}});
+chart.subscribeClick(p=>{
+  if(!pick)return;let i=null;
+  if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);
+  if(i==null||!BARS.length)return;i=Math.max(0,Math.min(BARS.length-1,i));if(i<2)return;
+  setCut(i<BARS.length-1?BARS[i+1].t-1:BARS[i].t+IV-1);
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pick){pick=false;cutUI()}});
+setInterval(()=>{
+  if(CUT==null&&cutp.classList.contains('open')&&!pick)cutUI();
+  if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key())closeEW();
+  if(ewp.classList.contains('open')||cutp.classList.contains('open'))place();
+},800);
+})();

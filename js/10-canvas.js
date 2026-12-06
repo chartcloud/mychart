@@ -190,9 +190,9 @@ const R={
 function render(d,live){
   const T=TOOLS[d.k];if(!T)return;
   const P=d.p.map(q=>({x:X(q.t),y:Y(q.p)}));if(P.some(p=>p.x==null||p.y==null))return;
-  CUR=live?null:d;cx.save();cx.strokeStyle=cx.fillStyle=d.c;cx.lineWidth=d.w||1;cx.setLineDash([]);
+  CUR=live?null:d;cx.save();cx.strokeStyle=cx.fillStyle=d.c;cx.lineWidth=d.w||1;cx.setLineDash(d.ds?[7,5]:[]);
   if(P.length<T.n)poly(P);else R[d.k](P,d);
-  if(LBL[d.k]){cx.setLineDash([]);plabels(P,LBL[d.k],d.c)}
+  if(LBL[d.k]){cx.setLineDash([]);plabels(P,d.lb||LBL[d.k],d.c)}
   cx.restore();CUR=null;
   if(!live)P.forEach((p,i)=>ANCH.push({d,i,x:p.x,y:p.y}));
   if(live||d===SEL||d===HOV)P.forEach(p=>{cx.beginPath();cx.arc(p.x,p.y,d===SEL||live?4.5:3.5,0,7);cx.fillStyle=BGC();cx.fill();cx.lineWidth=1.5;cx.strokeStyle=d.c;cx.stroke()});

@@ -33,4 +33,4 @@ function connect(){
   w.onclose=()=>setTimeout(()=>{if(ws===w)connect()},3000);
 }
 var LASTMV=0;window.LASTMV=0;chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{LASTMV=window.LASTMV=performance.now()});
-setInterval(()=>{if(dirty&&!PD&&performance.now()-LASTMV>600){dirty=false;rebuild(false,false,true)}},1500);
+setInterval(()=>{if(dirty&&CUT==null&&!PD&&performance.now()-LASTMV>600){dirty=false;rebuild(false,false,true)}},1500);

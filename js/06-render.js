@@ -30,12 +30,14 @@ function calc(){
 }
 function rebuild(fit,older,live){
   const n0=BARS.length;
-  BARS=TFD.agg?agg(BASE,TFD.ms,TFD.w):BASE.slice();
+  if(CUT!=null&&CUTK!==S.ex+'|'+S.sym)CUT=null;
+  const src=CUT==null?BASE:BASE.filter(b=>b.t<=CUT);
+  BARS=TFD.agg?agg(src,TFD.ms,TFD.w):src.slice();
   const n=BARS.length;if(!n)return;
   const sh=older?n-n0:0;
   IV=n>1?BARS[n-1].t-BARS[n-2].t:864e5;
   IDX=new Map(BARS.map((b,i)=>[b.t/1000,i]));
-  if(live&&n0&&n-n0>=0&&n-n0<=1){
+  if(live&&CUT==null&&n0&&n-n0>=0&&n-n0<=1){
     const b=BARS[n-1];candle.update({time:b.t/1000,open:b.o,high:b.h,low:b.l,close:b.c});
     if(IND.vol)vol.update({time:b.t/1000,value:b.v,color:b.c>=b.o?'rgba(38,166,154,.5)':'rgba(239,83,80,.5)'})
     LIVE=true;try{calc()}finally{LIVE=false}legend();return;
