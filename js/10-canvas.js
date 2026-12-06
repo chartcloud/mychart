@@ -19,16 +19,17 @@ const FIB0={tl:1,tc:'#787b86',ls:'solid',lw:1,ext:'none',one:0,bg:0,bga:.2,rev:0
 let _fd=null;
 function fibDef(){if(_fd)return _fd;let u=null;try{u=JSON.parse(localStorage.getItem('dr__fibdef'))}catch(e){}return _fd=Object.assign({},FIB0,u||{})}
 const fibCfg=d=>d.fs?Object.assign({},fibDef(),d.fs):fibDef();
+let _fpos=null,_fmin=false;
 function fibDlg(d){
   const old=document.getElementById('fibdlg');if(old){const same=old._d===d;old.remove();if(same)return}
   const f=JSON.parse(JSON.stringify(fibCfg(d)));
   if(!document.getElementById('fibcss')){const c=document.createElement('style');c.id='fibcss';c.textContent=
-   '#fibdlg{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:31;width:min(430px,calc(100% - 16px));box-sizing:border-box;padding:8px;border-radius:12px;background:rgba(14,15,18,.94);color:#e7e7ea;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:12px}'+
-   '#fibdlg .fh{display:flex;align-items:center;gap:6px;margin-bottom:6px}#fibdlg .fh b{flex:1;font-weight:600;font-size:12.5px}'+
+   '#fibdlg{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:31;width:min(430px,calc(100% - 16px));max-height:calc(100% - 68px);display:flex;flex-direction:column;box-sizing:border-box;padding:8px;border-radius:12px;background:rgba(14,15,18,.94);color:#e7e7ea;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:12px}'+
+   '#fibdlg .fh{flex:none;display:flex;align-items:center;gap:6px;margin-bottom:6px}#fibdlg .fh{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#fibdlg .fh:active{cursor:grabbing}#fibdlg.min{width:auto!important;padding:6px 8px}#fibdlg.min .fb{display:none}#fibdlg.min .fh{margin:0}#fibdlg .fh b{flex:1;font-weight:600;font-size:12.5px}'+
    '#fibdlg button{height:26px;padding:0 10px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:#16181d;color:inherit;cursor:pointer;font-size:12px}#fibdlg button.x{width:26px;padding:0;font-size:15px;line-height:1}'+
-   '#fibdlg .fb{max-height:min(44vh,300px);overflow:auto;overscroll-behavior:contain}'+
-   '#fibdlg .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}'+
-   '#fibdlg .lv{display:flex;align-items:center;gap:5px;height:28px;padding:0 6px;border-radius:7px;background:#16181d}'+
+   '#fibdlg .fb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}'+
+   '#fibdlg .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px}'+
+   '#fibdlg .lv{display:flex;align-items:center;gap:5px;height:26px;padding:0 6px;border-radius:7px;background:#16181d}'+
    '#fibdlg .lv input[type=number]{width:100%;min-width:0;height:22px;background:transparent;border:0;color:inherit;font-size:12px;padding:0;outline:0;-moz-appearance:textfield}'+
    '#fibdlg input[type=checkbox]{width:15px;height:15px;margin:0;flex:none;accent-color:#fff}'+
    '#fibdlg input[type=color]{-webkit-appearance:none;appearance:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;flex:none;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.25)}'+
@@ -40,7 +41,7 @@ function fibDlg(d){
   const sel=(id,o,v)=>`<select id="${id}">`+o.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('')+'</select>';
   const chk=(id,v)=>`<input type="checkbox" id="${id}"${v?' checked':''}>`;
   const m=document.createElement('div');m.id='fibdlg';m._d=d;
-  m.innerHTML=`<div class="fh"><b>Fib levels</b><button id="f_def" title="Use these settings for every new Fib drawing">Default</button><button class="x" id="f_x" title="Close">×</button></div>
+  m.innerHTML=`<div class="fh"><b>⠿ Fib levels</b><button id="f_def" title="Use these settings for every new Fib drawing">Default</button><button class="x" id="f_min" title="Collapse / expand">–</button><button class="x" id="f_x" title="Close">×</button></div>
   <div class="fb"><div class="fg">${f.lv.map((q,i)=>`<label class="lv">${chk('lo'+i,q.on)}<input type="number" step="any" id="lv${i}" value="${q.v}"><input type="color" id="lc${i}" value="${q.c}"></label>`).join('')}</div>
   <details><summary>More options</summary><div class="fo">
    <label class="o">Extend ${sel('f_ext',[['none','None'],['left','Left'],['right','Right'],['both','Both']],f.ext)}</label>
@@ -55,7 +56,16 @@ function fibDlg(d){
    <label class="o">Font ${sel('f_fz',[10,11,12,13,14,16,18].map(x=>[x,x]),f.fz)}</label>
   </div></details></div>`;
   $('#mainBox').appendChild(m);
-  const g=id=>m.querySelector('#'+id);
+  {const pb=$('#pbar'),mw=$('#mainBox').clientWidth-16;if(pb&&pb.offsetWidth)m.style.width=Math.max(Math.min(320,mw),Math.min(pb.offsetWidth,mw))+'px'}
+  const g=id=>m.querySelector('#'+id),mb=$('#mainBox');
+  const place=(l,t)=>{l=Math.max(0,Math.min(l,mb.clientWidth-m.offsetWidth));t=Math.max(0,Math.min(t,mb.clientHeight-40));m.style.transform='none';m.style.left=l+'px';m.style.top=t+'px';m.style.maxHeight='calc(100% - '+(t+8)+'px)';_fpos={l,t}};
+  const setMin=v=>{_fmin=v;m.classList.toggle('min',v);g('f_min').textContent=v?'+':'–';if(_fpos)place(_fpos.l,_fpos.t)};
+  if(_fmin)setMin(true);else if(_fpos)place(_fpos.l,_fpos.t);
+  g('f_min').onclick=()=>setMin(!_fmin);
+  {let dg=null;const h=m.querySelector('.fh');
+   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=m.getBoundingClientRect(),b=mb.getBoundingClientRect();dg={dx:e.clientX-r.left,dy:e.clientY-r.top,bx:b.left,by:b.top};try{h.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+   h.addEventListener('pointermove',e=>{if(dg)place(e.clientX-dg.bx-dg.dx,e.clientY-dg.by-dg.dy)});
+   const up=()=>{dg=null};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
   const read=()=>{const o=JSON.parse(JSON.stringify(f));o.tl=g('f_tl').checked;o.tc=g('f_tc').value;o.ls=g('f_ls').value;o.lw=+g('f_lw').value;o.ext=g('f_ext').value;
     o.one=g('f_one').checked;o.bg=g('f_bg').checked;o.bga=+g('f_bga').value;o.rev=g('f_rev').checked;o.pr=g('f_pr').checked;o.pc=g('f_pc').value==='pct';
     o.lh=g('f_lh').value;o.lv_=g('f_lvv').value;o.fz=+g('f_fz').value;
