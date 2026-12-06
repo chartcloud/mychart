@@ -398,20 +398,22 @@ function panel(){
   if(c.kind==='impulse')what=ph==='3'?'Strong push '+(up?'up':'down'):ph==='4'?(up?'A dip':'A bounce')+' before one more push '+(up?'up':'down'):'Last push '+(up?'up':'down')+', a reversal may follow';
   else what='A pullback after a '+(up?'rise':'fall')+' (stage '+ph+')';
   const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
-  const rows=[];
+  const rows=[],more=[];
   if(n.legs.length){const g=n.legs,d0=n.curDir>=0?'up':'down';
-    rows.push(`<b>What it suggests:</b> first ${d0} to <b>${pr(g[0].p)}</b>${lvl(g[0].p)}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} toward <b>${pr(g[1].p)}</b>`:''))}
-  else rows.push('<b>What it suggests:</b> no clear level ahead of price');
-  if(n.inv)rows.push(`<b>Pattern fails if price goes beyond</b> <b>${pr(n.inv.p)}</b>${lvl(n.inv.p)}`);
-  if(c.trunc)rows.push('The last wave is cut short: a sign of weakness');
-  if(c.loose)rows.push('<span style="color:#f23645">The start point is not a clear high or low: use with caution</span>');
-  const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)rows.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
-  const h=EW.htf;if(h&&!h.short&&h.c)rows.push(`Bigger chart (${h.l.replace(/^Higher TF \(|\)$/g,'')}): ${h.c.dir===c.dir?'same direction':'opposite direction'}`);
+    rows.push(`<b>Expected:</b> ${d0} to <b>${pr(g[0].p)}</b>`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
+    more.push(`First level is ${lvl(g[0].p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
+  else rows.push('<b>Expected:</b> no clear level ahead of price');
+  if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
+  if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
+  if(c.trunc)more.push('The last wave is cut short: a sign of weakness');
+  const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)more.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
+  const h=EW.htf;if(h&&!h.short&&h.c)more.push(`Bigger chart (${h.l.replace(/^Higher TF \(|\)$/g,'')}): ${h.c.dir===c.dir?'same direction':'opposite direction'}`);
+  more.push(`Pattern score ${Math.round(c.score)}/100: how neatly the waves match the rules. It is not a forecast`);
   const b=K&&K.by&&K.by[c.kind+'-'+c.phase];
-  if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">How reliable?</b> In past tests its up/down guess was right <b>${Math.round(b.right)}%</b> of the time. A coin flip is ${Math.round(b.chance)}%. ${edge?'Slightly better than a coin flip.':'So treat it as a map of levels, not a prediction.'}`)}
-  else rows.push('<b class="fit w">How reliable?</b> Not enough past tests for this pattern. Treat it as a map of levels, not a prediction.');
-  ewp.innerHTML=`<div class="r1"><b>${up?'Rising':'Falling'} trend ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b> · ${Math.round(c.score)}/100</i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.risk?riskBox():'')+
-    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="det" title="Technical details">Details</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+  if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">Reliability:</b> ${edge?'slightly better than a coin flip':'not proven better than a coin flip'} (${Math.round(b.right)}% right, chance ${Math.round(b.chance)}%). A map, not a prediction.`)}
+  else rows.push('<b class="fit w">Reliability:</b> not enough tests. A map, not a prediction.');
+  ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 const fitW=s=>s>=75?['Clean shape','g']:s>=62?['Fair shape','a']:['Loose shape','w'];
@@ -434,6 +436,7 @@ ewp.addEventListener('click',e=>{
   else if(a==='next'){EW.next=!EW.next;paint()}
   else if(a==='det'){EW.det=!EW.det;panel()}
   else if(a==='risk'){EW.risk=!EW.risk;panel()}
+  else if(a==='more'){EW.more=!EW.more;panel()}
   else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint();reveal(EW.list[EW.idx])}
 });
 $('#ewa').onclick=async()=>{
