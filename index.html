@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chartview</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0d1016">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1016'/%3E%3Cpath d='M12 44l11-13 9 7 20-22' fill='none' stroke='%234c8dff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"></script>
 <script>window.LightweightCharts||document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>')</script>
 <script>window.LightweightCharts||document.write('<script src="lightweight-charts.standalone.production.js"><\/script>')</script>
@@ -49,8 +53,9 @@
   </div>
   <aside id="wl">
     <div class="wh"><b>Watchlist</b><span id="wlc"></span><span class="sp"></span>
-      <button class="b" id="wlv" title="Compact / detailed view">▤</button><button class="b" id="wls" title="Sort: manual / name / change">⇅</button><button class="b" id="wlr" title="Refresh prices">↻</button><button class="b" id="wla" title="Add current symbol">+</button><button class="b" id="wlx" title="Close">✕</button></div>
-    <div class="wsr"><div class="wsb"><input id="wlq" placeholder="Search pairs…" spellcheck="false" autocomplete="off"><select id="wle" title="Exchange to search"></select><button id="wlk" title="Clear">✕</button></div></div>
+      <button class="b" id="wlv" title="Compact / detailed view"><svg viewBox="0 0 28 28"><path d="M6 9h16M6 14h16M6 19h16"/></svg></button><button class="b" id="wls" title="Sort: manual / name / change"><svg viewBox="0 0 28 28"><path d="M10 21V8m0 0l-4 4m4-4l4 4M18 7v13m0 0l4-4m-4 4l-4-4"/></svg></button><button class="b" id="wlr" title="Refresh prices"><svg viewBox="0 0 28 28"><path d="M22 14a8 8 0 1 1-2.4-5.7M22 6v5.5h-5.5"/></svg></button><button class="b" id="wla" title="Add current symbol"><svg viewBox="0 0 28 28"><path d="M14 7v14M7 14h14"/></svg></button><button class="b" id="wlx" title="Close"><svg viewBox="0 0 28 28"><path d="M8 8l12 12M20 8L8 20"/></svg></button></div>
+    <div class="wsr"><div class="wsb"><svg class="si" viewBox="0 0 28 28"><path d="M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M17 17l6 6"/></svg><input id="wlq" placeholder="Search pairs…" spellcheck="false" autocomplete="off"><select id="wle" title="Exchange to search"></select><button id="wlk" title="Clear">✕</button></div></div>
+    <div class="wex" id="wex"></div>
     <div class="wcol"><span>Symbol</span><span>Last</span><span>Chg%</span><span></span></div>
     <div id="wll"></div><div id="wlres"></div>
   </aside>
