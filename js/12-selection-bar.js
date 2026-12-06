@@ -3,6 +3,7 @@
 const SW=['#2962ff','#089981','#f23645','#ff9800','#9c27b0','#00bcd4','#787b86','#131722'];
 const I2={clone:'M9 9h13v13H9zM6 19V6h13',trash:'M6 8h16M11 8V5h6v3M8 8l1 15h10l1-15M12 12v7M16 12v7',edit:'M6 22l1-5L18 6l4 4L11 21zM15 9l4 4'};
 function pbar(){
+  const fp=document.getElementById('fibdlg');if(fp&&fp._d!==SEL)fp.remove();
   const b=$('#pbar');if(!SEL){b.classList.remove('open');return}
   b.innerHTML=SW.map(c=>`<span class="sw${SEL.c===c?' on':''}" data-c="${c}" style="background:${c}"></span>`).join('')+
     `<input type="color" data-cc value="${SEL.c}" title="Custom color"><span class="sep"></span>`+

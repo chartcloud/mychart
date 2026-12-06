@@ -65,7 +65,7 @@ function view(){const b=document.getElementById('cbox');
     if(!user){st('Account created. Confirm the email we sent, then sign in.');return}view()};
   if(g('ci'))g('ci').onclick=auth(false);if(g('cu'))g('cu').onclick=auth(true);
   if(g('ct'))g('ct').onclick=()=>{const x=g('cpw');x.style.display=x.style.display==='none'?'block':'none'};
-  if(g('cg'))g('cg').onclick=async()=>{st('Opening Google…');const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:RED}});if(r.error)st(r.error.message)};
+  if(g('cg'))g('cg').onclick=async()=>{const gb=g('cg');if(!sb){st('Still loading, try again in a moment');return}gb.disabled=true;gb.style.opacity='.6';st('Opening Google… please wait');const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:RED}});if(r.error){st(r.error.message);gb.disabled=false;gb.style.opacity=''}};
   if(g('cl'))g('cl').onclick=async()=>{const email=mail();if(!email)return;st('Sending…');const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:RED,shouldCreateUser:true}});
     if(r.error){st(r.error.message);return}st('Link sent. Open it on this device, or type the code from the email.');g('cc').style.display='block'};
   if(g('cv2'))g('cv2').onclick=async()=>{const email=mail(),token=g('ck').value.trim();if(!email||!token)return;st('Checking…');const r=await sb.auth.verifyOtp({email,token,type:'email'});if(r.error)st(r.error.message)};

@@ -12,7 +12,7 @@ const XL=l=>chart.timeScale().logicalToCoordinate(l),X=t=>XL(tToL(t)),Y=p=>candl
 const F11='11px '+FF,F12='12px '+FF,F11B='600 11px '+FF;
 const FCOL={0:'#787b86',0.236:'#f23645',0.25:'#f23645',0.382:'#ff9800',0.5:'#4caf50',0.618:'#089981',0.75:'#00bcd4',0.786:'#00bcd4',1:'#787b86',1.272:'#2962ff',1.382:'#2962ff',1.618:'#2962ff',2:'#9c27b0',2.382:'#9c27b0',2.618:'#f23645',3:'#ff9800',3.618:'#9c27b0',4.236:'#e91e63'};
 
-const FIB0={tl:1,tc:'#787b86',ls:'solid',lw:1,ext:'right',one:0,bg:0,bga:.2,rev:0,pr:1,pc:0,lh:'right',lv_:'top',fz:12,
+const FIB0={tl:1,tc:'#787b86',ls:'solid',lw:1,ext:'none',one:0,bg:0,bga:.2,rev:0,pr:1,pc:0,lh:'right',lv_:'top',fz:12,
  lv:[[0,1,'#787b86'],[0.236,1,'#2962ff'],[0.382,0,'#2962ff'],[0.5,1,'#2962ff'],[0.618,0,'#2962ff'],[0.786,1,'#f23645'],[1,1,'#089981'],[1.618,1,'#f23645'],
   [2.618,1,'#f23645'],[3.618,1,'#089981'],[1.236,1,'#2962ff'],[0.702,0,'#787b86'],[2.236,1,'#2962ff'],[3.887,1,'#089981'],[2,1,'#089981'],[3,1,'#089981'],
   [3.236,1,'#2962ff'],[0.559,0,'#787b86'],[0.887,0,'#f23645'],[4.236,1,'#089981'],[0.146,1,'#787b86'],[4.618,1,'#787b86'],[4,1,'#089981']].map(a=>({v:a[0],on:!!a[1],c:a[2]}))};
@@ -20,34 +20,54 @@ let _fd=null;
 function fibDef(){if(_fd)return _fd;let u=null;try{u=JSON.parse(localStorage.getItem('dr__fibdef'))}catch(e){}return _fd=Object.assign({},FIB0,u||{})}
 const fibCfg=d=>d.fs?Object.assign({},fibDef(),d.fs):fibDef();
 function fibDlg(d){
+  const old=document.getElementById('fibdlg');if(old){const same=old._d===d;old.remove();if(same)return}
   const f=JSON.parse(JSON.stringify(fibCfg(d)));
-  const old=document.getElementById('fibdlg');if(old)old.remove();
-  if(!document.getElementById('fibcss')){const c=document.createElement('style');c.id='fibcss';c.textContent='#fibdlg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:10px}.fbox{background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(560px,100%);max-height:92vh;overflow:auto;font-size:13px}.fbox h3{margin:0 0 8px;font-size:15px}.fbox .r{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.fbox .r>b{min-width:96px;font-weight:500}.fbox select,.fbox input[type=number]{height:32px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--txt)}.fbox input[type=color]{width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}.fbox input[type=checkbox]{width:18px;height:18px}.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:6px}.fg div{display:flex;align-items:center;gap:6px}.fg input[type=number]{width:84px}.fbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.fbtn button{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);cursor:pointer}.fbtn .ok{background:var(--acc);color:#fff;border:0}';document.head.appendChild(c)}
-  const sel=(id,o,v)=>`<select id="${id}">`+o.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')+'</select>';
+  if(!document.getElementById('fibcss')){const c=document.createElement('style');c.id='fibcss';c.textContent=
+   '#fibdlg{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:31;width:min(430px,calc(100% - 16px));box-sizing:border-box;padding:8px;border-radius:12px;background:rgba(14,15,18,.94);color:#e7e7ea;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:12px}'+
+   '#fibdlg .fh{display:flex;align-items:center;gap:6px;margin-bottom:6px}#fibdlg .fh b{flex:1;font-weight:600;font-size:12.5px}'+
+   '#fibdlg button{height:26px;padding:0 10px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:#16181d;color:inherit;cursor:pointer;font-size:12px}#fibdlg button.x{width:26px;padding:0;font-size:15px;line-height:1}'+
+   '#fibdlg .fb{max-height:min(44vh,300px);overflow:auto;overscroll-behavior:contain}'+
+   '#fibdlg .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}'+
+   '#fibdlg .lv{display:flex;align-items:center;gap:5px;height:28px;padding:0 6px;border-radius:7px;background:#16181d}'+
+   '#fibdlg .lv input[type=number]{width:100%;min-width:0;height:22px;background:transparent;border:0;color:inherit;font-size:12px;padding:0;outline:0;-moz-appearance:textfield}'+
+   '#fibdlg input[type=checkbox]{width:15px;height:15px;margin:0;flex:none;accent-color:#fff}'+
+   '#fibdlg input[type=color]{-webkit-appearance:none;appearance:none;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;flex:none;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.25)}'+
+   '#fibdlg input[type=color]::-webkit-color-swatch-wrapper{padding:0}#fibdlg input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}#fibdlg input[type=color]::-moz-color-swatch{border:0;border-radius:50%}'+
+   '#fibdlg details{margin-top:6px}#fibdlg summary{cursor:pointer;height:26px;display:flex;align-items:center;color:#a2a6af;list-style:none}#fibdlg summary::-webkit-details-marker{display:none}#fibdlg summary:before{content:"›";display:inline-block;width:12px;transition:transform .15s}#fibdlg details[open] summary:before{transform:rotate(90deg)}'+
+   '#fibdlg .fo{display:flex;flex-wrap:wrap;gap:6px}#fibdlg .o{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:7px;background:#16181d;white-space:nowrap}'+
+   '#fibdlg select{height:22px;background:#0e0f12;border:1px solid rgba(255,255,255,.12);border-radius:5px;color:inherit;font-size:12px;padding:0 2px}#fibdlg input[type=range]{width:64px;accent-color:#fff}';
+   document.head.appendChild(c)}
+  const sel=(id,o,v)=>`<select id="${id}">`+o.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('')+'</select>';
   const chk=(id,v)=>`<input type="checkbox" id="${id}"${v?' checked':''}>`;
-  const m=document.createElement('div');m.id='fibdlg';
-  m.innerHTML=`<div class="fbox"><h3>Fib settings</h3>
-  <div class="r"><b>Trend line</b>${chk('f_tl',f.tl)}<input type="color" id="f_tc" value="${f.tc}"></div>
-  <div class="r"><b>Levels line</b>${sel('f_ls',[['solid','Solid'],['dash','Dashed'],['dot','Dotted']],f.ls)}${sel('f_lw',[[1,'1px'],[2,'2px'],[3,'3px'],[4,'4px']],f.lw)}</div>
-  <div class="r"><b>Extend</b>${sel('f_ext',[['none','No extend'],['left','Extend lines left'],['right','Extend lines right'],['both','Extend both']],f.ext)}</div>
-  <div class="fg">${f.lv.map((q,i)=>`<div>${chk('lo'+i,q.on)}<input type="number" step="any" id="lv${i}" value="${q.v}"><input type="color" id="lc${i}" value="${q.c}"></div>`).join('')}</div>
-  <div class="r"><b>Use one color</b>${chk('f_one',f.one)}</div>
-  <div class="r"><b>Background</b>${chk('f_bg',f.bg)}<input type="range" id="f_bga" min="0.05" max="0.6" step="0.05" value="${f.bga}"></div>
-  <div class="r"><b>Reverse</b>${chk('f_rev',f.rev)}</div>
-  <div class="r"><b>Prices</b>${chk('f_pr',f.pr)}</div>
-  <div class="r"><b>Levels</b>${sel('f_pc',[['val','Values'],['pct','Percents']],f.pc?'pct':'val')}</div>
-  <div class="r"><b>Labels</b>${sel('f_lh',[['left','Left'],['center','Center'],['right','Right']],f.lh)}${sel('f_lvv',[['top','Top'],['middle','Middle'],['bottom','Bottom']],f.lv_)}</div>
-  <div class="r"><b>Font size</b>${sel('f_fz',[10,11,12,13,14,16,18].map(x=>[x,x]),f.fz)}</div>
-  <div class="fbtn"><button id="f_def" title="Use these settings for every new Fib retracement">Save as default</button><button id="f_x">Cancel</button><button class="ok" id="f_ok">Ok</button></div></div>`;
-  document.body.appendChild(m);
-  const g=id=>m.querySelector('#'+id),close=()=>m.remove();
+  const m=document.createElement('div');m.id='fibdlg';m._d=d;
+  m.innerHTML=`<div class="fh"><b>Fib levels</b><button id="f_def" title="Use these settings for every new Fib drawing">Default</button><button class="x" id="f_x" title="Close">×</button></div>
+  <div class="fb"><div class="fg">${f.lv.map((q,i)=>`<label class="lv">${chk('lo'+i,q.on)}<input type="number" step="any" id="lv${i}" value="${q.v}"><input type="color" id="lc${i}" value="${q.c}"></label>`).join('')}</div>
+  <details><summary>More options</summary><div class="fo">
+   <label class="o">Extend ${sel('f_ext',[['none','None'],['left','Left'],['right','Right'],['both','Both']],f.ext)}</label>
+   <label class="o">Line ${sel('f_ls',[['solid','Solid'],['dash','Dashed'],['dot','Dotted']],f.ls)}${sel('f_lw',[[1,'1px'],[2,'2px'],[3,'3px'],[4,'4px']],f.lw)}</label>
+   <label class="o">Trend line ${chk('f_tl',f.tl)}<input type="color" id="f_tc" value="${f.tc}"></label>
+   <label class="o">One color ${chk('f_one',f.one)}</label>
+   <label class="o">Background ${chk('f_bg',f.bg)}<input type="range" id="f_bga" min="0.05" max="0.6" step="0.05" value="${f.bga}"></label>
+   <label class="o">Reverse ${chk('f_rev',f.rev)}</label>
+   <label class="o">Prices ${chk('f_pr',f.pr)}</label>
+   <label class="o">Show ${sel('f_pc',[['val','Values'],['pct','Percents']],f.pc?'pct':'val')}</label>
+   <label class="o">Labels ${sel('f_lh',[['left','Left'],['center','Center'],['right','Right']],f.lh)}${sel('f_lvv',[['top','Top'],['middle','Middle'],['bottom','Bottom']],f.lv_)}</label>
+   <label class="o">Font ${sel('f_fz',[10,11,12,13,14,16,18].map(x=>[x,x]),f.fz)}</label>
+  </div></details></div>`;
+  $('#mainBox').appendChild(m);
+  const g=id=>m.querySelector('#'+id);
   const read=()=>{const o=JSON.parse(JSON.stringify(f));o.tl=g('f_tl').checked;o.tc=g('f_tc').value;o.ls=g('f_ls').value;o.lw=+g('f_lw').value;o.ext=g('f_ext').value;
     o.one=g('f_one').checked;o.bg=g('f_bg').checked;o.bga=+g('f_bga').value;o.rev=g('f_rev').checked;o.pr=g('f_pr').checked;o.pc=g('f_pc').value==='pct';
     o.lh=g('f_lh').value;o.lv_=g('f_lvv').value;o.fz=+g('f_fz').value;
     o.lv=f.lv.map((q,i)=>({on:g('lo'+i).checked,v:parseFloat(g('lv'+i).value),c:g('lc'+i).value})).filter(q=>isFinite(q.v));return o};
-  g('f_x').onclick=close;m.addEventListener('pointerdown',e=>{if(e.target===m)close()});
-  g('f_ok').onclick=()=>{snap();d.fs=read();saveDR();NEED=1;close()};
-  g('f_def').onclick=()=>{const o=read();try{localStorage.setItem('dr__fibdef',JSON.stringify(o));window.cloudDirty&&window.cloudDirty()}catch(e){}_fd=null;snap();d.fs=o;saveDR();NEED=1;close()};
+  let snapped=false,tm=0;
+  const apply=()=>{if(!snapped){snapped=true;snap()}d.fs=read();NEED=1;clearTimeout(tm);tm=setTimeout(saveDR,250)};
+  m.addEventListener('input',apply);m.addEventListener('change',apply);
+  const close=()=>{clearTimeout(tm);if(snapped)saveDR();document.removeEventListener('keydown',esc);m.remove()};
+  const esc=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc);
+  m.addEventListener('keydown',e=>e.stopPropagation());
+  g('f_x').onclick=close;
+  g('f_def').onclick=()=>{const o=read();try{localStorage.setItem('dr__fibdef',JSON.stringify(o));window.cloudDirty&&window.cloudDirty()}catch(e){}_fd=null;if(!snapped){snapped=true;snap()}d.fs=o;NEED=1;saveDR();g('f_def').textContent='Saved ✓';setTimeout(()=>{const b=document.getElementById('f_def');if(b)b.textContent='Default'},1200)};
 }
 $('#pbar').addEventListener('click',e=>{if(e.target.closest('[data-fib]')&&SEL&&(SEL.k==='fibret'||SEL.k==='fibext'))fibDlg(SEL)});
 const FC=lv=>FCOL[lv]||'#787b86';
@@ -56,6 +76,9 @@ const lineY=(a,b,x)=>b.x===a.x?a.y:a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x);
 function seg(x1,y1,x2,y2){cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();if(CUR)HITS.push([x1,y1,x2,y2,CUR])}
 const L=(a,b)=>seg(a.x,a.y,b.x,b.y);
 function ray(a,b,back){const dx=b.x-a.x,dy=b.y-a.y,k=5000/(Math.hypot(dx,dy)||1);seg(back?a.x-dx*k:a.x,back?a.y-dy*k:a.y,b.x+dx*k,b.y+dy*k)}
+function arcHit(x,y,r,a0,a1,ccw){if(!CUR||!isFinite(r)||r<1)return;let sw=ccw?-(((a0-a1)%(2*Math.PI))+2*Math.PI)%(2*Math.PI):((a1-a0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);if(Math.abs(a1-a0)>=2*Math.PI-1e-6)sw=2*Math.PI;
+  const n=Math.max(8,Math.min(120,Math.ceil(Math.abs(sw)*r/14)));let px=x+r*Math.cos(a0),py=y+r*Math.sin(a0);
+  for(let i=1;i<=n;i++){const a=a0+sw*i/n,qx=x+r*Math.cos(a),qy=y+r*Math.sin(a);HITS.push([px,py,qx,qy,CUR]);px=qx;py=qy}}
 const dash=on=>cx.setLineDash(on?[5,4]:[]);
 const poly=P=>{for(let i=1;i<P.length;i++)L(P[i-1],P[i])};
 function fillP(P,al,col){cx.save();cx.globalAlpha=al;cx.fillStyle=col||cx.strokeStyle;cx.beginPath();P.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.fill();cx.restore()}
@@ -109,7 +132,7 @@ const R={
   const LV=f.lv.filter(q=>q.on&&isFinite(q.v)).sort((x,y)=>x.v-y.v);let py=null;
   LV.forEach(q=>{const p=f.rev?a.p+(b.p-a.p)*q.v:b.p+(a.p-b.p)*q.v,y=Y(p),col=f.one?d.c:q.c;
    if(f.bg&&py!=null)fillP([{x:xl,y:py},{x:xr,y:py},{x:xr,y},{x:xl,y}],f.bga,col);
-   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);if(CUR&&HITS.length){const h=HITS[HITS.length-1];h[0]=xl0;h[2]=xr0}cx.setLineDash([]);
+   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);cx.setLineDash([]);
    const t=(f.pc?+(q.v*100).toFixed(1)+'%':q.v)+(f.pr?` (${fmt(p)})`:''),al=f.lh,tx=al==='left'?xl+4:al==='center'?(xl+xr)/2:xr-4,ty=f.lv_==='top'?y-8:f.lv_==='bottom'?y+8:y;
    txt(t,tx,ty,{al,col,f:f.fz+'px '+FF})})},
  fibext(P,d){const[A,B,C]=P,[a,b,c]=d.p,f=fibCfg(d),xl0=C.x,xr0=C.x+Math.max(80,Math.abs(B.x-A.x)),xl=(f.ext==='left'||f.ext==='both')?0:xl0,xr=(f.ext==='right'||f.ext==='both')?W:xr0;
@@ -117,7 +140,7 @@ const R={
   const LV=f.lv.filter(q=>q.on&&isFinite(q.v)).sort((x,y)=>x.v-y.v);let py=null;
   LV.forEach(q=>{const p=f.rev?c.p-(b.p-a.p)*q.v:c.p+(b.p-a.p)*q.v,y=Y(p),col=f.one?d.c:q.c;
    if(f.bg&&py!=null)fillP([{x:xl,y:py},{x:xr,y:py},{x:xr,y},{x:xl,y}],f.bga,col);
-   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);if(CUR&&HITS.length){const h=HITS[HITS.length-1];h[0]=xl0;h[2]=xr0}cx.setLineDash([]);
+   py=y;cx.strokeStyle=col;cx.lineWidth=f.lw;cx.setLineDash(f.ls==='dash'?[6,4]:f.ls==='dot'?[1.5,3]:[]);seg(xl,y,xr,y);cx.setLineDash([]);
    const t=(f.pc?+(q.v*100).toFixed(1)+'%':q.v)+(f.pr?` (${fmt(p)})`:''),al=f.lh,tx=al==='left'?xl+4:al==='center'?(xl+xr)/2:xr-4,ty=f.lv_==='top'?y-8:f.lv_==='bottom'?y+8:y;
    txt(t,tx,ty,{al,col,f:f.fz+'px '+FF})})},
  fibchan(P){const[a,b,c]=P,dy=c.y-lineY(a,b,c.x);[0,0.236,0.382,0.5,0.618,0.786,1,1.618].forEach(lv=>{const col=FC(lv),a2={x:a.x,y:a.y+dy*lv};cx.strokeStyle=col;ray(a2,{x:b.x,y:b.y+dy*lv});txt(lv,a2.x-6,a2.y,{al:'right',col})})},
@@ -126,13 +149,13 @@ const R={
   [0.25,0.382,0.5,0.618,0.75].forEach(k=>{cx.strokeStyle=FC(k);ray(A,{x:B.x,y:A.y+(B.y-A.y)*k});ray(A,{x:A.x+(B.x-A.x)*k,y:B.y})});cx.strokeStyle=d.c;ray(A,B)},
  fibtime(P,d){const[la,lb,lc]=d.p.map(q=>tToL(q.t)),u=lb-la;dash(1);poly(P);dash(0);
   [0,0.382,0.5,0.618,1,1.382,1.618,2,2.382,2.618,3].forEach(lv=>{const x=XL(lc+u*lv);if(x!=null)vline(x,FC(lv),lv)})},
- fibcirc(P){const[A,B]=P,C=mid(A,B),r=dist(A,B)/2;dash(1);L(A,B);dash(0);[0.236,0.382,0.5,0.618,0.786,1,1.618,2.618].forEach(lv=>{cx.strokeStyle=FC(lv);cx.beginPath();cx.arc(C.x,C.y,r*lv,0,7);cx.stroke()})},
+ fibcirc(P){const[A,B]=P,C=mid(A,B),r=dist(A,B)/2;dash(1);L(A,B);dash(0);[0.236,0.382,0.5,0.618,0.786,1,1.618,2.618].forEach(lv=>{cx.strokeStyle=FC(lv);cx.beginPath();cx.arc(C.x,C.y,r*lv,0,7);cx.stroke();arcHit(C.x,C.y,r*lv,0,2*Math.PI)})},
  fibspiral(P){const[A,B]=P,r0=dist(A,B),t0=Math.atan2(B.y-A.y,B.x-A.x);cx.beginPath();
-  for(let k=-96;k<=64;k++){const th=t0+k*Math.PI/32,r=r0*Math.pow(1.618034,k/16),x=A.x+r*Math.cos(th),y=A.y+r*Math.sin(th);k===-96?cx.moveTo(x,y):cx.lineTo(x,y)}cx.stroke();dash(1);L(A,B);dash(0)},
- fibarcs(P){const[A,B]=P,r=dist(A,B),up=A.y<B.y;dash(1);L(A,B);dash(0);[0.236,0.382,0.5,0.618,0.786,1].forEach(lv=>{cx.strokeStyle=FC(lv);cx.beginPath();cx.arc(B.x,B.y,r*lv,up?Math.PI:0,up?2*Math.PI:Math.PI);cx.stroke()})},
+  let sp=null;for(let k=-96;k<=64;k++){const th=t0+k*Math.PI/32,r=r0*Math.pow(1.618034,k/16),x=A.x+r*Math.cos(th),y=A.y+r*Math.sin(th);k===-96?cx.moveTo(x,y):cx.lineTo(x,y);if(CUR&&sp&&isFinite(x)&&isFinite(y))HITS.push([sp[0],sp[1],x,y,CUR]);sp=[x,y]}cx.stroke();dash(1);L(A,B);dash(0)},
+ fibarcs(P){const[A,B]=P,r=dist(A,B),up=A.y<B.y;dash(1);L(A,B);dash(0);[0.236,0.382,0.5,0.618,0.786,1].forEach(lv=>{cx.strokeStyle=FC(lv);cx.beginPath();cx.arc(B.x,B.y,r*lv,up?Math.PI:0,up?2*Math.PI:Math.PI);cx.stroke();arcHit(B.x,B.y,r*lv,up?Math.PI:0,up?2*Math.PI:Math.PI)})},
  fibwedge(P){const[A,B,C]=P,r=dist(A,B),a1=Math.atan2(B.y-A.y,B.x-A.x),a2=Math.atan2(C.y-A.y,C.x-A.x);let dd=a2-a1;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;const ccw=dd<0;
   cx.save();cx.globalAlpha=.07;cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.moveTo(A.x,A.y);cx.arc(A.x,A.y,r,a1,a2,ccw);cx.closePath();cx.fill();cx.restore();
-  L(A,B);seg(A.x,A.y,A.x+r*Math.cos(a2),A.y+r*Math.sin(a2));[0.236,0.382,0.5,0.618,0.786,1].forEach(lv=>{cx.strokeStyle=FC(lv);cx.beginPath();cx.arc(A.x,A.y,r*lv,a1,a2,ccw);cx.stroke()})},
+  L(A,B);seg(A.x,A.y,A.x+r*Math.cos(a2),A.y+r*Math.sin(a2));[0.236,0.382,0.5,0.618,0.786,1].forEach(lv=>{cx.strokeStyle=FC(lv);cx.beginPath();cx.arc(A.x,A.y,r*lv,a1,a2,ccw);cx.stroke();arcHit(A.x,A.y,r*lv,a1,a2,ccw)})},
  pitchfan(P,d){const[A,B,C]=P;[0,0.25,0.382,0.5,0.618,0.75,1].forEach(lv=>{cx.strokeStyle=FC(lv);ray(A,{x:B.x+(C.x-B.x)*lv,y:B.y+(C.y-B.y)*lv})});cx.strokeStyle=d.c;L(B,C)},
  gannbox(P){const[A,B]=P;fillP([A,{x:B.x,y:A.y},B,{x:A.x,y:B.y}],.05);
   [0,0.25,0.382,0.5,0.618,0.75,1].forEach(k=>{const col=FC(k),y=A.y+(B.y-A.y)*k,x=A.x+(B.x-A.x)*k;cx.strokeStyle=col;seg(A.x,y,B.x,y);seg(x,A.y,x,B.y);
@@ -169,7 +192,7 @@ let NEED=1,SIG='',PD=false,_bg='',_bgT=0;const BGC=()=>{const n=performance.now(
 const XM=m=>CH.forEach(c=>c.applyOptions({crosshair:{mode:m}}));
 const LBS=()=>[plotS,...upS,...dnS,cHi,cLo,cLine,rsiS];
 function dragLabels(h){const lab=CFG.labels&&!S.nt;LBS().forEach(x=>x.applyOptions({lastValueVisible:h?false:(x===rsiS?true:(x===cHi||x===cLo||x===cLine)?!S.nt:lab)}))}
-mainBox.addEventListener('pointerdown',e=>{if(tool||e.button!==0||PD||e.target.closest('#pbar,#txtIn,.ri'))return;const{x,y}=rel(e),h=x<W&&y<H&&!S.hide?hit(x,y,e.pointerType==='touch'):null;if(!h){PD=true;dragLabels(true)}},true);
+mainBox.addEventListener('pointerdown',e=>{if(tool||e.button!==0||PD||e.target.closest('#pbar,#fibdlg,#txtIn,.ri'))return;const{x,y}=rel(e),h=x<W&&y<H&&!S.hide?hit(x,y,e.pointerType==='touch'):null;if(!h){PD=true;dragLabels(true)}},true);
 addEventListener('pointerup',()=>{if(!PD)return;PD=false;dragLabels(false);const r=chart.timeScale().getVisibleLogicalRange();if(r&&r.from<1500)loadMore()},true);
 function draw(){
   const lr=chart.timeScale().getVisibleLogicalRange(),sg=[lr&&lr.from,lr&&lr.to,candle.coordinateToPrice(0),candle.coordinateToPrice(mainBox.clientHeight),BARS.length,BARS.length&&BARS[BARS.length-1].c,cv.width,cv.height,DR.length,S.hide,!!tmp,SEL,HOV,SELI].map(String).join('|');

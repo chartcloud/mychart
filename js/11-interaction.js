@@ -31,7 +31,7 @@ cv.addEventListener('pointermove',e=>{
 cv.addEventListener('pointerleave',()=>chart.clearCrosshairPosition());
 cv.addEventListener('pointerup',e=>{if(tmp&&down){const r=rel(e);if(Math.hypot(r.x-down.x,r.y-down.y)>8){const q=pt(e);if(q)place(q)}}down=null});
 mainBox.addEventListener('pointerdown',e=>{
-  if(tool||e.button>0||e.target.closest('#pbar,#txtIn,.ri'))return;
+  if(tool||e.button>0||e.target.closest('#pbar,#fibdlg,#txtIn,.ri'))return;
   const{x,y}=rel(e),h=x<W&&y<H&&!S.hide?hit(x,y,e.pointerType==='touch'):null;
   if(!h){if(SEL)select(null);if(x<W&&y<H){pan={x:e.clientX,y:e.clientY,was:AUTO};setAuto(false)}return}
   e.stopPropagation();e.preventDefault();grabbed=true;select(h.d);snap();
