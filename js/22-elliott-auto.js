@@ -208,12 +208,18 @@ function rate(c,U,pre,bars,rsi,deep){
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
   const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev);if(!ei)return null;
   let e=ei.e,p=ei.p;
-  if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p}
+  let combo=false;
+  if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p;
+    /* W-X-Y (double three) instead of A-B-C: the first leg is itself a 3-wave correction, not a 5-wave motive, and so is the last leg if it exists.
+       Legs under 9 candles can't be judged, so they never flip the label. */
+    if(X.mult&&Q.length>=8&&Q[6].i-Q[5].i>=9){
+      const wM=subMotive(pre,Q[5].i,Q[6].i,-dir,X.mult),yM=Q.length>8&&Q[8].i-Q[7].i>=9?subMotive(pre,Q[7].i,Q[8].i,-dir,X.mult):false;
+      combo=!wM&&!yM}}
   e+=tp.e;p+=tp.p;
   if(!isExtreme(pre,iq,dir))return null;e+=4;p+=4;
   let sc=e/p*100;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
-  return{Q,dg,score:sc,rank:sc+size};
+  return{Q,dg,score:sc,rank:sc+size,combo};
 }
 function run(bars,o){
   o=o||{};
@@ -227,7 +233,7 @@ function run(bars,o){
   /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-    phase:c.kind==='impulse'?ph[q]:'ABC'[q-6],score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
+    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
   for(const lb of[.8,.4,.15,0]){
     if(counts.length>=3)break;
     LB=lb;
@@ -252,7 +258,15 @@ function run(bars,o){
   if(!last)return{counts:[],why:'Rule-valid swings found, but none starts at a clear swing high/low'};
   return{counts:[],why:'Best rule-valid candidate scored '+Math.round(last.score)+' (needs '+FLOOR+')'};
 }
-return{run,zigzag,prep,TH};
+/* higher timeframe built from the loaded candles: groups of k bars counted back from the newest one */
+function htf(b,k){const n=b.length,out=[];let g=null,cur=null;
+  for(let i=0;i<n;i++){const gi=Math.floor((n-1-i)/k);
+    if(gi!==g){g=gi;cur={t:b[i].t,o:b[i].o,h:b[i].h,l:b[i].l,c:b[i].c,v:b[i].v};out.push(cur)}
+    else{cur.h=Math.max(cur.h,b[i].h);cur.l=Math.min(cur.l,b[i].l);cur.c=b[i].c;cur.v+=b[i].v}}
+  return out}
+const hk=iv=>iv<=36e5?4:iv<=144e5?6:iv<=288e5?3:iv<=864e5?7:4;
+const lbl=ms=>ms>=6048e5?Math.round(ms/6048e5)+'W':ms>=864e5?Math.round(ms/864e5)+'D':ms>=36e5?Math.round(ms/36e5)+'h':Math.round(ms/6e4)+'m';
+return{run,zigzag,prep,TH,htf,hk,lbl};
 })();
 if(typeof module!=='undefined')module.exports=EWE;
 
@@ -269,7 +283,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#ewp .r1 b{font-weight:700}#ewp .r1 span{color:var(--mut)}#ewp .r1 i{margin-left:auto;font-style:normal;color:var(--mut);font-size:11.5px}'+
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
  '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
- '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}';
+ '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
 function place(){ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight-42)+'px';cutp.style.top=(mb.offsetTop+52)+'px'}
@@ -278,19 +292,20 @@ function place(){ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offse
 /* ----- drawings ----- */
 const isAuto=d=>d.au==='ew'||d.au==='ewn';
 function clearDr(only){const n=DR.length;DR=DR.filter(d=>!(isAuto(d)&&(!only||d.au===only)));return n!==DR.length}
+const wl=(c,l)=>c.combo?l.replace(/^B /,'X ').replace(/^C /,'Y ').replace(' of A',' of W').replace('×A','×W'):l;   /* A-B-C wording -> W-X-Y wording */
 const T=q=>({t:q.t,p:q.p});                          /* counts are pinned to candle TIMES: older candles loading in later shifts every index */
 function idxOf(t){let a=0,b=BARS.length-1;while(a<b){const m=(a+b)>>1;if(BARS[m].t<t)a=m+1;else b=m}return a}
 function countDr(c){
   const pts=c.pts.map(T),o=[],imp=pts.slice(0,6);
   o.push(Object.assign(newD('ew1',imp),{c:'#2962ff',w:2,au:'ew'}));
-  if(c.kind==='abc')o.push(Object.assign(newD('ew2',pts.slice(5)),{c:'#ff9800',w:2,au:'ew',lb:['','A','B','C']}));
+  if(c.kind==='abc')o.push(Object.assign(newD('ew2',pts.slice(5)),{c:'#ff9800',w:2,au:'ew',lb:c.combo?['','W','X','Y']:['','A','B','C']}));
   return o;
 }
 function nextDr(c){
   const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;if(!n.legs.length&&!n.inv)return o;
   if(n.legs.length){
     const lb=[''],p=[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
-    n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(g.l+' · '+pr(g.p));at+=n.md});
+    n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(wl(c,g.l)+' · '+pr(g.p));at+=n.md});
     const up=n.curDir>=0;o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
   }
   if(n.inv){
@@ -315,15 +330,23 @@ function paint(){
 function panel(){
   const c=EW.list[EW.idx];
   if(!c){const w=EW.why;ewp.innerHTML=`<div class="r1"><b>No clean count</b><span>${w||''}</span></div><div class="r3"><span class="sp"></span><button class="x" data-a="x" title="Close">✕</button></div>`;ewp.classList.add('open');place();return}
-  const arrow=c.dir>0?'▲':'▼',nm=c.kind==='impulse'?'Impulse':'Impulse + A-B-C',ph=c.kind==='impulse'?'wave '+c.phase:'wave '+c.phase+' (correction)',
+  const arrow=c.dir>0?'▲':'▼',nm=c.kind==='impulse'?'Impulse':c.combo?'Impulse + W-X-Y':'Impulse + A-B-C',ph=c.kind==='impulse'?'wave '+c.phase:'wave '+c.phase+' (correction)',
     sc=c.scale[0].toUpperCase()+c.scale.slice(1);
   let r2='';
   if(EW.next){const n=c.next;
-    const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${g.l} ${pr(g.p)}</b>`);
-    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>g.l+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${n.inv.l})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+
+    const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
+    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>`}
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+htfRow(c)+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
+}
+const fitW=s=>s>=75?['Strong fit','g']:s>=62?['Fair fit','a']:['Weak fit','w'];
+function htfRow(c){
+  const h=EW.htf;if(!h)return'';
+  if(h.short)return`<div class="r2">Higher timeframe: not enough history to check</div>`;
+  const t=h.c;if(!t)return`<div class="r2">${h.l}: no clean count</div>`;
+  const ok=t.dir===c.dir,f=fitW(t.score),nm=(t.kind==='impulse'?'Impulse':t.combo?'W-X-Y':'A-B-C')+' '+(t.dir>0?'▲':'▼')+' wave '+t.phase;
+  return`<div class="r2">${h.l}: ${nm} · <b class="fit ${f[1]}">${f[0]}</b> · <b class="fit ${ok?'g':'w'}">${ok?'Same direction':'Opposite direction'}</b></div>`;
 }
 function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
 ewp.addEventListener('click',e=>{
@@ -342,6 +365,12 @@ $('#ewa').onclick=async()=>{
   }
   const lr=chart.timeScale().getVisibleLogicalRange();
   const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN});
+  EW.htf=null;
+  if(r.counts.length){                              /* same count on a higher timeframe, built from the loaded candles */
+    const k=EWE.hk(IV),hb=EWE.htf(BARS,k);
+    if(hb.length<80)EW.htf={short:true};
+    else{const hr=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)});EW.htf={l:'Higher TF ('+EWE.lbl(IV*k)+')',c:hr.counts[0]||null}}
+  }
   r.counts.forEach(c=>c.pts.forEach(q=>q.t=BARS[q.i].t));EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
 };
 
