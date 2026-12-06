@@ -1,8 +1,7 @@
 "use strict";
-/* ---------- Elliott auto count (strict) + Cut ---------- */
+/* ---------- Elliott auto count (rules-first search, graded confidence) + Cut ---------- */
 const EWE=(function(){
-const TH=80,TH3=85;
-const SCALES=[['small',3],['medium',5.5],['large',9]];
+const TH=80;
 const med=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
 const pc=x=>(x*100).toFixed(0)+'%';
 
@@ -142,36 +141,78 @@ function project(c,pre,bars){
   return{legs,alts,inv:inv&&{v:inv.v,p:mk(inv.v),l:inv.l},md,curDir:legs.length?(legs[0].v>cur?1:-1)*dir:0};
 }
 
-function build(bars,pz,pre,X,scale){
-  const m=pz.length,out=[],ph=['','','','3','4','5'];
-  for(let k=3;k<=5;k++){const s=m-1-k;if(s<0)continue;
-    const Q=pz.slice(s),dir=Q[0].h?-1:1,ev=evalImpulse(Q,dir,false,X,pz[s-2]);if(!ev)continue;
-    out.push({scale,kind:'impulse',dir,pts:Q.map(q=>({i:q.i,v:q.v,p:pre.inv(q.v),prov:!!q.prov})),phase:ph[k],score:ev.e/ev.p*100*(k===3?.94:k===4?.98:1),need:k===3?TH3:TH});
+/* Search every rule-valid wave sequence that ends on the latest swing, at any start and any size, then grade it.
+   Pivots come from one fine ATR zigzag; a wave may skip minor pivots as long as its end is the true extreme of that leg. */
+const FINE=1.6,SPAN=450,CAP=400000,FLOOR=48,KEEP=36;
+function grade(s){return s>=75?'High':s>=62?'Medium':'Low'}
+function degree(Q,A){const g=[];for(let i=1;i<Q.length;i++)g.push(Math.abs(Q[i].v-Q[i-1].v)/Math.max(1e-12,A[Q[i].i]));const m=med(g);const mot=g.filter((x,i)=>i%2===0);return{m,name:'',min:Math.min.apply(null,mot)}}
+function isExtreme(pre,Q,dir){                 /* wave 1 starts at a real swing: nothing more extreme just around it */
+  const a=Q[0],w=Math.max(3,Q[1].i-a.i),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w);
+  for(let i=lo;i<=hi;i++)if(dir>0?arr[i]<a.v:arr[i]>a.v)return false;return true;
+}
+function search(pre,U,n){
+  const m=U.length,last=m-1,out=[],lo=n-1-SPAN;let nodes=0;
+  function rec(seq,dir){
+    if(++nodes>CAP)return;
+    const len=seq.length,lj=seq[len-1],Q=seq.map(j=>U[j]);
+    let canExtend=true;
+    if(len<=6){
+      if(len>=3&&!evalImpulse(Q,dir,false,null,null,true))return;
+      if(len===6)canExtend=!!evalImpulse(Q,dir,true,null,null,true);
+      if(len>=4&&lj===last)out.push({kind:'impulse',dir,seq:seq.slice()});
+    }else{
+      if(!evalCorr(Q.slice(0,6),Q.slice(5),dir))return;
+      if(lj===last)out.push({kind:'abc',dir,seq:seq.slice()});
+    }
+    if(!canExtend||len>=9||lj>=last)return;
+    const a=U[lj];let ext=a.h?Infinity:-Infinity;
+    for(let j=lj+1;j<m;j+=2){
+      if(j-1>lj){const x=U[j-1];if(a.h?x.v>a.v:x.v<a.v)break}      /* leg already broke past its own start */
+      const b=U[j],ok=a.h?b.v<=ext:b.v>=ext;
+      ext=a.h?Math.min(ext,b.v):Math.max(ext,b.v);
+      if(!ok)continue;
+      seq.push(j);rec(seq,dir);seq.pop();
+    }
   }
-  for(let j=1;j<=3;j++){const s=m-6-j;if(s<0)continue;
-    const Qi=pz.slice(s,s+6),Qc=pz.slice(s+5),dir=Qi[0].h?-1:1,ei=evalImpulse(Qi,dir,true,X,pz[s-2]);if(!ei)continue;
-    const ec=evalCorr(Qi,Qc,dir);if(!ec)continue;
-    out.push({scale,kind:'abc',dir,pts:pz.slice(s).map(q=>({i:q.i,v:q.v,p:pre.inv(q.v),prov:!!q.prov})),phase:'ABC'[j-1],score:(ei.e+ec.e)/(ei.p+ec.p)*100,need:TH});
-  }
-  out.forEach(c=>{c.next=project(c,pre,bars)});
+  for(let s=0;s<=last-3;s++){if(U[s].i<lo)continue;rec([s],U[s].h?-1:1)}
   return out;
+}
+function rate(c,U,pre,bars,rsi,deep){
+  const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null,iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
+  const dg=degree(iq,pre.A);
+  if(dg.min<3)return null;                                               /* every driving wave must be a real swing, not noise */
+  const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
+  const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev);if(!ei)return null;
+  let e=ei.e,p=ei.p;
+  if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p}
+  e+=isExtreme(pre,iq,dir)?4:0;p+=4;
+  let sc=e/p*100;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
+  const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
+  return{Q,dg,score:sc,rank:sc+size};
 }
 function run(bars,o){
   o=o||{};
   if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
-  const pre=prep(bars,!!o.log),X={bars,pre,rsi:o.rsi||null},best=[];let top=null,amb=0;
-  for(const[name,mult]of SCALES){
-    X.mult=mult;const pz=zigzag(pre,mult);if(pz.length<5)continue;
-    const all=build(bars,pz,pre,X,name);
-    for(const c of all)if(!top||c.score>top.score)top=c;
-    const ok=all.filter(c=>c.score>=c.need).sort((a,b)=>b.score-a.score);
-    if(!ok.length)continue;
-    if(ok.length>1&&ok[0].next.curDir&&ok[1].next.curDir&&ok[0].next.curDir!==ok[1].next.curDir&&ok[0].score-ok[1].score<5){amb++;continue}
-    best.push(ok[0]);
+  const pre=prep(bars,!!o.log),n=bars.length,rsi=o.rsi||null,U=zigzag(pre,FINE);
+  if(U.length<5)return{counts:[],why:'Price is too flat for a swing structure'};
+  const raw=search(pre,U,n);
+  if(!raw.length)return{counts:[],why:'No swing sequence ending at the latest candle obeys the three rules'};
+  let cand=[];for(const c of raw){const r=rate(c,U,pre,bars,rsi,false);if(r)cand.push(Object.assign(c,r))}
+  if(!cand.length)return{counts:[],why:'Rule-valid swings found, but all are too small to be real waves'};
+  cand.sort((a,b)=>b.rank-a.rank);cand=cand.slice(0,KEEP);
+  const deep=[];for(const c of cand){const r=rate(c,U,pre,bars,rsi,true);if(r)deep.push(Object.assign(c,r))}
+  deep.sort((a,b)=>b.rank-a.rank);
+  const ph=['','','','3','4','5'],seen=new Set(),counts=[];let top=deep[0]||null;
+  for(const c of deep){
+    if(c.score<FLOOR)continue;
+    const k=c.kind+c.seq[0],k2=c.kind+c.phaseKey;
+    if(seen.has(k))continue;seen.add(k);
+    const Q=c.Q,q=Q.length-1;
+    const cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
+      phase:c.kind==='impulse'?ph[q]:'ABC'[q-6],score:c.score,need:FLOOR,conf:grade(c.score)};
+    cnt.next=project(cnt,pre,bars);counts.push(cnt);if(counts.length>=3)break;
   }
-  best.sort((a,b)=>Math.abs(a.score-b.score)<3?(SCALES.findIndex(s=>s[0]===b.scale)-SCALES.findIndex(s=>s[0]===a.scale)):b.score-a.score);
-  const seen=new Set(),counts=best.filter(c=>{const k=c.kind+c.dir+c.phase+c.pts[0].i;if(seen.has(k))return false;seen.add(k);return true});
-  return{counts,why:counts.length?'':amb?'Two readings conflict at the same size':top?'Best candidate scored '+Math.round(top.score)+' (needs '+top.need+')':'No structure passes the three rules'};
+  return{counts,why:counts.length?'':'Best rule-valid candidate scored '+Math.round(top?top.score:0)+' (needs '+FLOOR+')'};
 }
 return{run,zigzag,prep,TH};
 })();
@@ -235,7 +276,7 @@ function panel(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${g.l} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>g.l+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${n.inv.l})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${sc} · score ${Math.round(c.score)}</i></div>${r2}`+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${sc} · ${c.conf||''} · ${Math.round(c.score)}</i></div>${r2}`+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
