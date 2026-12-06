@@ -52,14 +52,17 @@ function subCorr(pre,a,b,mult){
   return false;
 }
 /* hard rules first; null = rejected. Then guideline score (earned / possible) */
-function evalImpulse(Q,dir,full,X,prevSame,hardOnly){
+function evalImpulse(Q,dir,full,X,prevSame,hardOnly,tr){
   const k=Q.length-1,v=Q.map(q=>q.v*dir),L1=v[1]-v[0];
   if(!(L1>0)||!(v[2]>v[0])||!(v[2]<v[1]))return null;                 /* wave 2 never beyond start of wave 1 */
-  let L3=0,L5=0;
+  let L3=0,L5=0,trunc=false;
   if(k>=3){if(!(v[3]>v[1]))return null;L3=v[3]-v[2]}                  /* wave 3 goes beyond wave 1 */
   if(k>=4){if(!(v[4]>v[1])||!(v[4]<v[3]))return null}                 /* wave 4 never overlaps wave 1 */
-  if(k>=5){L5=v[5]-v[4];if(full&&!(v[5]>v[3]))return null;if(L3<L1&&L3<L5)return null}  /* wave 3 never the shortest */
-  if(hardOnly)return{e:1,p:1};
+  if(k>=5){L5=v[5]-v[4];
+    if(full&&!(v[5]>v[3])){                                            /* truncated fifth: only after a clearly extended wave 3, and wave 5 must still retrace over half of wave 4 */
+      if(!tr||!(L3>=1.618*L1)||!(L5>=.5*(v[3]-v[4])))return null;trunc=true}
+    if(L3<L1&&L3<L5)return null}  /* wave 3 never the shortest */
+  if(hardOnly)return{e:1,p:1,trunc};
   let e=0,p=0;const add=(a,b)=>{e+=a;p+=b};
   const r2=(v[1]-v[2])/L1;add(r2>=.5&&r2<=.65?15:r2>=.382&&r2<=.786?11:r2>=.236&&r2<=.9?6:2,15);
   const r3=L3/L1;add(r3>=1.5&&r3<=2.7?20:r3>=1&&r3<1.5?13:r3>2.7&&r3<=4.3?14:r3>4.3?8:4,20);
@@ -77,8 +80,10 @@ function evalImpulse(Q,dir,full,X,prevSame,hardOnly){
     if(full){const c=rng(X.rsi,Q[4].i,Q[5].i,dir);if(b!=null&&c!=null)add(c<b?5:1,5)}}
   if(k>=3){const a=avgV(X.bars,Q[0].i,Q[1].i),b=avgV(X.bars,Q[2].i,Q[3].i);if(a>0&&b>0){add(b>=a?3:1,3);if(full){const c=avgV(X.bars,Q[4].i,Q[5].i);if(c>0)add(b>=c?2:1,2)}}}
   if(k>=3){let path=0;for(let i=Q[2].i;i<=Q[3].i;i++)path+=X.pre.H[i]-X.pre.L[i];const ef=path>0?L3/path:0;add(ef>=.45?5:ef>=.3?3:1,5)}
+  if(k>=4){const sl=(v[2]-v[0])/Math.max(1,Q[2].i-Q[0].i);add(v[4]>=v[0]+sl*(Q[4].i-Q[0].i)-.05*L1?4:1,4)}      /* wave 4 holds the 0-2 trendline */
+  if(k>=5&&full){const sl=(v[4]-v[2])/Math.max(1,Q[4].i-Q[2].i);add(v[5]<=v[3]+sl*(Q[5].i-Q[3].i)+.15*L3?4:1,4)}   /* wave 5 ends inside the wave 3 parallel of the 2-4 channel */
   if(prevSame)add(v[0]<prevSame.v*dir?5:2,5);
-  return{e,p,r2,r3,r4};
+  return{e,p,r2,r3,r4,trunc};
 }
 function evalCorr(Qi,Qc,dir){
   const v0=Qi[0].v*dir,v5=Qi[5].v*dir,c=Qc.map(q=>q.v*dir),R=v5-v0,j=Qc.length-1,vA=c[1];
@@ -160,7 +165,7 @@ function search(pre,U,n,sp){
     let canExtend=true;
     if(len<=6){
       if(len>=3&&!evalImpulse(Q,dir,false,null,null,true))return;
-      if(len===6)canExtend=!!evalImpulse(Q,dir,true,null,null,true);
+      if(len===6)canExtend=!!evalImpulse(Q,dir,true,null,null,true,true);
       if(len>=4&&lj===last)out.push({kind:'impulse',dir,seq:seq.slice()});
     }else{
       if(!evalCorr(Q.slice(0,6),Q.slice(5),dir))return;
@@ -208,7 +213,8 @@ function rate(c,U,pre,bars,rsi,deep){
   if(dg.min<3)return null;                                               /* every driving wave must be a real swing, not noise */
   const tp=proportion(iq,c.kind==='abc');if(!tp)return null;
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
-  const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev);if(!ei)return null;
+  const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev,false,true);if(!ei)return null;
+  if(ei.trunc&&deep&&!subMotive(pre,Q[4].i,Q[5].i,dir,X.mult))return null;      /* a truncated fifth must still hold its own 5-wave structure */
   let e=ei.e,p=ei.p;
   let combo=false;
   if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p;
@@ -219,9 +225,9 @@ function rate(c,U,pre,bars,rsi,deep){
       combo=!wM&&!yM}}
   e+=tp.e;p+=tp.p;
   if(LB>=0&&!isExtreme(pre,iq,dir))return null;e+=LB>=0?4:0;p+=4;
-  let sc=e/p*100;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
+  let sc=e/p*100;if(ei.trunc)sc*=.92;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
-  return{Q,dg,score:sc,rank:sc+size,combo};
+  return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc};
 }
 function run(bars,o){
   o=o||{};
@@ -235,7 +241,7 @@ function run(bars,o){
   /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,loose:!!c.loose,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
+    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
   for(const lb of[.8,.5,.3,0,-1]){
     if(counts.length>=3)break;
     LB=lb;
@@ -342,7 +348,7 @@ function panel(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
