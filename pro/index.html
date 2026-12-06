@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Elliott Pro Test</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"></script>
+<script>window.LightweightCharts||document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>')</script>
+<script>window.LightweightCharts||document.write('<script src="../lightweight-charts.standalone.production.js"><\/script>')</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#0e1116;--card:#161b22;--line:#252c36;--tx:#e6e9ee;--mu:#8b95a5;--ok:#26a69a;--warn:#e0a526;--bad:#ef5350;--ac:#5b8cff;--grid:#1c222b}
@@ -24,6 +26,7 @@ button.seg.on{border-color:var(--ac);color:var(--ac)}
 .grid{display:grid;grid-template-columns:1fr 340px;gap:14px}
 @media(max-width:860px){.grid{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid>*{min-width:0}
 .card+.card{margin-top:14px}
 #chart{height:430px;border-radius:10px;overflow:hidden}
 .v{display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -188,8 +191,9 @@ async function analyze(){
   idx=0;altButtons();draw();
   const first=res.counts[0].pts[0].i;chart.timeScale().setVisibleLogicalRange({from:Math.max(0,first-10),to:bars.length+8});
 }
-$('go').onclick=analyze;
-$('sym').onkeydown=e=>{if(e.key==='Enter')analyze()};
+const safe=()=>analyze().catch(e=>{$('main').style.display='none';$('msg').style.display='';$('msg').textContent='Error: '+(e&&e.message||e)+(window.LightweightCharts?'':' (chart library could not load)')});
+$('go').onclick=safe;
+$('sym').onkeydown=e=>{if(e.key==='Enter')safe()};
 })();
 </script>
 </body>
