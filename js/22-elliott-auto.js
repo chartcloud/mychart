@@ -146,8 +146,9 @@ function project(c,pre,bars){
 const FINE=1.6,SPAN=450,CAP=400000,FLOOR=48,KEEP=36;
 function grade(s){return s>=75?'High':s>=62?'Medium':'Low'}
 function degree(Q,A){const g=[];for(let i=1;i<Q.length;i++)g.push(Math.abs(Q[i].v-Q[i-1].v)/Math.max(1e-12,A[Q[i].i]));const m=med(g);const mot=g.filter((x,i)=>i%2===0);return{m,name:'',min:Math.min.apply(null,mot)}}
+let LB=.8;
 function isExtreme(pre,Q,dir){                 /* wave 0 must be a real swing: nothing more extreme for a good stretch before it (80% of the count's own length) or inside wave 1 */
-  const a=Q[0],w1=Math.max(3,Q[1].i-a.i),w=Math.max(w1,Math.round((Q[Q.length-1].i-a.i)*.8)),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w1);
+  const a=Q[0],w1=Math.max(3,Q[1].i-a.i),w=Math.max(w1,Math.round((Q[Q.length-1].i-a.i)*LB)),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w1);
   for(let i=lo;i<=hi;i++)if(dir>0?arr[i]<a.v:arr[i]>a.v)return false;return true;
 }
 function search(pre,U,n){
@@ -221,22 +222,29 @@ function run(bars,o){
   if(U.length<5)return{counts:[],why:'Price is too flat for a swing structure'};
   const raw=search(pre,U,n);
   if(!raw.length)return{counts:[],why:'No swing sequence ending at the latest candle obeys the three rules'};
-  let cand=[];for(const c of raw){const r=rate(c,U,pre,bars,rsi,false);if(r)cand.push(Object.assign(c,r))}
-  if(!cand.length)return{counts:[],why:'Rule-valid swings found, but all are too small to be real waves'};
-  cand.sort((a,b)=>b.rank-a.rank);cand=cand.slice(0,KEEP);
-  const deep=[];for(const c of cand){const r=rate(c,U,pre,bars,rsi,true);if(r)deep.push(Object.assign(c,r))}
-  deep.sort((a,b)=>b.rank-a.rank);
-  const ph=['','','','3','4','5'],seen=new Set(),counts=[];let top=deep[0]||null;
-  for(const c of deep){
-    if(c.score<FLOOR)continue;
-    const k=c.kind+c.seq[0],k2=c.kind+c.phaseKey;
-    if(seen.has(k))continue;seen.add(k);
-    const Q=c.Q,q=Q.length-1;
-    const cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-      phase:c.kind==='impulse'?ph[q]:'ABC'[q-6],score:c.score,need:FLOOR,conf:grade(c.score)};
-    cnt.next=project(cnt,pre,bars);counts.push(cnt);if(counts.length>=3)break;
+  /* strictest start rule first; relax the look-back only if no count survives, so a long one-way trend still gets a count */
+  let last=null;
+  for(const lb of[.8,.4,.15,0]){
+    LB=lb;
+    let cand=[];for(const c of raw){const r=rate(c,U,pre,bars,rsi,false);if(r)cand.push(Object.assign(c,r))}
+    if(!cand.length)continue;
+    cand.sort((a,b)=>b.rank-a.rank);cand=cand.slice(0,KEEP);
+    const deep=[];for(const c of cand){const r=rate(c,U,pre,bars,rsi,true);if(r)deep.push(Object.assign(c,r))}
+    deep.sort((a,b)=>b.rank-a.rank);
+    const ph=['','','','3','4','5'],seen=new Set(),counts=[];const top=deep[0]||null;last=top||last;
+    for(const c of deep){
+      if(c.score<FLOOR)continue;
+      const k=c.kind+c.seq[0];
+      if(seen.has(k))continue;seen.add(k);
+      const Q=c.Q,q=Q.length-1;
+      const cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
+        phase:c.kind==='impulse'?ph[q]:'ABC'[q-6],score:c.score,need:FLOOR,conf:grade(c.score)};
+      cnt.next=project(cnt,pre,bars);counts.push(cnt);if(counts.length>=3)break;
+    }
+    if(counts.length)return{counts,why:''};
   }
-  return{counts,why:counts.length?'':'Best rule-valid candidate scored '+Math.round(top?top.score:0)+' (needs '+FLOOR+')'};
+  if(!last)return{counts:[],why:'Rule-valid swings found, but none starts at a clear swing high/low'};
+  return{counts:[],why:'Best rule-valid candidate scored '+Math.round(last.score)+' (needs '+FLOOR+')'};
 }
 return{run,zigzag,prep,TH};
 })();
