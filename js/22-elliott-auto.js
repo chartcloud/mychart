@@ -352,12 +352,26 @@ function panel(){
   let r2='';
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
-    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
+    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+calRow(c)+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
-const fitW=s=>s>=75?['Strong fit','g']:s>=62?['Fair fit','a']:['Weak fit','w'];
+function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;i++){const b=BARS[i],q=BARS[i-1].c;a+=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));c++}return c?a/c:0}
+function lvP(arr,ks,k){if(k<=0)return 100;if(k>ks[ks.length-1])return 0;if(k<=ks[0])return 100-(100-arr[0])*k/ks[0];let i=1;while(ks[i]<k)i++;const t=(k-ks[i-1])/(ks[i]-ks[i-1]);return arr[i-1]+(arr[i]-arr[i-1])*t}
+const lvT=p=>p<1?'under 1%':Math.round(p)+'%';
+function lvRow(c){                                  /* how often price reaches a level that far away: measured on past candles, no direction guess */
+  const K=window.EW_CAL,L=K&&K.lv,n=c.next,a=atr14(),cur=BARS[BARS.length-1].c;
+  if(!L||!a||!n)return'';
+  const one=(nm,p)=>{const k=Math.abs(p-cur)/a;return`${nm} ${pr(p)} (${k.toFixed(1)} ATR away): <b>${lvT(lvP(L.h12,L.ks,k))}</b> within 12 candles · <b>${lvT(lvP(L.h48,L.ks,k))}</b> within 48`};
+  const rows=[];if(n.legs.length)rows.push(one('Target',n.legs[0].p));if(n.inv)rows.push(one('Invalid level',n.inv.p));
+  return rows.length?`<div class="r2" style="opacity:.85">Chance price touches the level, from ${K.markets} past markets:<br>${rows.join('<br>')}</div>`:''}
+function calRow(c){                                /* direction: measured results of past predictions of this kind; never a promise */
+  const K=window.EW_CAL,b=K&&K.by&&K.by[c.kind+'-'+c.phase];
+  if(!b||b.n<30)return'<div class="r2" style="opacity:.7">Shape quality only, not a forecast. Not enough past tests for this setup.</div>';
+  const edge=b.right-b.chance>1.5*b.moe,ok=edge?'g':'w';
+  return`<div class="r2" style="opacity:.85">Direction in past tests (${b.n} cases): predicted way <b class="fit ${ok}">${Math.round(b.right)}%</b> vs ${Math.round(b.chance)}% by chance · <b class="fit ${ok}">${edge?'better than chance':'no proven edge'}</b></div>`}
+const fitW=s=>s>=75?['Clean shape','g']:s>=62?['Fair shape','a']:['Loose shape','w'];
 function htfRow(c){
   const h=EW.htf;if(!h)return'';
   if(h.short)return`<div class="r2">Higher timeframe: not enough history to check</div>`;
@@ -368,7 +382,7 @@ function htfRow(c){
 function dirRow(){                                 /* do the counts agree on where price goes next? */
   if(EW.list.length<2)return'';
   const ds=EW.list.map(x=>x.next.curDir),ok=ds.every(d=>d&&d===ds[0]);
-  return`<div class="r2">Next move by count: ${ds.map(d=>d>0?'▲':d<0?'▼':'–').join(' ')} · <b class="fit ${ok?'g':'w'}">${ok?'All counts agree':'Counts disagree: low confidence'}</b></div>`;
+  return`<div class="r2">Next move by count: ${ds.map(d=>d>0?'▲':d<0?'▼':'–').join(' ')} · <b class="fit ${ok?'g':'w'}">${ok?'All counts agree':'Counts disagree'}</b></div>`;
 }
 function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
 ewp.addEventListener('click',e=>{
