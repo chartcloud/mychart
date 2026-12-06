@@ -1,1 +1,36 @@
-he
+name: Unzip uploads
+
+on:
+  push:
+    paths:
+      - 'upload/*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip into repo and remove the zip files
+        run: |
+          shopt -s nullglob
+          zips=(upload/*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "No zip files"; exit 0; fi
+          for z in "${zips[@]}"; do
+            echo "Unzipping $z"
+            unzip -o -q "$z" -x ".github/*" "__MACOSX/*" "*.DS_Store" -d .
+            git rm -q -f "$z"
+          done
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Unzip uploaded files"
+          git push
