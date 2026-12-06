@@ -177,9 +177,20 @@ function search(pre,U,n){
   for(let s=0;s<=last-3;s++){if(U[s].i<lo)continue;rec([s],U[s].h?-1:1)}
   return out;
 }
+/* a driving wave is one move: no counter-move inside it may undo more than half of it */
+function counterRatio(U,ja,jb){
+  const a=U[ja],b=U[jb],up=!a.h,len=Math.abs(b.v-a.v);if(!(len>0))return 0;
+  let run=a.v,worst=0;
+  for(let j=ja+1;j<=jb;j++){const x=U[j].v;
+    if(up){if(x>run)run=x;else worst=Math.max(worst,run-x)}
+    else{if(x<run)run=x;else worst=Math.max(worst,x-run)}}
+  return worst/len;
+}
+const MAXCTR=.5;
 function rate(c,U,pre,bars,rsi,deep){
   const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null,iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
   const dg=degree(iq,pre.A);
+  for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return null;
   if(dg.min<3)return null;                                               /* every driving wave must be a real swing, not noise */
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
   const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev);if(!ei)return null;
