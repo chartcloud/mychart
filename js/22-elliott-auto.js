@@ -344,7 +344,7 @@ function paint(){
   if(S.hide){S.hide=false;saveS();sideIcons()}
   saveDR();select(null);NEED=1;panel();
 }
-function panel(){
+function panelDetail(){
   const c=EW.list[EW.idx];
   if(!c){const w=EW.why;ewp.innerHTML=`<div class="r1"><b>No clean count</b><span>${w||''}</span></div><div class="r3"><span class="sp"></span><button class="x" data-a="x" title="Close">✕</button></div>`;ewp.classList.add('open');place();return}
   const arrow=c.dir>0?'▲':'▼',nm=c.kind==='impulse'?'Impulse':c.combo?'Impulse + W-X-Y':'Impulse + A-B-C',ph=c.kind==='impulse'?'wave '+c.phase:'wave '+c.phase+' (correction)',
@@ -354,7 +354,7 @@ function panel(){
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
   ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+calRow(c)+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
-    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;i++){const b=BARS[i],q=BARS[i-1].c;a+=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));c++}return c?a/c:0}
@@ -371,6 +371,49 @@ function calRow(c){                                /* direction: measured result
   if(!b||b.n<30)return'<div class="r2" style="opacity:.7">Shape quality only, not a forecast. Not enough past tests for this setup.</div>';
   const edge=b.right-b.chance>1.5*b.moe,ok=edge?'g':'w';
   return`<div class="r2" style="opacity:.85">Direction in past tests (${b.n} cases): predicted way <b class="fit ${ok}">${Math.round(b.right)}%</b> vs ${Math.round(b.chance)}% by chance · <b class="fit ${ok}">${edge?'better than chance':'no proven edge'}</b></div>`}
+/* ----- risk helper: how much to buy so that a stop-out costs only what you accept to lose. It sizes risk; it never predicts direction ----- */
+const RK=(()=>{let o={acct:1000,pct:1,side:1,ks:1.5};try{Object.assign(o,JSON.parse(localStorage.getItem('ewRisk')||'{}'))}catch(e){}return o})();
+const money=x=>x.toLocaleString(undefined,{maximumFractionDigits:2});
+function riskCalc(){
+  const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return'<div class="r2">Not enough candles.</div>';
+  const acct=+RK.acct,pct=+RK.pct,ks=+RK.ks,side=+RK.side;
+  if(!(acct>0)||!(pct>0)||pct>100)return'<div class="r2">Enter your money and a risk between 0 and 100%.</div>';
+  const risk=acct*pct/100,dist=ks*a,units=risk/dist,val=units*cur,stop=cur-side*dist,tgt=cur+side*2*dist,big=val>acct;
+  return`<div class="r2"><b>${side>0?'Buy':'Sell'} at about ${pr(cur)}</b><br>Stop: <b>${pr(stop)}</b> (${ks} ATR = ${(100*dist/cur).toFixed(1)}% away)<br>Target: <b>${pr(tgt)}</b> (2× the stop distance)<br>`+
+    `Amount to trade: <b>${units<1?units.toPrecision(3):money(units)}</b> units, worth about <b>${money(val)}</b>${big?' <span style="color:#f23645">(more than your money: needs leverage, which adds risk)</span>':''}<br>`+
+    `If the stop is hit you lose about <b>${money(risk)}</b>. If the target is hit you gain about <b>${money(2*risk)}</b>, before fees.</div>`+
+    `<div class="r2" style="opacity:.8">In past tests a 1 : 2 stop/target was hit at the target first about <b>1 time in 3</b> and at the stop first about <b>2 times in 3</b>. This only sizes your risk. It does not predict direction and is not advice.</div>`}
+function riskBox(){
+  const i=(k,w,st)=>`<input data-k="${k}" value="${RK[k]}" inputmode="decimal" style="width:${w}px;background:var(--bg,transparent);color:inherit;border:1px solid var(--line);border-radius:8px;padding:3px 6px;font:inherit"${st||''}>`;
+  return`<div class="r2"><b>Risk helper</b></div><div class="r2">My money ${i('acct',80)} · Accept to lose ${i('pct',44)} %<br>Side <select data-k="side" style="background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:3px"><option value="1"${RK.side>0?' selected':''}>Buy</option><option value="-1"${RK.side<0?' selected':''}>Sell</option></select> · Stop distance <select data-k="ks" style="background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:3px">${[1,1.5,2].map(v=>`<option value="${v}"${+RK.ks===v?' selected':''}>${v} ATR</option>`).join('')}</select></div><div id="rkout">${riskCalc()}</div>`}
+ewp.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;RK[k]=e.target.value;try{localStorage.setItem('ewRisk',JSON.stringify(RK))}catch(x){}const o=ewp.querySelector('#rkout');if(o)o.innerHTML=riskCalc()});
+['keydown','keyup','keypress'].forEach(ev=>ewp.addEventListener(ev,e=>e.stopPropagation()));
+/* ----- simple view: plain words, no jargon. The technical view stays one tap away under "Details" ----- */
+function panel(){
+  const c=EW.list[EW.idx];
+  if(!c||EW.det)return panelDetail();
+  const n=c.next,up=c.dir>0,K=window.EW_CAL,a=atr14(),cur=BARS[BARS.length-1].c,L=K&&K.lv,tf=k=>EWE.lbl(IV*k);
+  const f=fitW(c.score),pat=c.score>=75?'Clean pattern':c.score>=62?'Fair pattern':'Loose pattern';
+  let what,ph=c.phase;
+  if(c.kind==='impulse')what=ph==='3'?'Strong push '+(up?'up':'down'):ph==='4'?(up?'A dip':'A bounce')+' before one more push '+(up?'up':'down'):'Last push '+(up?'up':'down')+', a reversal may follow';
+  else what='A pullback after a '+(up?'rise':'fall')+' (stage '+ph+')';
+  const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
+  const rows=[];
+  if(n.legs.length){const g=n.legs,d0=n.curDir>=0?'up':'down';
+    rows.push(`<b>What it suggests:</b> first ${d0} to <b>${pr(g[0].p)}</b>${lvl(g[0].p)}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} toward <b>${pr(g[1].p)}</b>`:''))}
+  else rows.push('<b>What it suggests:</b> no clear level ahead of price');
+  if(n.inv)rows.push(`<b>Pattern fails if price goes beyond</b> <b>${pr(n.inv.p)}</b>${lvl(n.inv.p)}`);
+  if(c.trunc)rows.push('The last wave is cut short: a sign of weakness');
+  if(c.loose)rows.push('<span style="color:#f23645">The start point is not a clear high or low: use with caution</span>');
+  const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)rows.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
+  const h=EW.htf;if(h&&!h.short&&h.c)rows.push(`Bigger chart (${h.l.replace(/^Higher TF \(|\)$/g,'')}): ${h.c.dir===c.dir?'same direction':'opposite direction'}`);
+  const b=K&&K.by&&K.by[c.kind+'-'+c.phase];
+  if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">How reliable?</b> In past tests its up/down guess was right <b>${Math.round(b.right)}%</b> of the time. A coin flip is ${Math.round(b.chance)}%. ${edge?'Slightly better than a coin flip.':'So treat it as a map of levels, not a prediction.'}`)}
+  else rows.push('<b class="fit w">How reliable?</b> Not enough past tests for this pattern. Treat it as a map of levels, not a prediction.');
+  ewp.innerHTML=`<div class="r1"><b>${up?'Rising':'Falling'} trend ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b> · ${Math.round(c.score)}/100</i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.risk?riskBox():'')+
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="det" title="Technical details">Details</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+  ewp.classList.add('open');place();
+}
 const fitW=s=>s>=75?['Clean shape','g']:s>=62?['Fair shape','a']:['Loose shape','w'];
 function htfRow(c){
   const h=EW.htf;if(!h)return'';
@@ -389,6 +432,8 @@ ewp.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='x'){if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
   else if(a==='next'){EW.next=!EW.next;paint()}
+  else if(a==='det'){EW.det=!EW.det;panel()}
+  else if(a==='risk'){EW.risk=!EW.risk;panel()}
   else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint();reveal(EW.list[EW.idx])}
 });
 $('#ewa').onclick=async()=>{
