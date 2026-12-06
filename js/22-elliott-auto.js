@@ -105,7 +105,8 @@ function project(c,pre,bars){
       if(w4)push(w4.x,w4.r+' W3 pullback');
       inv={v:v[0],l:'Wave 1 start'};
     }else if(k===4){
-      const L3=v[3]-v[2],T=[.236,.382,.5,.618].map(r=>({r,x:v[3]-r*L3})).filter(t=>t.x>v[1]),pr=first(T,t=>t.x<cur-1e-12)||null;
+      const L3=v[3]-v[2],T=[.236,.382,.5,.618].map(r=>({r,x:v[3]-r*L3})).filter(t=>t.x>v[1]),pref=(v[1]-v[2])/L1>=.5?.382:.5,   /* alternation: deep wave 2 -> shallow wave 4, shallow wave 2 -> deeper wave 4 */
+        pr=T.find(t=>t.r===pref&&t.x<cur-1e-12)||first(T,t=>t.x<cur-1e-12)||null;
       if(pr){push(pr.x,pr.r+' of W3');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of W3',1));
         const r31=L3/L1,C=[r31>=1.618?{l:'1.0×W1',x:pr.x+L1}:{l:'0.618×(0→3)',x:pr.x+.618*(v[3]-v[0])},{l:'1.0×W1',x:pr.x+L1},{l:'1.618×W1',x:pr.x+1.618*L1}],w5=first(C,t=>t.x>v[3]);
         if(w5)push(w5.x,'W5 '+w5.l)}
@@ -203,6 +204,7 @@ function rate(c,U,pre,bars,rsi,deep){
   const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null,iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
   const dg=degree(iq,pre.A);
   for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return null;
+  for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<4)return null;   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
   if(dg.min<3)return null;                                               /* every driving wave must be a real swing, not noise */
   const tp=proportion(iq,c.kind==='abc');if(!tp)return null;
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
