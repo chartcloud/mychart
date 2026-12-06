@@ -1,0 +1,12 @@
+/* tablet and installed app: comfortable touch targets, no pull-to-refresh, clear of the status bar */
+html,body{overscroll-behavior:none}
+@media(display-mode:standalone){body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}}
+@media(pointer:coarse){
+  body{-webkit-tap-highlight-color:transparent}
+  #bar,#side{-webkit-user-select:none;user-select:none}
+  #prop button,#ewp button,#cutp button{height:40px;min-width:44px;touch-action:manipulation}
+  #prop button.x,#ewp button.x,#prop button.fold,#ewp button.fold{width:40px;min-width:40px}
+  #prop input{height:40px}
+  #ewp .r3{flex-wrap:wrap}
+}
+@media(pointer:coarse) and (min-width:701px){#prop{width:min(420px,calc(100% - 20px));font-size:14px}#ewp{font-size:13.5px}}

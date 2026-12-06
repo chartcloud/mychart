@@ -14,6 +14,9 @@
 <script>window.LightweightCharts||document.write('<script src="lightweight-charts.standalone.production.js"><\/script>')</script>
 <link rel="preconnect" href="https://smwuzzpyqkoeetyflrte.supabase.co" crossorigin><link rel="preconnect" href="https://accounts.google.com"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css?v=20261206">
+<link rel="stylesheet" href="css/tablet.css?v=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
 </head>
 <body>
 <header id="bar">
@@ -92,5 +95,6 @@
 <script src="js/26-spot-results.js?v=20261230"></script>
 <script src="js/25-spot.js?v=20261230"></script>
 <script src="js/24-pro-link.js?v=20270102"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
