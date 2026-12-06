@@ -8,9 +8,10 @@ function pt(e,noMag){
   return{t:lToT(l),p};
 }
 function dseg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l)):0;return Math.hypot(px-x1-t*dx,py-y1-t*dy)}
-function hit(x,y,tc){const TA=tc?26:8,TL=tc?18:5;
-  for(let i=ANCH.length-1;i>=0;i--){const a=ANCH[i];if(Math.hypot(a.x-x,a.y-y)<TA)return{d:a.d,i:a.i}}
-  for(let i=HITS.length-1;i>=0;i--){const[x1,y1,x2,y2,d]=HITS[i];if(dseg(x,y,x1,y1,x2,y2)<TL)return{d,i:-1}}
+function hit(x,y,tc,all){const TA=tc?26:8,TL=tc?18:5;
+  /* auto Elliott counts (d.au): only grabbable by a point once selected, never by the line, so panning can't drag them */
+  for(let i=ANCH.length-1;i>=0;i--){const a=ANCH[i];if(a.d.au&&!all&&a.d!==SEL)continue;if(Math.hypot(a.x-x,a.y-y)<(a.d.au?(tc?16:6):TA))return{d:a.d,i:a.i}}
+  for(let i=HITS.length-1;i>=0;i--){const[x1,y1,x2,y2,d]=HITS[i];if(d.au&&!all)continue;if(dseg(x,y,x1,y1,x2,y2)<TL)return{d,i:-1}}
   return null;
 }
 function select(d){SEL=d;pbar()}

@@ -146,8 +146,8 @@ function project(c,pre,bars){
 const FINE=1.6,SPAN=450,CAP=400000,FLOOR=48,KEEP=36;
 function grade(s){return s>=75?'High':s>=62?'Medium':'Low'}
 function degree(Q,A){const g=[];for(let i=1;i<Q.length;i++)g.push(Math.abs(Q[i].v-Q[i-1].v)/Math.max(1e-12,A[Q[i].i]));const m=med(g);const mot=g.filter((x,i)=>i%2===0);return{m,name:'',min:Math.min.apply(null,mot)}}
-function isExtreme(pre,Q,dir){                 /* wave 1 starts at a real swing: nothing more extreme just around it */
-  const a=Q[0],w=Math.max(3,Q[1].i-a.i),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w);
+function isExtreme(pre,Q,dir){                 /* wave 0 must be a real swing: nothing more extreme for a good stretch before it (80% of the count's own length) or inside wave 1 */
+  const a=Q[0],w1=Math.max(3,Q[1].i-a.i),w=Math.max(w1,Math.round((Q[Q.length-1].i-a.i)*.8)),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w1);
   for(let i=lo;i<=hi;i++)if(dir>0?arr[i]<a.v:arr[i]>a.v)return false;return true;
 }
 function search(pre,U,n){
@@ -209,7 +209,7 @@ function rate(c,U,pre,bars,rsi,deep){
   let e=ei.e,p=ei.p;
   if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p}
   e+=tp.e;p+=tp.p;
-  e+=isExtreme(pre,iq,dir)?4:0;p+=4;
+  if(!isExtreme(pre,iq,dir))return null;e+=4;p+=4;
   let sc=e/p*100;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
   return{Q,dg,score:sc,rank:sc+size};
@@ -255,7 +255,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#ewp .r1 b{font-weight:700}#ewp .r1 span{color:var(--mut)}#ewp .r1 i{margin-left:auto;font-style:normal;color:var(--mut);font-size:11.5px}'+
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
  '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
- '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}';
+ '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
 function place(){ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight-42)+'px';cutp.style.top=(mb.offsetTop+52)+'px'}
@@ -285,6 +285,12 @@ function nextDr(c){
   }
   return o;
 }
+function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
+  const lr=chart.timeScale().getVisibleLogicalRange(),n=BARS.length;if(!c||!lr||!n)return;
+  const a=c.pts[0].i,b=c.pts[c.pts.length-1].i;
+  if(a>=lr.from+1&&b<=lr.to-1)return;
+  chart.timeScale().setVisibleLogicalRange({from:Math.min(lr.from,a-Math.max(6,Math.round((n-a)*.06))),to:Math.max(lr.to,n+11)});setAuto(true);NEED=1;
+}
 function paint(){
   const c=EW.list[EW.idx];snap();clearDr();
   if(c){DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c))}
@@ -300,7 +306,7 @@ function panel(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${g.l} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>g.l+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${n.inv.l})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${sc} · ${c.conf||''} fit · ${Math.round(c.score)}</i></div>${r2}`+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
@@ -309,13 +315,22 @@ ewp.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='x'){if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
   else if(a==='next'){EW.next=!EW.next;paint()}
-  else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint()}
+  else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint();reveal(EW.list[EW.idx])}
 });
 $('#ewa').onclick=()=>{
   if(!BARS.length)return;
   const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14)});
-  EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();
+  EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
 };
+
+/* ----- an auto count is never moved by accident: tap it to select, then drag one of its points ----- */
+let tp=null;
+mainBox.addEventListener('pointerdown',e=>{tp=(tool||e.button>0)?null:Object.assign(rel(e),{t:Date.now()})},true);
+addEventListener('pointerup',e=>{
+  const s=tp;tp=null;if(!s||tool||pick)return;const r=rel(e);
+  if(Math.hypot(r.x-s.x,r.y-s.y)>6||Date.now()-s.t>500||!(r.x<W&&r.y<H)||S.hide)return;
+  const h=hit(r.x,r.y,e.pointerType==='touch',true);if(h&&h.d.au&&h.d!==SEL){select(h.d);NEED=1}
+});
 
 /* ----- cut: hide every candle after the chosen one ----- */
 let pick=false;
