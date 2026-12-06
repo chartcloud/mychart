@@ -205,13 +205,17 @@ function proportion(Q,full){
   if(k===3)r=d3/d1;
   return{e:r<=3?5:r<=6?3:1,p:5};
 }
+/* remember why candidates are thrown out, so "no clean count" can say the real reason */
+let RJ={};const rj=k=>{RJ[k]=(RJ[k]||0)+1;return null};
+const WHY={counter:'Price is too choppy: no clean one-direction moves to build waves from',short:'Swings are too short (under 4 candles) to count as waves',noise:'Swings are too small compared with normal price noise',prop:'Waves are too uneven in time or size',extreme:'Rule-valid swings found, but none starts at a clear swing high/low'};
+function whyNone(){let b=null,m=0;for(const k in RJ)if(RJ[k]>m){m=RJ[k];b=k}return b&&WHY[b]||WHY.extreme}
 function rate(c,U,pre,bars,rsi,deep){
   const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null,iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
   const dg=degree(iq,pre.A);
-  for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return null;
-  for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<4)return null;   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
-  if(dg.min<3)return null;                                               /* every driving wave must be a real swing, not noise */
-  const tp=proportion(iq,c.kind==='abc');if(!tp)return null;
+  for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return rj('counter');
+  for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<4)return rj('short');   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
+  if(dg.min<3)return rj('noise');                                               /* every driving wave must be a real swing, not noise */
+  const tp=proportion(iq,c.kind==='abc');if(!tp)return rj('prop');
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
   const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev,false,true);if(!ei)return null;
   if(ei.trunc&&deep&&!subMotive(pre,Q[4].i,Q[5].i,dir,X.mult))return null;      /* a truncated fifth must still hold its own 5-wave structure */
@@ -224,7 +228,7 @@ function rate(c,U,pre,bars,rsi,deep){
       const wM=subMotive(pre,Q[5].i,Q[6].i,-dir,X.mult),yM=Q.length>8&&Q[8].i-Q[7].i>=9?subMotive(pre,Q[7].i,Q[8].i,-dir,X.mult):false;
       combo=!wM&&!yM}}
   e+=tp.e;p+=tp.p;
-  if(LB>=0&&!isExtreme(pre,iq,dir))return null;e+=LB>=0?4:0;p+=4;
+  if(LB>=0&&!isExtreme(pre,iq,dir))return rj('extreme');e+=LB>=0?4:0;p+=4;
   let sc=e/p*100;if(ei.trunc)sc*=.92;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
   return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc};
@@ -232,6 +236,7 @@ function rate(c,U,pre,bars,rsi,deep){
 function run(bars,o){
   o=o||{};
   if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
+  RJ={};
   const pre=prep(bars,!!o.log),n=bars.length,rsi=o.rsi||null,U=zigzag(pre,FINE);
   if(U.length<5)return{counts:[],why:'Price is too flat for a swing structure'};
   /* count the recent structure first (about the width of the screen); only reach further back if nothing fits */
@@ -267,7 +272,7 @@ function run(bars,o){
   counts.sort((x,y)=>key(y)-key(x));                  /* Alt 1 = best fit, then lower and lower */
   if(counts.length)return{counts,why:''};
   const mr=more();if(mr)return mr;
-  if(!last)return{counts:[],why:'Rule-valid swings found, but none starts at a clear swing high/low'};
+  if(!last)return{counts:[],why:whyNone()};
   return{counts:[],why:'Best rule-valid candidate scored '+Math.round(last.score)+' (needs '+FLOOR+')'};
 }
 /* higher timeframe built from the loaded candles: groups of k bars counted back from the newest one */
