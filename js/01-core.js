@@ -1,0 +1,28 @@
+"use strict";
+if(!window.LightweightCharts){document.body.insertAdjacentHTML("beforeend","<p style=\"padding:24px;max-width:640px\">The chart library was blocked. Allow cdnjs.cloudflare.com or cdn.jsdelivr.net (turn off VPN or ad blocker), or save <b>lightweight-charts.standalone.production.js</b> next to this file and reload.</p>");throw new Error("no chart library")}
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));window.cloudDirty&&window.cloudDirty()}catch{}};
+const fmt=v=>v==null||!isFinite(v)?'–':Math.abs(v)>=1000?v.toLocaleString('en',{maximumFractionDigits:2}):Math.abs(v)>=1?v.toFixed(4):Math.abs(v)>=0.01?v.toFixed(5):v.toFixed(7);
+const cmp=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2});
+
+/* ---------- timeframes ---------- */
+const TF={'1m':{i:'1m'},'5m':{i:'5m'},'15m':{i:'15m'},'30m':{i:'30m'},'1h':{i:'1h'},'2h':{i:'2h'},'4h':{i:'4h'},'6h':{i:'6h'},'12h':{i:'12h'},
+ '1D':{i:'1d'},'2D':{i:'1d',n:2},'3D':{i:'3d'},'4D':{i:'1d',n:4},'1W':{i:'1w'},'2W':{i:'1w',n:2,w:1},'3W':{i:'1w',n:3,w:1},'1M':{i:'1M'}};
+const QUICK=['15m','1h','4h','1D','1W'];
+const TMS={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'2h':72e5,'4h':144e5,'6h':216e5,'12h':432e5,'1D':864e5,'2D':1728e5,'3D':2592e5,'4D':3456e5,'1W':6048e5,'2W':12096e5,'3W':18144e5,'1M':'M'};
+const EXN={binance:'Binance',bitstamp:'Bitstamp',bitfinex:'Bitfinex',okx:'OKX'};
+const NAT={binance:[['1m',6e4],['3m',18e4],['5m',3e5],['15m',9e5],['30m',18e5],['1h',36e5],['2h',72e5],['4h',144e5],['6h',216e5],['8h',288e5],['12h',432e5],['1d',864e5],['3d',2592e5],['1w',6048e5],['1M','M']],
+ bitstamp:[['60',6e4],['180',18e4],['300',3e5],['900',9e5],['1800',18e5],['3600',36e5],['7200',72e5],['14400',144e5],['21600',216e5],['43200',432e5],['86400',864e5],['259200',2592e5]],
+ okx:[['1m',6e4],['3m',18e4],['5m',3e5],['15m',9e5],['30m',18e5],['1H',36e5],['2H',72e5],['4H',144e5],['6H',216e5],['12H',432e5],['1Dutc',864e5],['2Dutc',1728e5],['3Dutc',2592e5],['1Wutc',6048e5],['1Mutc','M']],
+ bitfinex:[['1m',6e4],['5m',3e5],['15m',9e5],['30m',18e5],['1h',36e5],['3h',108e5],['6h',216e5],['12h',432e5],['1D',864e5],['1W',6048e5],['1M','M']]};
+/* pick the exchange's native interval, or the largest one that aggregates cleanly into the timeframe */
+function plan(ex,tf){
+  const ms=TMS[tf],N=NAT[ex],nat=N.find(x=>x[1]===ms);
+  if(nat)return{i:nat[0],src:ms,ms,agg:false};
+  let best=null;
+  for(const x of N){const u=x[1];if(u==='M')continue;
+    if(ms==='M'?u!==864e5:ms>=864e5?!(u===864e5||(u===6048e5&&ms%6048e5===0)):ms%u!==0)continue;
+    if(!best||u>best[1])best=x}
+  return{i:best[0],src:best[1],ms,agg:true,w:ms!=='M'&&ms%6048e5===0};
+}
