@@ -18,14 +18,43 @@ async function pull(ask){if(!sb||!user)return;
     const r=data.data||{},rt=r.ts||0,lt=lsTs();
     if(rt>lt){if(ask&&!confirm('Newer work found from another device. Load it now?'))return;apply(r.keys||{},rt);location.reload()}
     else if(lt>rt)await push();else st('Up to date')}catch(e){st('Cloud error: '+((e&&(e.message||e.error_description))||'network'))}}
-const css=document.createElement('style');css.textContent='#cmod{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;display:none;align-items:center;justify-content:center}#cmod.open{display:flex}#cbox{background:#0f0f0f;color:#d1d4dc;border:1px solid #2a2e39;border-radius:12px;padding:18px;width:min(360px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:13px}#cbox h3{margin:0 0 10px;font-size:15px}#cbox input{width:100%;height:34px;margin:4px 0;border:1px solid #2a2e39;border-radius:8px;background:#1e1e1e;padding:0 10px;outline:none}#cbox input:focus{border-color:#4c8dff}#cbox .r{display:flex;gap:8px;margin-top:8px}#cbox button{flex:1;height:34px;border:0;border-radius:8px;background:#2a2e39;color:#d1d4dc;cursor:pointer}#cbox button.p{background:#4c8dff;color:#fff}#cmsg{color:#8b8f99;margin-top:8px;min-height:18px;font-size:12px}#cbox code{background:#1e1e1e;padding:1px 5px;border-radius:4px}';css.textContent+='#cbox .or{display:flex;align-items:center;gap:8px;margin:12px 0 6px;color:#8b8f99;font-size:11px}#cbox .or::before,#cbox .or::after{content:"";flex:1;height:1px;background:#2a2e39}#cbox input{margin-top:6px}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent=`
+#cmod{position:fixed;inset:0;background:rgba(4,6,10,.62);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}#cmod.open{display:flex}
+#cbox{width:min(400px,100%);background:#10131a;color:#e3e6ec;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-size:13px;max-height:92vh;overflow:auto}
+#cbox .ch{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+#cbox .ci{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(91,140,255,.14);color:#5b8cff;flex:none}
+#cbox .ci svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cbox h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+#cbox .ch p{margin:2px 0 0;color:#8b93a1;font-size:12px;line-height:1.4}
+#cbox .ch>div:nth-child(2){flex:1;min-width:0}
+#cbox .cxb{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#8b93a1;cursor:pointer;font-size:14px;flex:none}#cbox .cxb:hover{background:#1d222d;color:#fff}
+#cbox input{width:100%;height:44px;margin:0 0 10px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:#161a23;color:#e3e6ec;padding:0 13px;outline:none;font-size:14px}
+#cbox input::placeholder{color:#6b7383}
+#cbox input:focus{border-color:#5b8cff;box-shadow:0 0 0 3px rgba(91,140,255,.2)}
+#cbox input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #161a23 inset;-webkit-text-fill-color:#e3e6ec;caret-color:#e3e6ec}
+#cbox button{font:inherit;cursor:pointer}
+#cbox .gbtn,#cbox .pbtn,#cbox .sbtn{width:100%;height:44px;border-radius:11px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;border:1px solid transparent;transition:background .12s}
+#cbox .gbtn{background:#fff;color:#1f1f1f}#cbox .gbtn:hover{background:#eef0f4}
+#cbox .pbtn{background:#5b8cff;color:#fff}#cbox .pbtn:hover{background:#6c99ff}
+#cbox .sbtn{background:#161a23;color:#e3e6ec;border-color:rgba(255,255,255,.09)}#cbox .sbtn:hover{background:#1d222d}
+#cbox .lnk{display:block;margin:6px auto 0;border:0;background:none;color:#8b93a1;font-size:12.5px;padding:6px}#cbox .lnk:hover{color:#fff}
+#cbox .or{display:flex;align-items:center;gap:10px;margin:14px 0;color:#6b7383;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+#cbox .or::before,#cbox .or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+#cbox .row2{display:flex;gap:8px}#cbox .row2 .sbtn,#cbox .row2 .pbtn{margin-bottom:0}
+#cbox .acc{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:14px;border-radius:12px;background:#161a23;border:1px solid rgba(255,255,255,.07)}
+#cbox .av2{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#5b8cff;color:#fff;font-weight:700;font-size:15px;flex:none;text-transform:uppercase}
+#cbox .acc b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cbox .acc small{color:#2ebd85;font-size:11.5px}
+#cbox #cmsg{min-height:18px;margin-top:10px;color:#8b93a1;font-size:12px;text-align:center;line-height:1.4}
+#cbox code{background:#161a23;padding:1px 5px;border-radius:4px}
+`;document.head.appendChild(css);
 const bar=document.getElementById('thm'),btn=document.createElement('button');btn.className='b';btn.id='cloud';btn.title='Cloud sync';btn.textContent='☁';bar.parentNode.insertBefore(btn,bar);
 const m=document.createElement('div');m.id='cmod';m.innerHTML='<div id="cbox"></div>';document.body.appendChild(m);
 m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
 function view(){const b=document.getElementById('cbox');
-  if(!SUPABASE_URL||!SUPABASE_KEY){b.innerHTML='<h3>Cloud sync</h3><p>Not set up yet. Create a free Supabase project, then paste its URL and anon key at the top of the sync script in this file (<code>SUPABASE_URL</code>, <code>SUPABASE_KEY</code>).</p><div class="r"><button id="cx">Close</button></div>'}
-  else if(user){b.innerHTML='<h3>Cloud sync</h3><div>Signed in as <b>'+user.email+'</b></div><div class="r"><button class="p" id="cn">Sync now</button><button id="co">Sign out</button></div><div class="r"><button id="cx">Close</button></div><div id="cmsg"></div>'}
-  else b.innerHTML='<h3>Sign in to save your work</h3><button class="p" id="cg">Continue with Google</button><div class="or"><span>or no password</span></div><input id="ce" type="email" placeholder="Email" autocomplete="username"><div class="r"><button class="p" id="cl">Email me a sign-in link</button></div><div id="cc" style="display:none"><input id="ck" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email (optional)"><div class="r"><button id="cv2">Verify code</button></div></div><div id="cpw" style="display:none"><input id="cp" type="password" placeholder="Password (min 6)" autocomplete="current-password"><div class="r"><button id="ci">Sign in</button><button id="cu">Create account</button></div></div><div class="r"><button id="ct">Use password</button><button id="cx">Close</button></div><div id="cmsg"></div>';
+  const hd=(t,d)=>`<div class="ch"><div class="ci"><svg viewBox="0 0 28 28"><path d="M8 21a5 5 0 0 1-.6-9.96A7 7 0 0 1 21 10.5a5.3 5.3 0 0 1-.5 10.5z"/></svg></div><div><h3>${t}</h3><p>${d}</p></div><button class="cxb" id="cx" title="Close">✕</button></div>`;
+  if(!SUPABASE_URL||!SUPABASE_KEY){b.innerHTML=hd('Cloud sync','Not set up yet.')+'<p>Paste your Supabase URL and key at the top of the sync script (<code>SUPABASE_URL</code>, <code>SUPABASE_KEY</code>).</p>'}
+  else if(user){b.innerHTML=hd('Cloud sync','Your workspace is saved to your account.')+'<div class="acc"><span class="av2">'+(user.email||'?')[0]+'</span><div style="min-width:0"><b>'+user.email+'</b><small>Signed in</small></div></div><button class="pbtn" id="cn">Sync now</button><button class="sbtn" id="co">Sign out</button><div id="cmsg"></div>'}
+  else b.innerHTML=hd('Sync your workspace','Sign in to keep charts, drawings and settings on all your devices.')+'<button class="gbtn" id="cg"><svg viewBox="0 0 48 48" width="18" height="18"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></button><div class="or"><span>or</span></div><input id="ce" type="email" placeholder="Email address" autocomplete="username"><button class="pbtn" id="cl">Email me a sign-in link</button><div id="cc" style="display:none"><input id="ck" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email (optional)"><button class="sbtn" id="cv2">Verify code</button></div><div id="cpw" style="display:none"><input id="cp" type="password" placeholder="Password (min 6)" autocomplete="current-password"><div class="row2"><button class="sbtn" id="ci">Sign in</button><button class="sbtn" id="cu">Create account</button></div></div><button class="lnk" id="ct">Use a password instead</button><div id="cmsg"></div>';
   const g=i=>document.getElementById(i);if(g('cx'))g('cx').onclick=()=>m.classList.remove('open');
   if(g('cn'))g('cn').onclick=async()=>{st('Syncing…');localStorage.setItem(TS,lsTs()||Date.now());await pull(false);await push()};
   if(g('co'))g('co').onclick=async()=>{await sb.auth.signOut();user=null;view();st('')};
