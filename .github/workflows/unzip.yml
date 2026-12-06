@@ -3,6 +3,7 @@ name: Unzip uploads
 on:
   push:
     paths:
+      - '*.zip'
       - 'upload/*.zip'
   workflow_dispatch:
 
@@ -18,7 +19,7 @@ jobs:
       - name: Unzip into repo and remove the zip files
         run: |
           shopt -s nullglob
-          zips=(upload/*.zip)
+          zips=(upload/*.zip *.zip)
           if [ ${#zips[@]} -eq 0 ]; then echo "No zip files"; exit 0; fi
           for z in "${zips[@]}"; do
             echo "Unzipping $z"
