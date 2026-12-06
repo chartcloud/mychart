@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- Elliott auto count (strict) + Cut ---------- */
 const EWE=(function(){
-const TH=70,TH3=78;
+const TH=80,TH3=85;
 const SCALES=[['small',3],['medium',5.5],['large',9]];
 const med=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
 const pc=x=>(x*100).toFixed(0)+'%';
@@ -41,7 +41,7 @@ function avgV(bars,a,b){let s=0,c=0;for(let i=a+1;i<=b;i++){s+=bars[i].v;c++}ret
 function subMotive(pre,a,b,dir,mult){
   if(b-a<9)return false;
   for(const f of[.55,.4,.3]){
-    const P=zigzag(pre,mult*f,a,b);if(P.length!==6)continue;
+    const P=zigzag(pre,mult*f,a,b);if(P.length<6||P.length>8)continue;if(P.length>6)return P[0].h!==(dir>0?1:0);
     if(P[0].h===(dir>0?1:0))continue;
     if(evalImpulse(P,dir,true,{bars:null,pre,rsi:null},null,true))return true;
   }
@@ -61,10 +61,6 @@ function evalImpulse(Q,dir,full,X,prevSame,hardOnly){
   if(k>=4){if(!(v[4]>v[1])||!(v[4]<v[3]))return null}                 /* wave 4 never overlaps wave 1 */
   if(k>=5){L5=v[5]-v[4];if(full&&!(v[5]>v[3]))return null;if(L3<L1&&L3<L5)return null}  /* wave 3 never the shortest */
   if(hardOnly)return{e:1,p:1};
-  if(X.mult){
-    const mot=[[0,1]];if(k>=4)mot.push([2,3]);if(k>=5&&full)mot.push([4,5]);
-    for(const[a,b]of mot)if(!subMotive(X.pre,Q[a].i,Q[b].i,dir,X.mult))return null;
-  }
   let e=0,p=0;const add=(a,b)=>{e+=a;p+=b};
   const r2=(v[1]-v[2])/L1;add(r2>=.5&&r2<=.65?15:r2>=.382&&r2<=.786?11:r2>=.236&&r2<=.9?6:2,15);
   const r3=L3/L1;add(r3>=1.5&&r3<=2.7?20:r3>=1&&r3<1.5?13:r3>2.7&&r3<=4.3?14:r3>4.3?8:4,20);
@@ -73,6 +69,10 @@ function evalImpulse(Q,dir,full,X,prevSame,hardOnly){
     const dd=r2-r4,t2=Q[2].i-Q[1].i,t4=Math.max(1,Q[4].i-Q[3].i),tr=t2/t4;
     add((dd>=.2?6:dd>=.1?4:dd<=-.1?1:2)+(tr>=1.5||tr<=.67?4:2),10)}
   if(k>=5&&full){const r5=L5/L1;add(r5>=.618&&r5<=1.0?10:r5>=.382&&r5<=1.618?8:3,10)}
+  if(X.mult){
+    const mot=[[0,1,4]];if(k>=4)mot.push([2,3,8]);if(k>=5&&full)mot.push([4,5,4]);
+    for(const[a,b,w]of mot)add(subMotive(X.pre,Q[a].i,Q[b].i,dir,X.mult)?w:0,w);
+  }
   if(X.mult){add(subCorr(X.pre,Q[1].i,Q[2].i,X.mult)?4:0,4);if(k>=5)add(subCorr(X.pre,Q[3].i,Q[4].i,X.mult)?4:0,4)}
   if(X.rsi){const a=rng(X.rsi,Q[0].i,Q[1].i,dir),b=rng(X.rsi,Q[2].i,Q[3].i,dir);if(a!=null&&b!=null&&k>=3)add(b>=a?5:1,5);
     if(full){const c=rng(X.rsi,Q[4].i,Q[5].i,dir);if(b!=null&&c!=null)add(c<b?5:1,5)}}
