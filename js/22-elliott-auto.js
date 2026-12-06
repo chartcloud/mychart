@@ -233,7 +233,7 @@ function run(bars,o){
   /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
+    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,loose:!!c.loose,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
   for(const lb of[.8,.4,.15,0]){
     if(counts.length>=3)break;
     LB=lb;
@@ -241,10 +241,12 @@ function run(bars,o){
     if(!cand.length)continue;
     cand.sort((a,b)=>b.rank-a.rank);cand=cand.slice(0,KEEP);
     const deep=[];for(const c of cand){const r=rate(c,U,pre,bars,rsi,true);if(r)deep.push(Object.assign(c,r))}
+    const pen=lb>=.8?0:lb>=.4?8:lb>=.15?14:20;      /* a start that is not the clear high/low before it can never grade as a good fit */
+    if(pen)for(const c of deep){c.score-=pen;c.rank-=pen;c.loose=true}
     deep.sort((a,b)=>b.rank-a.rank);
     if(deep[0]&&(!last||deep[0].score>last.score))last=deep[0];
     for(const c of deep){
-      if(c.score<FLOOR)continue;pool.push(c);
+      if(c.score<FLOOR)continue;pool.push(Object.assign({},c));
       const k=c.kind+c.seq[0];if(seenS.has(k))continue;seenS.add(k);
       counts.push(mk(c));if(counts.length>=3)break;
     }
@@ -337,7 +339,7 @@ function panel(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+htfRow(c)+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+htfRow(c)+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
