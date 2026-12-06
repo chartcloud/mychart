@@ -191,7 +191,7 @@ function render(d,live){
   const T=TOOLS[d.k];if(!T)return;
   const P=d.p.map(q=>({x:X(q.t),y:Y(q.p)}));if(P.some(p=>p.x==null||p.y==null))return;
   CUR=live?null:d;cx.save();cx.strokeStyle=cx.fillStyle=d.c;cx.lineWidth=d.w||1;cx.setLineDash(d.ds?[7,5]:[]);
-  if(P.length<T.n)poly(P);else R[d.k](P,d);
+  if(d.dl&&P.length>1){poly(P.slice(0,-1));cx.setLineDash([6,5]);poly(P.slice(-2))}else if(P.length<T.n)poly(P);else R[d.k](P,d);
   if(LBL[d.k]){cx.setLineDash([]);plabels(P,d.lb||LBL[d.k],d.c)}
   cx.restore();CUR=null;
   if(!live)P.forEach((p,i)=>ANCH.push({d,i,x:p.x,y:p.y}));

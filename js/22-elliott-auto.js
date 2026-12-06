@@ -97,7 +97,7 @@ function evalCorr(Qi,Qc,dir){
 
 /* what is most likely next: the standard Fibonacci target, the move after it, and the level that kills the count */
 function project(c,pre,bars){
-  const dir=c.dir,Q=c.pts,v=Q.map(q=>q.v*dir),mk=x=>pre.inv(x*dir),legs=[],alts=[];let inv=null;
+  const dir=c.dir,Q=c.pts,v=Q.map(q=>q.v*dir),mk=x=>pre.inv(x*dir),legs=[],alts=[];let inv=null,zone=null;
   const push=(x,l,a)=>{const y=mk(x),c0=mk(v[v.length-1]);if(!(y>0)||!isFinite(y)||y/c0<.2||y/c0>5)return;(a?alts:legs).push({v:x,p:y,l})};
   const L1=v[1]-v[0],cur=v[v.length-1];
   const first=(list,test)=>list.find(test)||null;
@@ -127,8 +127,9 @@ function project(c,pre,bars){
   }else{
     const v0=v[0],v5=v[5],R=v5-v0,j=Q.length-6;
     if(j===1){
-      const T=[.236,.382,.5,.618,.786].map(r=>({r,x:v5-r*R})),pr=first(T,t=>t.x<cur-1e-12);
-      if(pr){push(pr.x,pr.r+' of impulse');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of impulse',1));push(pr.x+.5*(v5-pr.x),'B 0.5 of A')}
+      const T=[.236,.382,.5,.618,.786].map(r=>({r,x:v5-r*R})),pr=first(T,t=>t.r>=.382&&t.x<cur-1e-12);   /* 0.236 is only a checkpoint: the usual first correction is 0.382-0.5 */
+      if(pr){push(pr.x,pr.r+' of impulse');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of impulse',1));push(pr.x+.5*(v5-pr.x),'B 0.5 of A');
+        if(pr.r<=.5)zone={a:mk(T[1].x),b:mk(T[2].x),cp:T[0].x<cur-1e-12?mk(T[0].x):null}}
       inv={v:v5,l:'Impulse end'};
     }else if(j===2){
       const vA=v[6],T=[.382,.5,.618,.786].map(r=>({r,x:vA+r*(v5-vA)})),pr=first(T,t=>t.x>cur+1e-12);
@@ -144,7 +145,7 @@ function project(c,pre,bars){
   }
   const idx=Q.map(q=>q.i),dur=[];for(let i=1;i<idx.length;i++)dur.push(Math.max(1,idx[i]-idx[i-1]));
   const md=Math.max(3,Math.round(med(dur)));
-  return{legs,alts,inv:inv&&{v:inv.v,p:mk(inv.v),l:inv.l},md,curDir:legs.length?(legs[0].v>cur?1:-1)*dir:0};
+  return{legs,alts,zone,inv:inv&&{v:inv.v,p:mk(inv.v),l:inv.l},md,curDir:legs.length?(legs[0].v>cur?1:-1)*dir:0};
 }
 
 /* Search every rule-valid wave sequence that ends on the latest swing, at any start and any size, then grade it.
@@ -213,7 +214,7 @@ function proportion(Q,full){
 }
 /* remember why candidates are thrown out, so "no clean count" can say the real reason */
 let RJ={};const rj=k=>{RJ[k]=(RJ[k]||0)+1;return null};
-const WHY={counter:'Price is too choppy: no clean one-direction moves to build waves from',short:'Swings are too short (under 4 candles) to count as waves',noise:'Swings are too small compared with normal price noise',prop:'Waves are too uneven in time or size',extreme:'Rule-valid swings found, but none starts at a clear swing high/low'};
+const WHY={brief:'Waves 2 or 4 are only brief spikes',counter:'Price is too choppy: no clean one-direction moves to build waves from',short:'Swings are too short (under 4 candles) to count as waves',noise:'Swings are too small compared with normal price noise',prop:'Waves are too uneven in time or size',extreme:'Rule-valid swings found, but none starts at a clear swing high/low'};
 function whyNone(){let b=null,m=0;for(const k in RJ)if(RJ[k]>m){m=RJ[k];b=k}return b&&WHY[b]||WHY.extreme}
 function rate(c,U,pre,bars,rsi,deep){
   const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null;
@@ -223,6 +224,7 @@ function rate(c,U,pre,bars,rsi,deep){
   const dg=degree(iq,pre.A);
   for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return rj('counter');
   for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<4)return rj('short');   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
+  for(const j of[1,3])if(j+2<Q.length&&Q[j+1].i-Q[j].i<Math.max(4,Math.round((Q[j].i-Q[j-1].i)*.1)))return rj('brief');   /* a finished wave 2 or 4 must last 4+ candles and 10%+ of the wave before it */
   if(dg.min<3)return rj('noise');                                               /* every driving wave must be a real swing, not noise */
   const tp=proportion(iq,c.kind==='abc');if(!tp)return rj('prop');
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
@@ -323,8 +325,10 @@ const T=q=>({t:q.t,p:q.p});                          /* counts are pinned to can
 function idxOf(t){let a=0,b=BARS.length-1;while(a<b){const m=(a+b)>>1;if(BARS[m].t<t)a=m+1;else b=m}return a}
 function countDr(c){
   const pts=c.pts.map(T),o=[],imp=pts.slice(0,6);
-  o.push(Object.assign(newD('ew1',imp),{c:'#2962ff',w:2,au:'ew'}));
-  if(c.kind==='abc')o.push(Object.assign(newD('ew2',pts.slice(5)),{c:'#ff9800',w:2,au:'ew',lb:c.combo?['','W','X','Y']:['','A','B','C']}));
+  const live=c.pts[c.pts.length-1].prov,abc=c.kind==='abc';   /* a still-moving last point is drawn dashed with a '?' */
+  const q=l=>{l=l.slice();l[l.length-1]+='?';return l};
+  o.push(Object.assign(newD('ew1',imp),{c:'#2962ff',w:2,au:'ew'},live&&!abc?{dl:1,lb:q(['0','1','2','3','4','5'].slice(0,imp.length))}:{}));
+  if(abc){const cp=pts.slice(5),lb=(c.combo?['','W','X','Y']:['','A','B','C']).slice(0,cp.length);o.push(Object.assign(newD('ew2',cp),{c:'#ff9800',w:2,au:'ew',lb:live?q(lb):lb},live?{dl:1}:{}))}
   return o;
 }
 function nextDr(c){
@@ -332,7 +336,9 @@ function nextDr(c){
   if(n.legs.length){
     const lb=[''],p=[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
     n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(wl(c,g.l)+' · '+pr(g.p));at+=n.md});
-    const up=n.curDir>=0;o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
+    const up=n.curDir>=0;
+    if(n.zone)o.push(Object.assign(newD('box',[{t:lToT(n0+1),p:n.zone.a},{t:lToT(at),p:n.zone.b}]),{c:up?'#089981':'#f23645',w:1,au:'ewn'}));
+    o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
   }
   if(n.inv){
     const t0=c.pts[0].t;
@@ -409,7 +415,8 @@ function panel(){
   const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
   const rows=[],more=[];
   if(n.legs.length){const g=n.legs,d0=n.curDir>=0?'up':'down';
-    rows.push(`<b>Expected:</b> ${d0} to <b>${pr(g[0].p)}</b>`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
+    const z=n.zone;
+    rows.push(`<b>Expected:</b> ${d0} to ${z?`zone <b>${pr(z.a)} – ${pr(z.b)}</b>${z.cp?` (first checkpoint ${pr(z.cp)})`:''}`:`<b>${pr(g[0].p)}</b>`}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
     more.push(`First level is ${lvl(g[0].p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
   else rows.push('<b>Expected:</b> no clear level ahead of price');
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
