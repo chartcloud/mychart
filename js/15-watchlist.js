@@ -85,7 +85,7 @@ function wlClear(){$('#wlq').value='';wlSearch()}
 let wsT=0;$('#wlq').addEventListener('input',()=>{clearTimeout(wsT);wsT=setTimeout(wlSearch,120)});
 $('#wle').addEventListener('change',wlSearch);$('#wlk').onclick=()=>{wlClear();$('#wlq').focus()};
 $('#wlq').addEventListener('keydown',e=>{if(e.key==='Escape'){wlClear();e.target.blur()}if(e.key==='Enter'){const r=$('#wlres .rs.k');if(r)r.click()}e.stopPropagation()});
-function openPair(sy,ex){S.sym=sy;S.ex=ex;$('#sym').value=sy;$('#ex').value=ex;saveS();DR=loadDR(sy);HIST=[];select(null);setTool(null);setTF(S.tf);favUI()}
+function openPair(sy,ex){S.sym=sy;S.ex=ex;$('#sym').value=sy;$('#ex').value=ex;saveS();DR=loadDR(sy);HIST=[];RED=[];select(null);setTool(null);setTF(S.tf);favUI()}
 $('#wlres').addEventListener('click',e=>{const r=e.target.closest('.rs');if(!r)return;const sy=r.dataset.s,ex=r.dataset.e;
   if(e.target.closest('[data-st]')){const k=S.fav.findIndex(f=>f.s===sy&&f.e===ex);if(k>=0)S.fav.splice(k,1);else S.fav.push({s:sy,e:ex});saveS();favUI();wlSearch();return}
   if(!S.fav.some(f=>f.s===sy&&f.e===ex)){S.fav.push({s:sy,e:ex});saveS()}openPair(sy,ex);wlClear()});

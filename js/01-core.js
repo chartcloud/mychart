@@ -2,7 +2,7 @@
 if(!window.LightweightCharts){document.body.insertAdjacentHTML("beforeend","<p style=\"padding:24px;max-width:640px\">The chart library was blocked. Allow cdnjs.cloudflare.com or cdn.jsdelivr.net (turn off VPN or ad blocker), or save <b>lightweight-charts.standalone.production.js</b> next to this file and reload.</p>");throw new Error("no chart library")}
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));window.cloudDirty&&window.cloudDirty()}catch{}};
+const save=(k,v)=>{try{const j=JSON.stringify(v);if(localStorage.getItem(k)===j)return;localStorage.setItem(k,j);window.cloudDirty&&window.cloudDirty()}catch{}};
 const fmt=v=>v==null||!isFinite(v)?'–':Math.abs(v)>=1000?v.toLocaleString('en',{maximumFractionDigits:2}):Math.abs(v)>=1?v.toFixed(4):Math.abs(v)>=0.01?v.toFixed(5):v.toFixed(7);
 const cmp=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2});
 

@@ -3,11 +3,11 @@
 const LIC={eye:'M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14zM14 11a3 3 0 1 0 0 6a3 3 0 1 0 0-6',set:'M14 10a4 4 0 1 0 0 8a4 4 0 1 0 0-8M14 3v3M14 22v3M3 14h3M22 14h3M6.2 6.2l2.1 2.1M19.7 19.7l2.1 2.1M6.2 21.8l2.1-2.1M19.7 8.3l2.1-2.1',del:'M8 8l12 12M20 8L8 20'};
 const LBTN=(a,k,t)=>`<button data-a="${a}" data-k="${k}" title="${t}"><svg viewBox="0 0 28 28"><path d="${LIC[a]}"/></svg></button>`;
 function legend(i){
-  if(!BARS.length)return;
+  if(!BARS.length)return;if(i==null||i<0||i>=BARS.length)i=BARS.length-1;
   const b=BARS[i],pv=BARS[i-1],ch=pv?(b.c/pv.c-1)*100:0,cc=b.c>=(pv?pv.c:b.o)?'#089981':'#f23645';
   const v=(l,x,c)=>`<span class="v">${l?`<span class="nm">${l}</span>`:''}<span style="color:${c}">${fmt(x)}</span></span>`;
   const row=(n,s,k)=>{if(!k)return `<div class="r"><span class="nm">${n}</span>${s}</div>`;const hd=!!S.hid[k];
-    return `<div class="r ri${hd?' off':''}" data-k="${k}"><span class="nm">${n}</span><span class="lc">${LBTN('eye',k,hd?'Show':'Hide')}${LBTN('set',k,'Settings')}${LBTN('del',k,'Remove')}</span>${hd?'':s}</div>`};
+    return `<div class="r ri${hd?' off':''}${SELI===k?' sel':''}" data-k="${k}"><span class="nm">${n}</span><span class="lc">${LBTN('eye',k,hd?'Show':'Hide')}${LBTN('set',k,'Settings')}${LBTN('del',k,'Remove')}</span>${hd?'':s}</div>`};
   let h=`<div class="h"><b>${S.sym}</b><span class="nm">· ${S.tf} · ${EXN[S.ex]}</span> ${v('O',b.o,cc)}${v('H',b.h,cc)}${v('L',b.l,cc)}${v('C',b.c,cc)}<span class="v" style="color:${cc}">${ch>=0?'+':''}${ch.toFixed(2)}%</span></div>`;
   if(IND.fbb&&FB&&FB.basis[i]!=null){
     const bs=FB.basis[i],d=FB.dev[i];let s=CFG.plot.on?v('',bs,CFG.plot.color):'';

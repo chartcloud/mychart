@@ -172,7 +172,7 @@ function dragLabels(h){const lab=CFG.labels&&!S.nt;LBS().forEach(x=>x.applyOptio
 mainBox.addEventListener('pointerdown',e=>{if(tool||e.button!==0||PD||e.target.closest('#pbar,#txtIn,.ri'))return;const{x,y}=rel(e),h=x<W&&y<H&&!S.hide?hit(x,y,e.pointerType==='touch'):null;if(!h){PD=true;dragLabels(true)}},true);
 addEventListener('pointerup',()=>{if(!PD)return;PD=false;dragLabels(false);const r=chart.timeScale().getVisibleLogicalRange();if(r&&r.from<1500)loadMore()},true);
 function draw(){
-  const lr=chart.timeScale().getVisibleLogicalRange(),sg=[lr&&lr.from,lr&&lr.to,candle.coordinateToPrice(0),candle.coordinateToPrice(mainBox.clientHeight),BARS.length,BARS.length&&BARS[BARS.length-1].c,cv.width,cv.height,DR.length,S.hide,!!tmp,SEL,HOV].map(String).join('|');
+  const lr=chart.timeScale().getVisibleLogicalRange(),sg=[lr&&lr.from,lr&&lr.to,candle.coordinateToPrice(0),candle.coordinateToPrice(mainBox.clientHeight),BARS.length,BARS.length&&BARS[BARS.length-1].c,cv.width,cv.height,DR.length,S.hide,!!tmp,SEL,HOV,SELI].map(String).join('|');
   if(!NEED&&sg===SIG){requestAnimationFrame(draw);return}
   NEED=0;SIG=sg;
   const r=window.devicePixelRatio||1,aw=chart.priceScale('right').width();W=cv.width/r-aw;
@@ -182,6 +182,7 @@ function draw(){
     cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();for(const d of DR)render(d);if(tmp)render(tmp,1);cx.restore();
     AX.forEach(([y,p,col])=>{if(y<0||y>H)return;cx.fillStyle=col;rr(W+1,y-9,aw-3,18,3);cx.fill();txt(fmt(p),W+7,y+.5,{col:'#fff'})});
   }
+  if(SELI&&BARS.length)indHandles();
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);

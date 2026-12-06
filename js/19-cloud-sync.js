@@ -10,7 +10,8 @@ const st=t=>{const e=document.getElementById('cmsg');if(e)e.textContent=t;const 
 async function push(){if(!sb||!user||busy)return;busy=true;
   try{const ts=lsTs()||Date.now();const{error}=await sb.from('workspaces').upsert({user_id:user.id,data:{ts,keys:collect()},updated_at:new Date().toISOString()});
     st(error?'Sync failed: '+error.message:'Saved to cloud '+new Date().toLocaleTimeString())}catch(e){st('Sync failed')}busy=false}
-window.cloudDirty=()=>{localStorage.setItem(TS,Date.now());if(!user)return;clearTimeout(timer);timer=setTimeout(push,2000)};
+let last=JSON.stringify(collect());
+window.cloudDirty=()=>{const now=JSON.stringify(collect());if(now===last)return;last=now;localStorage.setItem(TS,Date.now());if(!user)return;clearTimeout(timer);timer=setTimeout(push,2000)};
 async function pull(ask){if(!sb||!user)return;
   try{const{data,error}=await sb.from('workspaces').select('data').eq('user_id',user.id).maybeSingle();if(error)throw error;
     if(!data){await push();return}

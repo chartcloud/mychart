@@ -6,7 +6,7 @@ $('#sym').value=S.sym;
 $('#sym').addEventListener('change',e=>{
   let v=e.target.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!v)return;
   if(!/(USDT|USDC|BUSD|USD|EUR|GBP|EGP|BTC|ETH|FDUSD)$/.test(v)||v.length<=4)v+='USDT';
-  e.target.value=v;e.target.blur();S.sym=v;saveS();DR=loadDR(v);HIST=[];select(null);setTool(null);setTF(S.tf);favUI();
+  e.target.value=v;e.target.blur();S.sym=v;saveS();DR=loadDR(v);HIST=[];RED=[];select(null);setTool(null);setTF(S.tf);favUI();
 });
 $('#sym').addEventListener('focus',e=>e.target.select());
 $('#tf').innerHTML=Object.keys(TF).map(k=>`<option>${k}</option>`).join('');

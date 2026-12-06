@@ -60,20 +60,21 @@ function volData(){
   if(!BARS.length)return;const u='rgba(38,166,154,.5)',w='rgba(239,83,80,.5)';
   vol.setData(IND.vol?BARS.map(b=>({time:b.t/1000,value:b.v,color:b.c>=b.o?u:w})):[]);
 }
+let SELI=null;
 function styles(){
-  const hd=k=>!!S.hid[k],on=IND.fbb&&!hd('fbb'),lab=CFG.labels&&!S.nt;
-  plotS.applyOptions({visible:on&&CFG.plot.on,color:CFG.plot.color,lineWidth:CFG.plot.w,lastValueVisible:lab});
+  const hd=k=>!!S.hid[k],on=IND.fbb&&!hd('fbb'),lab=CFG.labels&&!S.nt,w=(k,n)=>SELI===k?n+1:n;
+  plotS.applyOptions({visible:on&&CFG.plot.on,color:CFG.plot.color,lineWidth:w('fbb',CFG.plot.w),lastValueVisible:lab});
   LV.forEach((_,i)=>{
-    upS[i].applyOptions({visible:on&&CFG.up[i].on,color:CFG.up[i].color,lineWidth:CFG.up[i].w,lastValueVisible:lab});
-    dnS[i].applyOptions({visible:on&&CFG.dn[i].on,color:CFG.dn[i].color,lineWidth:CFG.dn[i].w,lastValueVisible:lab});
+    upS[i].applyOptions({visible:on&&CFG.up[i].on,color:CFG.up[i].color,lineWidth:w('fbb',CFG.up[i].w),lastValueVisible:lab});
+    dnS[i].applyOptions({visible:on&&CFG.dn[i].on,color:CFG.dn[i].color,lineWidth:w('fbb',CFG.dn[i].w),lastValueVisible:lab});
   });
-  [[ema1S,IND.ema1,'ema1'],[ema2S,IND.ema2,'ema2'],[smaS,IND.sma,'sma']].forEach(([s,o,k])=>s.applyOptions({visible:o.on&&!hd(k),color:o.color,lineWidth:2}));
-  [bbU,bbM,bbL].forEach(s=>s.applyOptions({visible:IND.bb.on&&!hd('bb'),color:IND.bb.color,lineWidth:1}));
-  vwapS.applyOptions({visible:IND.vwap.on&&!hd('vwap'),color:IND.vwap.color,lineWidth:2});
-  stS.applyOptions({visible:IND.st.on&&!hd('st'),color:IND.st.up,lineWidth:2});
-  [dcU,dcM,dcL].forEach(s=>s.applyOptions({visible:IND.dc.on&&!hd('dc'),color:IND.dc.color,lineWidth:1}));
-  vol.applyOptions({visible:IND.vol&&!hd('vol')});rsiS.applyOptions({color:IND.rsi.color,visible:!hd('rsi')});
+  [[ema1S,IND.ema1,'ema1'],[ema2S,IND.ema2,'ema2'],[smaS,IND.sma,'sma']].forEach(([s,o,k])=>s.applyOptions({visible:o.on&&!hd(k),color:o.color,lineWidth:w(k,2)}));
+  [bbU,bbM,bbL].forEach(s=>s.applyOptions({visible:IND.bb.on&&!hd('bb'),color:IND.bb.color,lineWidth:w('bb',1)}));
+  vwapS.applyOptions({visible:IND.vwap.on&&!hd('vwap'),color:IND.vwap.color,lineWidth:w('vwap',2)});
+  stS.applyOptions({visible:IND.st.on&&!hd('st'),color:IND.st.up,lineWidth:w('st',2)});
+  [dcU,dcM,dcL].forEach(s=>s.applyOptions({visible:IND.dc.on&&!hd('dc'),color:IND.dc.color,lineWidth:w('dc',1)}));
+  vol.applyOptions({visible:IND.vol&&!hd('vol')});rsiS.applyOptions({color:IND.rsi.color,lineWidth:w('rsi',2),visible:!hd('rsi')});
   [mHist,mLine,mSig].forEach(s=>s.applyOptions({visible:!hd('macd')}));
-  [cHi,cLo,cLine].forEach(s=>s.applyOptions({visible:!hd('crsi'),lastValueVisible:!S.nt}));cLine.applyOptions({color:IND.crsi.color});
+  [cHi,cLo,cLine].forEach(s=>s.applyOptions({visible:!hd('crsi'),lastValueVisible:!S.nt}));cLine.applyOptions({color:IND.crsi.color,lineWidth:w('crsi',2)});mLine.applyOptions({lineWidth:w('macd',2)});
   panes();legend();
 }
