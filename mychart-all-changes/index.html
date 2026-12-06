@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chartview</title>
+<meta name="theme-color" content="#0d1016">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1016'/%3E%3Cpath d='M12 44l11-13 9 7 20-22' fill='none' stroke='%234c8dff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"></script>
+<script>window.LightweightCharts||document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>')</script>
+<script>window.LightweightCharts||document.write('<script src="lightweight-charts.standalone.production.js"><\/script>')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="bar">
+  <label id="symw"><svg viewBox="0 0 28 28"><path d="M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M17 17l6 6"/></svg><input id="sym" list="pairs" spellcheck="false" autocomplete="off"></label>
+  <datalist id="pairs"></datalist>
+  <button class="b" id="tvb" title="USDEGP on TradingView">USDEGP</button>
+  <button class="b" id="star" title="Add / remove favourite">☆</button>
+  <button class="b" id="wlb" title="Watchlist (favourites)">★<span class="lbl">Watchlist</span></button>
+  <select id="ex" class="sel" title="Exchange"><option value="binance">Binance</option><option value="bitstamp">Bitstamp</option><option value="bitfinex">Bitfinex</option><option value="okx">OKX</option></select>
+  <span class="sep m"></span>
+  <div id="qtf"></div>
+  <select id="tf" title="Timeframe"></select>
+  <span class="sep"></span>
+  <button class="b" id="sk" title="Search (Ctrl+K)"><svg viewBox="0 0 28 28"><path d="M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M17 17l6 6"/></svg><span class="lbl">Ctrl K</span></button>
+  <button class="b" id="cfg" title="Indicators"><svg viewBox="0 0 28 28"><path d="M11 22c2 0 2.4-3 3-8s1.4-7 4-7M10 12h8M17 16l5 6M22 16l-5 6"/></svg><span class="lbl">Indicators</span></button>
+  <span class="sp"></span>
+  <button class="b on" id="auto" title="Auto-fit price (double-click chart)">Auto</button>
+  <button class="b" id="log" title="Logarithmic scale">Log</button>
+  <button class="b" id="fit" title="Reset view"><svg viewBox="0 0 28 28"><path d="M4 20l6-6 4 4 9-10M17 8h6v6"/></svg></button>
+  <button class="b" id="vlg" title="Show/hide info above chart">Info</button>
+  <button class="b" id="vtg" title="Show/hide price tags on the right">Tags</button>
+  <button class="b" id="vpn" title="Show/hide RSI / MACD panes below">Panes</button>
+  <button class="b" id="vw" title="View options"><svg viewBox="0 0 28 28"><path d="M4 8h20M4 14h20M4 20h20M9 6v4M17 12v4M12 18v4"/></svg><span class="lbl">View</span></button>
+  <button class="b" id="thm" title="Theme"></button>
+  <button class="b" id="fs" title="Fullscreen"><svg viewBox="0 0 28 28"><path d="M5 10V5h5M18 5h5v5M23 18v5h-5M10 23H5v-5"/></svg></button>
+</header>
+<div id="wrap">
+  <nav id="side"></nav>
+  <div id="fly"></div>
+  <div id="stack">
+    <div id="tvw"><iframe title="TradingView" allowfullscreen></iframe></div>
+    <div id="mainBox">
+      <div id="main"></div>
+      <canvas id="cv"></canvas>
+      <div id="leg" class="leg"></div>
+      <div id="stat"></div>
+      <div id="pbar"></div>
+      <input id="txtIn" placeholder="Type text, press Enter">
+    </div>
+  </div>
+  <aside id="wl">
+    <div class="wh"><b>Watchlist</b><span id="wlc"></span><span class="sp"></span>
+      <button class="b" id="wlv" title="Compact / detailed view"><svg viewBox="0 0 28 28"><path d="M6 9h16M6 14h16M6 19h16"/></svg></button><button class="b" id="wls" title="Sort: manual / name / change"><svg viewBox="0 0 28 28"><path d="M10 21V8m0 0l-4 4m4-4l4 4M18 7v13m0 0l4-4m-4 4l-4-4"/></svg></button><button class="b" id="wlr" title="Refresh prices"><svg viewBox="0 0 28 28"><path d="M22 14a8 8 0 1 1-2.4-5.7M22 6v5.5h-5.5"/></svg></button><button class="b" id="wla" title="Add current symbol"><svg viewBox="0 0 28 28"><path d="M14 7v14M7 14h14"/></svg></button><button class="b" id="wlx" title="Close"><svg viewBox="0 0 28 28"><path d="M8 8l12 12M20 8L8 20"/></svg></button></div>
+    <div class="wsr"><div class="wsb"><svg class="si" viewBox="0 0 28 28"><path d="M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M17 17l6 6"/></svg><input id="wlq" placeholder="Search pairs…" spellcheck="false" autocomplete="off"><select id="wle" title="Exchange to search"></select><button id="wlk" title="Clear">✕</button></div></div>
+    <div class="wex" id="wex"></div>
+    <div class="wcol"><span>Symbol</span><span>Last</span><span>Chg%</span><span></span></div>
+    <div id="wll"></div><div id="wlres"></div><div id="wd"></div>
+  </aside>
+  <aside id="drawer"></aside>
+</div>
+<script src="js/01-core.js"></script>
+<script src="js/02-state.js"></script>
+<script src="js/03-charts.js"></script>
+<script src="js/04-data.js"></script>
+<script src="js/05-indicator-math.js"></script>
+<script src="js/06-render.js"></script>
+<script src="js/07-load-live.js"></script>
+<script src="js/08-legend.js"></script>
+<script src="js/09-drawing-tools.js"></script>
+<script src="js/10-canvas.js"></script>
+<script src="js/11-interaction.js"></script>
+<script src="js/12-selection-bar.js"></script>
+<script src="js/13-side-toolbar.js"></script>
+<script src="js/14-top-bar.js"></script>
+<script src="js/15-watchlist.js"></script>
+<script src="js/16-view-controls.js"></script>
+<script src="js/17-indicators-panel.js"></script>
+<script src="js/18-start.js"></script>
+<script src="js/19-cloud-sync.js"></script>
+<script src="js/20-dropdown.js"></script>
+<script src="js/21-pro.js"></script>
+</body>
+</html>
