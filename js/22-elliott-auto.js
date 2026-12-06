@@ -218,7 +218,7 @@ function rate(c,U,pre,bars,rsi,deep){
       const wM=subMotive(pre,Q[5].i,Q[6].i,-dir,X.mult),yM=Q.length>8&&Q[8].i-Q[7].i>=9?subMotive(pre,Q[7].i,Q[8].i,-dir,X.mult):false;
       combo=!wM&&!yM}}
   e+=tp.e;p+=tp.p;
-  if(!isExtreme(pre,iq,dir))return null;e+=4;p+=4;
+  if(LB>=0&&!isExtreme(pre,iq,dir))return null;e+=LB>=0?4:0;p+=4;
   let sc=e/p*100;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
   return{Q,dg,score:sc,rank:sc+size,combo};
@@ -236,15 +236,15 @@ function run(bars,o){
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
     phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,loose:!!c.loose,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
-  for(const lb of[.8,.4,.15,0]){
+  for(const lb of[.8,.5,.3,0,-1]){
     if(counts.length>=3)break;
     LB=lb;
     let cand=[];for(const c of raw){const r=rate(c,U,pre,bars,rsi,false);if(r)cand.push(Object.assign(c,r))}
     if(!cand.length)continue;
     cand.sort((a,b)=>b.rank-a.rank);cand=cand.slice(0,KEEP);
     const deep=[];for(const c of cand){const r=rate(c,U,pre,bars,rsi,true);if(r)deep.push(Object.assign(c,r))}
-    const pen=lb>=.8?0:lb>=.4?8:lb>=.15?14:20;      /* a start that is not the clear high/low before it can never grade as a good fit */
-    if(pen)for(const c of deep){c.score-=pen;c.rank-=pen;c.loose=true}
+    const pen=lb>=.8?0:lb>=.5?3:lb>=.3?6:lb>=0?20:24;      /* a start that is not the clear high/low before it can never grade as a good fit */
+    if(pen)for(const c of deep){c.score-=pen;c.rank-=pen;c.loose=pen>=20}      /* the warning shows only when the start is really not a swing */
     deep.sort((a,b)=>b.rank-a.rank);
     if(deep[0]&&(!last||deep[0].score>last.score))last=deep[0];
     for(const c of deep){
@@ -257,7 +257,8 @@ function run(bars,o){
     const seen2=new Set(counts.map(c=>c.kind+c.pts[0].i+'|'+c.pts[1].i));
     for(const c of pool){const k=c.kind+c.seq[0]+'|'+c.seq[1];if(seen2.has(k))continue;seen2.add(k);counts.push(mk(c));if(counts.length>=3)break}
   }
-  counts.sort((x,y)=>y.score-x.score);                /* Alt 1 = best fit, then lower and lower */
+  const hb=o.htf&&o.htf.score>=62?o.htf.dir:0,key=c=>c.score+(hb?(c.dir===hb?4:-4):0);   /* a Fair+ higher-timeframe count nudges same-direction counts up */
+  counts.sort((x,y)=>key(y)-key(x));                  /* Alt 1 = best fit, then lower and lower */
   if(counts.length)return{counts,why:''};
   const mr=more();if(mr)return mr;
   if(!last)return{counts:[],why:'Rule-valid swings found, but none starts at a clear swing high/low'};
@@ -341,7 +342,7 @@ function panel(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+htfRow(c)+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Strong fit':c.score>=62?'Fair fit':'Weak fit'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
@@ -352,6 +353,11 @@ function htfRow(c){
   const t=h.c;if(!t)return`<div class="r2">${h.l}: no clean count</div>`;
   const ok=t.dir===c.dir,f=fitW(t.score),nm=(t.kind==='impulse'?'Impulse':t.combo?'W-X-Y':'A-B-C')+' '+(t.dir>0?'▲':'▼')+' wave '+t.phase;
   return`<div class="r2">${h.l}: ${nm} · <b class="fit ${f[1]}">${f[0]}</b> · <b class="fit ${ok?'g':'w'}">${ok?'Same direction':'Opposite direction'}</b></div>`;
+}
+function dirRow(){                                 /* do the counts agree on where price goes next? */
+  if(EW.list.length<2)return'';
+  const ds=EW.list.map(x=>x.next.curDir),ok=ds.every(d=>d&&d===ds[0]);
+  return`<div class="r2">Next move by count: ${ds.map(d=>d>0?'▲':d<0?'▼':'–').join(' ')} · <b class="fit ${ok?'g':'w'}">${ok?'All counts agree':'Counts disagree: low confidence'}</b></div>`;
 }
 function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
 ewp.addEventListener('click',e=>{
@@ -369,13 +375,11 @@ $('#ewa').onclick=async()=>{
     if(key()!==k0||!BARS.length)return;
   }
   const lr=chart.timeScale().getVisibleLogicalRange();
-  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN});
-  EW.htf=null;
-  if(r.counts.length){                              /* same count on a higher timeframe, built from the loaded candles */
-    const k=EWE.hk(IV),hb=EWE.htf(BARS,k);
+  EW.htf=null;let ht=null;
+  {const k=EWE.hk(IV),hb=EWE.htf(BARS,k);                  /* same count on a higher timeframe, built from the loaded candles */
     if(hb.length<80)EW.htf={short:true};
-    else{const hr=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)});EW.htf={l:'Higher TF ('+EWE.lbl(IV*k)+')',c:hr.counts[0]||null}}
-  }
+    else{const hr=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)}),t=hr.counts[0]||null;EW.htf={l:'Higher TF ('+EWE.lbl(IV*k)+')',c:t};if(t)ht={dir:t.dir,score:t.score}}}
+  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN,htf:ht});
   r.counts.forEach(c=>c.pts.forEach(q=>q.t=BARS[q.i].t));EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
 };
 
