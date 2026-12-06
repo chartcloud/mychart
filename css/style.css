@@ -592,11 +592,3 @@ body{font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:.005em}
 .pm i{width:30px;height:18px;border-radius:9px;background:#2b2f37;position:relative;flex:none}
 .pm i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#8b919c}
 .pm i.on{background:#fff}.pm i.on::after{left:14px;background:#0e0f12}
-#cmdk{position:fixed;inset:0;z-index:4000;display:none;background:rgba(0,0,0,.45);align-items:flex-start;justify-content:center;padding-top:12vh}
-#cmdk.open{display:flex}
-#cmdk>input{width:min(560px,92vw);height:48px;padding:0 16px;border:1px solid #262a31;border-radius:12px 12px 0 0;background:#0e0f12;color:#dfe3ea;font-size:15px;outline:none}
-#cmdk>div{position:absolute;top:calc(12vh + 48px);width:min(560px,92vw);max-height:50vh;overflow:auto;background:#0e0f12;border:1px solid #262a31;border-top:0;border-radius:0 0 12px 12px;color:#dfe3ea;box-shadow:0 16px 40px rgba(0,0,0,.55)}
-.ci{display:flex;align-items:center;gap:12px;padding:9px 16px;cursor:pointer}
-.ci.on,.ci:hover{background:#232730}
-.ci em{font-style:normal;font-size:11px;color:#8b919c;width:70px;flex:none}.ci b{font-weight:500;flex:1}.ci small{color:#8b919c}
-.ce{padding:16px;color:#8b919c}
