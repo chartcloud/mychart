@@ -264,7 +264,8 @@ function place(){ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offse
 /* ----- drawings ----- */
 const isAuto=d=>d.au==='ew'||d.au==='ewn';
 function clearDr(only){const n=DR.length;DR=DR.filter(d=>!(isAuto(d)&&(!only||d.au===only)));return n!==DR.length}
-const T=q=>({t:BARS[q.i].t,p:q.p});
+const T=q=>({t:q.t,p:q.p});                          /* counts are pinned to candle TIMES: older candles loading in later shifts every index */
+function idxOf(t){let a=0,b=BARS.length-1;while(a<b){const m=(a+b)>>1;if(BARS[m].t<t)a=m+1;else b=m}return a}
 function countDr(c){
   const pts=c.pts.map(T),o=[],imp=pts.slice(0,6);
   o.push(Object.assign(newD('ew1',imp),{c:'#2962ff',w:2,au:'ew'}));
@@ -274,12 +275,12 @@ function countDr(c){
 function nextDr(c){
   const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;if(!n.legs.length&&!n.inv)return o;
   if(n.legs.length){
-    const lb=[''],p=[{t:BARS[last.i].t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
+    const lb=[''],p=[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
     n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(g.l+' · '+pr(g.p));at+=n.md});
     const up=n.curDir>=0;o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
   }
   if(n.inv){
-    const t0=BARS[c.pts[0].i].t;
+    const t0=c.pts[0].t;
     o.push(Object.assign(newD('hray',[{t:t0,p:n.inv.p}]),{c:'#f23645',w:1,ds:1,au:'ewn'}));
     o.push(Object.assign(newD('text',[{t:lToT(Math.max(0,n0-Math.round(n.md))),p:n.inv.p}]),{c:'#f23645',s:'Invalid · '+n.inv.l,au:'ewn'}));
   }
@@ -287,7 +288,7 @@ function nextDr(c){
 }
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
   const lr=chart.timeScale().getVisibleLogicalRange(),n=BARS.length;if(!c||!lr||!n)return;
-  const a=c.pts[0].i,b=c.pts[c.pts.length-1].i;
+  const a=idxOf(c.pts[0].t),b=idxOf(c.pts[c.pts.length-1].t);
   if(a>=lr.from+1&&b<=lr.to-1)return;
   chart.timeScale().setVisibleLogicalRange({from:Math.min(lr.from,a-Math.max(6,Math.round((n-a)*.06))),to:Math.max(lr.to,n+11)});setAuto(true);NEED=1;
 }
@@ -320,7 +321,7 @@ ewp.addEventListener('click',e=>{
 $('#ewa').onclick=()=>{
   if(!BARS.length)return;
   const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14)});
-  EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
+  r.counts.forEach(c=>c.pts.forEach(q=>q.t=BARS[q.i].t));EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
 };
 
 /* ----- an auto count is never moved by accident: tap it to select, then drag one of its points ----- */
