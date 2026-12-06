@@ -152,10 +152,15 @@ function project(c,pre,bars){
 const FINE=1.6,SPAN=450,CAP=400000,FLOOR=48,KEEP=36;
 function grade(s){return s>=75?'High':s>=62?'Medium':'Low'}
 function degree(Q,A){const g=[];for(let i=1;i<Q.length;i++)g.push(Math.abs(Q[i].v-Q[i-1].v)/Math.max(1e-12,A[Q[i].i]));const m=med(g);const mot=g.filter((x,i)=>i%2===0);return{m,name:'',min:Math.min.apply(null,mot)}}
-let LB=.8;
+let LB=.8,START=null;
 function isExtreme(pre,Q,dir){                 /* wave 0 must be a real swing: nothing more extreme for a good stretch before it (80% of the count's own length) or inside wave 1 */
   const a=Q[0],w1=Math.max(3,Q[1].i-a.i),w=Math.max(w1,Math.round((Q[Q.length-1].i-a.i)*LB)),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(arr.length-1,a.i+w1);
   for(let i=lo;i<=hi;i++)if(dir>0?arr[i]<a.v:arr[i]>a.v)return false;return true;
+}
+function snapStart(pre,Q,dir){                   /* re-anchor wave 0 on the most extreme candle in the look-back window (and before wave 1's end) */
+  const a=Q[0],w=Math.max(3,Math.round((Q[Q.length-1].i-a.i)*.8)),arr=dir>0?pre.L:pre.H,lo=Math.max(0,a.i-w),hi=Math.min(Q[1].i-4,a.i+Math.max(3,Q[1].i-a.i));
+  let b=a.i;for(let i=lo;i<=hi;i++)if(dir>0?arr[i]<arr[b]:arr[i]>arr[b])b=i;
+  if(b!==a.i)Q[0]={i:b,v:arr[b],h:a.h};
 }
 function search(pre,U,n,sp){
   const m=U.length,last=m-1,out=[],lo=n-1-sp;let nodes=0;
@@ -181,7 +186,8 @@ function search(pre,U,n,sp){
       seq.push(j);rec(seq,dir);seq.pop();
     }
   }
-  for(let s=0;s<=last-3;s++){if(U[s].i<lo)continue;rec([s],U[s].h?-1:1)}
+  const tol=START!=null?Math.max(3,Math.round((n-1-START)*.03)):0;
+  for(let s=0;s<=last-3;s++){if(U[s].i<lo)continue;if(START!=null&&Math.abs(U[s].i-START)>tol)continue;rec([s],U[s].h?-1:1)}
   return out;
 }
 /* a driving wave is one move: no counter-move inside it may undo more than 40% of it */
@@ -210,7 +216,10 @@ let RJ={};const rj=k=>{RJ[k]=(RJ[k]||0)+1;return null};
 const WHY={counter:'Price is too choppy: no clean one-direction moves to build waves from',short:'Swings are too short (under 4 candles) to count as waves',noise:'Swings are too small compared with normal price noise',prop:'Waves are too uneven in time or size',extreme:'Rule-valid swings found, but none starts at a clear swing high/low'};
 function whyNone(){let b=null,m=0;for(const k in RJ)if(RJ[k]>m){m=RJ[k];b=k}return b&&WHY[b]||WHY.extreme}
 function rate(c,U,pre,bars,rsi,deep){
-  const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null,iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
+  const Q=c.seq.map(j=>U[j]),dir=c.dir,s0=c.seq[0],prev=s0>=2?U[s0-2]:null;
+  if(START!=null){if(START>=Q[1].i-3)return null;Q[0]={i:START,v:(dir>0?pre.L:pre.H)[START],h:dir>0?0:1}}   /* start picked by the user: used exactly as chosen */
+  else snapStart(pre,Q,dir);                          /* wave 0 moves to the true high/low around it, so the count never starts mid-range */
+  const iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
   const dg=degree(iq,pre.A);
   for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return rj('counter');
   for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<4)return rj('short');   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
@@ -228,7 +237,7 @@ function rate(c,U,pre,bars,rsi,deep){
       const wM=subMotive(pre,Q[5].i,Q[6].i,-dir,X.mult),yM=Q.length>8&&Q[8].i-Q[7].i>=9?subMotive(pre,Q[7].i,Q[8].i,-dir,X.mult):false;
       combo=!wM&&!yM}}
   e+=tp.e;p+=tp.p;
-  if(LB>=0&&!isExtreme(pre,iq,dir))return rj('extreme');e+=LB>=0?4:0;p+=4;
+  if(START==null&&LB>=0&&!isExtreme(pre,iq,dir))return rj('extreme');e+=LB>=0?4:0;p+=4;
   let sc=e/p*100;if(ei.trunc)sc*=.92;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
   return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc};
@@ -236,18 +245,18 @@ function rate(c,U,pre,bars,rsi,deep){
 function run(bars,o){
   o=o||{};
   if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
-  RJ={};
+  RJ={};START=o.start==null?null:Math.max(0,Math.min(bars.length-5,Math.round(o.start)));
   const pre=prep(bars,!!o.log),n=bars.length,rsi=o.rsi||null,U=zigzag(pre,FINE);
   if(U.length<5)return{counts:[],why:'Price is too flat for a swing structure'};
   /* count the recent structure first (about the width of the screen); only reach further back if nothing fits */
-  const sp=Math.min(SPAN,Math.max(120,Math.round(o.span||SPAN))),more=()=>sp<SPAN?run(bars,Object.assign({},o,{span:sp*2})):null;
+  const sp0=Math.min(SPAN,Math.max(120,Math.round(o.span||SPAN))),sp=START!=null?Math.max(sp0,n-START+10):sp0,more=()=>START==null&&sp<SPAN?run(bars,Object.assign({},o,{span:sp*2})):null;
   const raw=search(pre,U,n,sp);
   if(!raw.length)return more()||{counts:[],why:'No swing sequence ending at the latest candle obeys the three rules'};
   /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
-  for(const lb of[.8,.5,.3,0,-1]){
+    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,man:START!=null,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
+  for(const lb of[.8]){
     if(counts.length>=3)break;
     LB=lb;
     let cand=[];for(const c of raw){const r=rate(c,U,pre,bars,rsi,false);if(r)cand.push(Object.assign(c,r))}
@@ -260,13 +269,13 @@ function run(bars,o){
     if(deep[0]&&(!last||deep[0].score>last.score))last=deep[0];
     for(const c of deep){
       if(c.score<FLOOR)continue;pool.push(Object.assign({},c));
-      const k=c.kind+c.seq[0];if(seenS.has(k))continue;seenS.add(k);
+      const k=c.kind+c.Q[0].i;if(seenS.has(k))continue;seenS.add(k);
       counts.push(mk(c));if(counts.length>=3)break;
     }
   }
   if(counts.length<3){                               /* still short: same start but a different wave 1 is a real alternative */
     const seen2=new Set(counts.map(c=>c.kind+c.pts[0].i+'|'+c.pts[1].i));
-    for(const c of pool){const k=c.kind+c.seq[0]+'|'+c.seq[1];if(seen2.has(k))continue;seen2.add(k);counts.push(mk(c));if(counts.length>=3)break}
+    for(const c of pool){const k=c.kind+c.Q[0].i+'|'+c.Q[1].i;if(seen2.has(k))continue;seen2.add(k);counts.push(mk(c));if(counts.length>=3)break}
   }
   const hb=o.htf&&o.htf.score>=62?o.htf.dir:0,key=c=>c.score+(hb?(c.dir===hb?4:-4):0);   /* a Fair+ higher-timeframe count nudges same-direction counts up */
   counts.sort((x,y)=>key(y)-key(x));                  /* Alt 1 = best fit, then lower and lower */
@@ -354,7 +363,7 @@ function panelDetail(){
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
   ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+calRow(c)+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
-    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;i++){const b=BARS[i],q=BARS[i-1].c;a+=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));c++}return c?a/c:0}
@@ -405,6 +414,7 @@ function panel(){
   else rows.push('<b>Expected:</b> no clear level ahead of price');
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
   if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
+  if(c.man)rows.push('<span style="opacity:.75">Wave 0 is the candle you picked</span>');
   if(c.trunc)more.push('The last wave is cut short: a sign of weakness');
   const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)more.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
   const h=EW.htf;if(h&&!h.short&&h.c)more.push(`Bigger chart (${h.l.replace(/^Higher TF \(|\)$/g,'')}): ${h.c.dir===c.dir?'same direction':'opposite direction'}`);
@@ -413,7 +423,7 @@ function panel(){
   if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">Reliability:</b> ${edge?'slightly better than a coin flip':'not proven better than a coin flip'} (${Math.round(b.right)}% right, chance ${Math.round(b.chance)}%). A map, not a prediction.`)}
   else rows.push('<b class="fit w">Reliability:</b> not enough tests. A map, not a prediction.');
   ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+
-    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 const fitW=s=>s>=75?['Clean shape','g']:s>=62?['Fair shape','a']:['Loose shape','w'];
@@ -437,9 +447,10 @@ ewp.addEventListener('click',e=>{
   else if(a==='det'){EW.det=!EW.det;panel()}
   else if(a==='risk'){EW.risk=!EW.risk;panel()}
   else if(a==='more'){EW.more=!EW.more;panel()}
+  else if(a==='s0'){pick0=!pick0;if(pick0&&pick)pick=false;cutUI();panel()}
   else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint();reveal(EW.list[EW.idx])}
 });
-$('#ewa').onclick=async()=>{
+async function countEW(st){
   if(!BARS.length)return;
   if(DEFER){                                       /* older candles are still loading: count only once the full data is in */
     EW.list=[];EW.key=key();const k0=EW.key;
@@ -452,24 +463,34 @@ $('#ewa').onclick=async()=>{
   {const k=EWE.hk(IV),hb=EWE.htf(BARS,k);                  /* same count on a higher timeframe, built from the loaded candles */
     if(hb.length<80)EW.htf={short:true};
     else{const hr=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)}),t=hr.counts[0]||null;EW.htf={l:'Higher TF ('+EWE.lbl(IV*k)+')',c:t};if(t)ht={dir:t.dir,score:t.score}}}
-  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN,htf:ht});
+  const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN,htf:ht,start:st});
   r.counts.forEach(c=>c.pts.forEach(q=>q.t=BARS[q.i].t));EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
+}
+$('#ewa').onclick=()=>countEW(null);
+/* dragging point 0 of a drawn count: recount from the new start; if nothing valid starts there, the old count comes back */
+window.EW_MOVED=async(d,i)=>{
+  if(d.k!=='ew1'||i!==0||!EW.list.length)return;
+  const j=Math.max(0,Math.min(BARS.length-5,idxOf(d.p[0].t))),prev={l:EW.list,i:EW.idx,n:EW.next};
+  await countEW(j);
+  if(!EW.list.length){EW.list=prev.l;EW.idx=prev.i;EW.next=prev.n;paint();
+    const r3=ewp.querySelector('.r3');if(r3)r3.insertAdjacentHTML('beforebegin','<div class="r2" style="color:#f23645">No valid count from that candle: kept the previous one</div>');place()}
 };
 
 /* ----- an auto count is never moved by accident: tap it to select, then drag one of its points ----- */
 let tp=null;
 mainBox.addEventListener('pointerdown',e=>{tp=(tool||e.button>0)?null:Object.assign(rel(e),{t:Date.now()})},true);
 addEventListener('pointerup',e=>{
-  const s=tp;tp=null;if(!s||tool||pick)return;const r=rel(e);
+  const s=tp;tp=null;if(!s||tool||pick||pick0)return;const r=rel(e);
   if(Math.hypot(r.x-s.x,r.y-s.y)>6||Date.now()-s.t>500||!(r.x<W&&r.y<H)||S.hide)return;
   const h=hit(r.x,r.y,e.pointerType==='touch',true);if(h&&h.d.au&&h.d!==SEL){select(h.d);NEED=1}
 });
 
 /* ----- cut: hide every candle after the chosen one ----- */
-let pick=false;
+let pick=false,pick0=false;
 function cutUI(){
   $('#cut').classList.toggle('on',pick||CUT!=null);
   if(pick){cutp.innerHTML='Tap the last candle to keep <button data-a="c">Cancel</button>';cutp.classList.add('open')}
+  else if(pick0){cutp.innerHTML='Tap the candle where wave 0 should start <button data-a="c0">Cancel</button>';cutp.classList.add('open')}
   else if(CUT!=null&&BARS.length){const d=new Date(BARS[BARS.length-1].t);cutp.innerHTML='✂ Showing up to <b>'+d.toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:IV<864e5?'2-digit':undefined,minute:IV<864e5?'2-digit':undefined})+'</b> <button data-a="r">Restore</button>';cutp.classList.add('open')}
   else cutp.classList.remove('open');
   place();
@@ -483,19 +504,21 @@ function setCut(t){
   NEED=1;cutUI();
 }
 $('#cut').onclick=()=>{if(CUT!=null){setCut(null);return}if(tool)setTool(null);pick=!pick;cutUI()};
-cutp.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='r')setCut(null);else{pick=false;cutUI()}});
+cutp.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='r')setCut(null);else{pick=false;pick0=false;cutUI();if(EW.list.length)panel()}});
 chart.subscribeClick(p=>{
+  if(pick0){let j=null;if(p.logical!=null)j=Math.round(p.logical);else if(p.time!=null)j=IDX.get(p.time);
+    if(j==null||!BARS.length)return;j=Math.max(0,Math.min(BARS.length-5,j));pick0=false;cutUI();countEW(j);return}
   if(!pick)return;let i=null;
   if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);
   if(i==null||!BARS.length)return;i=Math.max(0,Math.min(BARS.length-1,i));if(i<2)return;
   setCut(i<BARS.length-1?BARS[i+1].t-1:BARS[i].t+IV-1);
 });
-addEventListener('keydown',e=>{if(e.key==='Escape'&&pick){pick=false;cutUI()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(pick||pick0)){pick=false;pick0=false;cutUI()}});
 setInterval(()=>{                                 /* symbol, exchange, timeframe or cut changed: the old count no longer fits, remove it at once */
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
 },120);
 setInterval(()=>{
-  if(CUT==null&&cutp.classList.contains('open')&&!pick)cutUI();
+  if(CUT==null&&cutp.classList.contains('open')&&!pick&&!pick0)cutUI();
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key())closeEW();
   if(ewp.classList.contains('open')||cutp.classList.contains('open'))place();
 },800);

@@ -42,7 +42,7 @@ mainBox.addEventListener('pointerdown',e=>{
 mainBox.addEventListener('pointermove',e=>{
   if(tool||drag||PD)return;const{x,y}=rel(e),h=x<W&&y<H&&!S.hide?hit(x,y):null;HOV=h?h.d:null;mainBox.classList.toggle('grab',!!h);
 },true);
-addEventListener('pointerup',()=>{if(drag){if(drag.moved)saveDR();drag=null}grabbed=false;NEED=1},true);
+addEventListener('pointerup',()=>{if(drag){if(drag.moved){saveDR();if(drag.d.au&&window.EW_MOVED)EW_MOVED(drag.d,drag.i)}drag=null}grabbed=false;NEED=1},true);
 addEventListener('pointercancel',()=>{drag=null;grabbed=false},true);
 addEventListener('pointermove',e=>{
   if(!drag)return;e.preventDefault();drag.moved=true;
