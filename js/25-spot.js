@@ -48,8 +48,9 @@ function buyAt(b,P,i,opt){
     if(touch&&x.c>P.E20[i]&&x.c>x.o&&x.c>q.c)kind='pullback';
   }
   if(!kind)return null;
-  let low=Infinity;for(let k=Math.max(0,i-9);k<=i;k++)if(b[k].l<low)low=b[k].l;
-  let stop=low-a;stop=Math.min(stop,x.c-2.5*a);stop=Math.max(stop,x.c-6*a);   /* under the last 10 candles' low, between 2.5 and 6 ATR under the price: room for normal noise */
+  const lb=opt.lb||10,sa=opt.sa==null?1:opt.sa,smin=opt.smin||2.5,smax=opt.smax||6;
+  let low=Infinity;for(let k=Math.max(0,i-lb+1);k<=i;k++)if(b[k].l<low)low=b[k].l;
+  let stop=low-sa*a;stop=Math.min(stop,x.c-smin*a);stop=Math.max(stop,x.c-smax*a);   /* under the last 10 candles' low, between 2.5 and 6 ATR under the price: room for normal noise */
   return stop<x.c?{kind,stop}:null;
 }
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
@@ -59,7 +60,7 @@ function replay(bars,opt,cache){
   for(let i=Math.min(WARM,n-1);i<n;i++){
     const b=bars[i];
     if(T){
-      T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+2*T.a0)T.stop=Math.max(T.stop,T.hc-TRAIL*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
+      T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-(opt.tr||TRAIL)*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
       if(b.c<T.stop){
         T.out+=T.left*b.c;T.left=0;T.end=i;T.how='stop';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
