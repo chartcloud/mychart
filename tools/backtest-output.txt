@@ -32,6 +32,15 @@
   UNSEEN (30%)   trades 286 · winners 36% · average -0.29% per trade after fees (0.08 R)
   Beat buy-and-hold on unseen data in 24 of 28 markets
   Result: UNPROVEN
+  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)
+  A original rules (before my changes)                 234   30%    1.38% 10/28
+  B original + bottom buys                             347   30%   -0.59% 7/28
+  C current (bottoms + wide stop + delayed trail)      286   36%   -0.29% 10/28
+  D current without bottom buys                        170   39%    2.08% 14/28
+  E current, trail 4 ATR                               252   31%   -1.45% 6/28
+  F current, stop 2 to 4 ATR                           290   35%   -0.65% 8/28
+  G current, no delay on trail                         339   31%   -0.64% 7/28
+  H no bottoms, stop 2 to 4 ATR, trail 4               160   33%   -0.06% 10/28
 
 == 4h (28 markets)
   ADAUSDT   unseen trades 46   system -57% vs buy&hold -86%
@@ -66,5 +75,14 @@
   UNSEEN (30%)   trades 1143 · winners 32% · average -1.57% per trade after fees (-0.22 R)
   Beat buy-and-hold on unseen data in 24 of 28 markets
   Result: UNPROVEN
+  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)
+  A original rules (before my changes)                 881   25%   -0.97% 4/28
+  B original + bottom buys                            1417   26%   -1.11% 4/28
+  C current (bottoms + wide stop + delayed trail)     1143   32%   -1.57% 2/28
+  D current without bottom buys                        664   33%   -1.95% 4/28
+  E current, trail 4 ATR                              1015   28%   -1.66% 2/28
+  F current, stop 2 to 4 ATR                          1176   32%   -1.54% 2/28
+  G current, no delay on trail                        1388   27%   -1.16% 4/28
+  H no bottoms, stop 2 to 4 ATR, trail 4               590   28%   -1.69% 4/28
 
 Wrote js/26-spot-results.js  (upload it with the other files)
