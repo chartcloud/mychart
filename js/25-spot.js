@@ -57,7 +57,7 @@ function score(bars,P,i,side){
 }
 /* options: trend = no buys while price is under its 100-candle average; trail = in an uptrend ignore top signals and sell only on a trailing stop (highest close minus 3 ATR).
    The cache lets several variants share the same wave-count work. */
-const VARIANTS=[['Current rules',{}],['No buys in a downtrend',{trend:1}],['Ride uptrends (trailing stop)',{trail:1}],['Both',{trend:1,trail:1}]];
+const VARIANTS=[['Current rules',{}],['No buys in a downtrend',{trend:1}],['Ride uptrends (trailing stop)',{trail:1}],['Both',{trend:1,trail:1}],['Only if Bitcoin is in an uptrend',{btc:1}],['Both + Bitcoin uptrend',{trend:1,trail:1,btc:1}]];
 function replay(bars,opt,cache){
   opt=opt||{};cache=cache||{};const n=bars.length,P=cache.P||(cache.P=prep(bars)),sm=cache.sm||(cache.sm=new Map()),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null;
   const sc=(i,side)=>{const k=i*2+(side>0?1:0);let v=sm.get(k);if(!v){v=score(bars,P,i,side);sm.set(k,v)}return v};
@@ -76,6 +76,7 @@ function replay(bars,opt,cache){
     if(near){const x=sc(i,-1);if(x.s>=MINS)lastS={i,s:x.s,ew:x.ew}}
     if(i<cool)continue;
     if(opt.trend&&!(P.S[i]!=null&&b.c>P.S[i]))continue;
+    if(typeof opt.btc==='function'&&!opt.btc(b.t))continue;   /* Bitcoin must be in an uptrend (same candle, no peeking ahead) */
     const x=sc(i,1);
     if(x.s>=MINB){
       const stop=x.x.ext-.5*P.A[i];if(!(stop<b.c))continue;
@@ -101,8 +102,13 @@ function signal(bars){
 function stats(trades){
   const n=trades.length;if(!n)return{n:0};
   const m=trades.reduce((s,t)=>s+t.R,0)/n,sd=Math.sqrt(trades.reduce((s,t)=>s+(t.R-m)**2,0)/Math.max(1,n-1));
-  return{n,win:100*trades.filter(t=>t.ret>0).length/n,avgR:m,low:m-1.96*sd/Math.sqrt(n),ret:100*trades.reduce((s,t)=>s+t.ret,0)/n};
+  const rs=trades.map(t=>t.ret).sort((a,b)=>a-b),h=n>>1,med=100*(n%2?rs[h]:(rs[h-1]+rs[h])/2);
+  let gp=0,gl=0;for(const x of rs){if(x>0)gp+=x;else gl-=x}
+  const pf=gl>0?Math.min(99,gp/gl):gp>0?99:0;   /* money won / money lost, capped at 99 */
+  return{n,win:100*trades.filter(t=>t.ret>0).length/n,avgR:m,low:m-1.96*sd/Math.sqrt(n),ret:100*trades.reduce((s,t)=>s+t.ret,0)/n,med,pf};
 }
-return{signal,replay,stats,FEE,WARM,MINB,MINS,VARIANTS};
+/* biggest fall of the money after a peak, trading one coin with all the money (trades in time order) */
+function drawdown(trades){let e=1,pk=1,dd=0;for(const t of trades){e*=1+t.ret;if(e>pk)pk=e;const d=(pk-e)/pk;if(d>dd)dd=d}return dd}
+return{signal,replay,stats,drawdown,FEE,WARM,MINB,MINS,VARIANTS};
 })();
 if(typeof module!=='undefined')module.exports=SPOT;

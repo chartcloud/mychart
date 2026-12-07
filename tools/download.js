@@ -1,10 +1,10 @@
 /* Downloads real candles from Binance into tools/data/<timeframe>/<SYMBOL>.json  (needs Node 18+, run once)
-     node tools/download.js              1h, 4h, 1d, 1w for 18 coins
+     node tools/download.js              1h, 4h, 1d, 1w for 28 coins (add more names to SYMS below)
      node tools/download.js 4h 1d        only those timeframes
    Then:  node tools/backtest.js        (direction + count quality, writes js/23-calibration.js)
           node tools/spot-backtest.js   (buy at bottoms / sell at tops, writes js/26-spot-results.js) */
 const fs=require('fs'),path=require('path');
-const SYMS='BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT LTC TRX ATOM UNI NEAR BCH ETC XLM'.split(' ').map(s=>s+'USDT');
+const SYMS='BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT LTC TRX ATOM UNI NEAR BCH ETC XLM GALA SAND MANA APE LUNC FTT AXS ICP FIL EOS'.split(' ').map(s=>s+'USDT');
 const WANT={'1h':15000,'4h':9000,'1d':4000,'1w':700};          /* candles per coin (about 1.7 y, 4 y, 11 y, 13 y at most) */
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
 const ivs=process.argv.slice(2).filter(x=>WANT[x]);const list=ivs.length?ivs:Object.keys(WANT);

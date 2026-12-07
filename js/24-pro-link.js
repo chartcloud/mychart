@@ -22,6 +22,7 @@ st.textContent='#prop{position:absolute;left:50%;transform:translateX(-50%);z-in
 '#prop .pf{font-size:11px;font-weight:700;color:#e08a00}#prop .pf.ok{color:#089981}'+
 '#prop .r3{display:flex;gap:6px}#prop button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
 '#prop button:hover{background:var(--hi)}#prop button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#prop button.x{width:28px;padding:0}#prop .r3 .sp{flex:1}';
+st.textContent+='#prop .g b small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;margin-top:1px}#prop select{height:28px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--txt);padding:0 6px;font-size:12.5px;max-width:100%}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),pp=document.createElement('div');pp.id='prop';$('#stack').appendChild(pp);
 const place=()=>{pp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-pp.offsetHeight-42)+'px'};
@@ -84,14 +85,24 @@ function words(g){
 }
 /* ----- Test: the same rules on real past prices of several coins ----- */
 const BIV={6048e5:'1w',9e5:'15m',18e5:'30m',36e5:'1h',72e5:'2h',144e5:'4h',216e5:'6h',288e5:'8h',432e5:'12h',864e5:'1d',6e4:'1m',18e4:'3m',3e5:'5m'};
+/* coins to test: your own chart's coin always comes first. Coins Binance no longer has are skipped and listed. */
+const BIG='BTC ETH BNB SOL XRP'.split(' '),MID='ADA DOGE AVAX LINK DOT LTC'.split(' '),REST='TRX ATOM UNI NEAR BCH ETC XLM'.split(' '),WEAK='GALA SAND MANA APE LUNC FTT AXS ICP FIL EOS'.split(' ');
+const SETS={6:BIG,12:BIG.concat(MID),20:BIG.concat(MID,REST),30:BIG.concat(MID,REST,WEAK)};
+const LBL={6:'6 coins (fast)',12:'12 coins',20:'20 coins',30:'30 coins incl. weak ones (slow, most honest)',custom:'My own list'};
+const pick=()=>{let c='12',t='';try{c=localStorage.getItem('pro_coins')||'12';t=localStorage.getItem('pro_coins_txt')||''}catch(e){}return{c,t}};
+function coinList(own){
+  const{c,t}=pick(),clean=x=>x.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'').replace(/USDT$/,'')+'USDT';
+  const base=c==='custom'?t.split(/[\s,;]+/).filter(Boolean).map(x=>clean(x).replace(/^USDT$/,'')).filter(Boolean):(SETS[c]||SETS[12]).map(x=>x+'USDT');
+  return[...new Set([own].concat(base))].slice(0,40);
+}
 function stopTest(){if(T.w){T.w.terminate();T.w=null}T.step='';T.res=null;T.err=''}
 function startTest(){
   stopTest();
   const iv=BIV[IV];if(!iv){T.err='Pick 1h, 4h, 1D or 1W to run the test.';return}
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
-  const syms=[...new Set([own,'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT'])].slice(0,6);
+  const syms=coinList(own);
   T.step='Loading past prices…';
-  T.w=new Worker('js/27-test-worker.js?v=20270112');
+  T.w=new Worker('js/27-test-worker.js?v=20270201');
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
     else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length)T.res=m.done;else T.err='Could not load past prices. Check your connection and try again.'}
@@ -99,21 +110,32 @@ function startTest(){
   T.w.onerror=()=>{stopTest();T.err='The test could not run.';if(P.on&&P.g){panel();place()}};
   T.w.postMessage({syms,iv});
 }
-const sg=x=>(x>=0?'+':'')+(x*100).toFixed(0)+'%';
+const sg=x=>(x>=0?'+':'')+(x*100).toFixed(0)+'%',pc=x=>(x>=0?'+':'')+x.toFixed(2)+'%';
+function picker(){
+  const{c,t}=pick();
+  return`<div class="ex"><div class="in">Coins to test <select id="pc">${Object.keys(LBL).map(k=>`<option value="${k}"${k===c?' selected':''}>${LBL[k]}</option>`).join('')}</select></div>`+
+    `<div class="in" id="pcw" style="${c==='custom'?'':'display:none'}"><input id="pt" style="width:100%" placeholder="e.g. ADA, DOGE, SHIB" value="${esc(t)}"></div>`+
+    `<div class="in"><button data-a="rerun">Run again</button></div></div>`;
+}
 function testView(){
-  if(T.err)return`<div class="ex">${T.err}</div>`;
-  const r=T.res;if(!r)return`<div class="ex"><div>${T.step}</div><div>This can take a minute or two.</div></div>`;
+  if(T.err)return`<div class="ex">${T.err}</div>`+picker();
+  const r=T.res;if(!r)return`<div class="ex"><div>${T.step}</div><div>This can take a few minutes with many coins.</div></div>`;
   const a=r.all,n=a.n,d=t=>new Date(t).toLocaleDateString('en',{month:'short',year:'numeric'});
-  const good=n>=30&&a.low>0&&r.early.ret>0&&r.late.ret>0;
+  const good=n>=30&&a.low>0&&r.early.ret>0&&r.late.ret>0&&a.pf>=1.3;
   const [v,col,next]=n<30?['Not enough trades to judge','#e08a00','Don\'t trade real money on it. Try another timeframe, such as 1h.']
     :good?['Held up in this test',GREEN,'Next: try it on paper before using money.']
     :['Did not hold up',RED,'Don\'t trade on these signals.'];
   const rows=r.coins.map(c=>`<span>${esc(c.sym)} · ${c.n} trades</span><b>${sg(c.sys)} vs ${sg(c.hold)}</b>`).join('');
+  const luck=n&&a.ret>0&&a.med<=0?'The average looks good only because a few big wins hide many small losses. Do not count on any single trade.':
+    n&&a.ret<=0?'':n&&a.pf<1.3?'Money won is not much bigger than money lost. That is thin after real-life costs.':'';
+  const vt=x=>x.all.n?`<small>typical trade ${pc(x.all.med)} · won/lost ${x.all.pf>=99?'99+':x.all.pf.toFixed(2)} · worst drop ${(x.dd.worst*100).toFixed(0)}%</small>`:'';
   return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+
-    `<div class="g"><span>Trades closed</span><b>${n}</b>${n?`<span>Made money</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade, after fees</span><b>${a.ret>=0?'+':''}${a.ret.toFixed(2)}%</b><span>Older half / newer half</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
-    `<div class="n"><b>Following signals vs buy and hold</b></div><div class="g">${rows}</div>`+
-    (r.variants?`<div class="n"><b>Rule variants (after fees)</b></div><div class="g">${r.variants.map(v=>`<span>${esc(v.name)} · ${v.all.n} trades</span><b>${v.all.n?(v.all.ret>=0?'+':'')+v.all.ret.toFixed(2)+'% · newest 30%: '+(v.new.n?(v.new.ret>=0?'+':'')+v.new.ret.toFixed(2)+'%':'–')+' · beat holding '+v.beat+'/'+r.coins.length:'–'}</b>`).join('')}</div>`:'')+
-    `<div class="n">Binance prices, ${esc(S.tf)}, ${d(Math.min(...r.coins.map(c=>c.from)))} to ${d(Math.max(...r.coins.map(c=>c.to)))}. Past results don't promise future ones.</div>`;
+    `<div class="g"><span>Trades closed</span><b>${n}</b>${n?`<span>Made money</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade, after fees</span><b>${pc(a.ret)}</b><span>Typical trade (the middle one)</span><b style="color:${a.med>=0?GREEN:RED}">${pc(a.med)}</b><span>Money won ÷ money lost (want above 1.5)</span><b style="color:${a.pf>=1.5?GREEN:a.pf>=1?'#e08a00':RED}">${a.pf>=99?'99+':a.pf.toFixed(2)}</b><span>Worst drop of your money (one coin)</span><b style="color:${r.dd.worst>.4?RED:r.dd.worst>.2?'#e08a00':GREEN}">-${(r.dd.worst*100).toFixed(0)}%</b><span>Older half / newer half</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
+    (luck?`<div class="n"><b>Careful:</b> ${luck}</div>`:'')+
+    `<div class="n"><b>Following signals vs buy and hold</b> (${r.coins.length} coins)</div><div class="g">${rows}</div>`+
+    (r.skipped&&r.skipped.length?`<div class="n">Skipped (no data on Binance): ${esc(r.skipped.join(', '))}</div>`:'')+
+    (r.variants?`<div class="n"><b>Rule variants (after fees)</b></div><div class="g">${r.variants.map(v=>`<span>${esc(v.name)} · ${v.all.n} trades</span><b>${v.all.n?(v.all.ret>=0?'+':'')+v.all.ret.toFixed(2)+'% · newest 30%: '+(v.new.n?(v.new.ret>=0?'+':'')+v.new.ret.toFixed(2)+'%':'–')+' · beat holding '+v.beat+'/'+r.coins.length+vt(v):'–'}</b>`).join('')}</div>`:'')+
+    `<div class="n">Binance prices, ${esc(S.tf)}, ${d(Math.min(...r.coins.map(c=>c.from)))} to ${d(Math.max(...r.coins.map(c=>c.to)))}. Past results don't promise future ones.</div>`+picker();
 }
 /* the panel */
 function panel(){
@@ -155,10 +177,12 @@ const note=(a,b)=>{pp.innerHTML=`<div class="h"><i style="background:${GREY}"></
 pp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
   if(a==='x')close();
   else if(a==='test'){P.test=!P.test;P.size=P.why=false;if(P.test&&!T.w&&!T.res)startTest();panel();place()}
+  else if(a==='rerun'){const c=$('#pc').value,t=$('#pt')?$('#pt').value:'';try{localStorage.setItem('pro_coins',c);localStorage.setItem('pro_coins_txt',t)}catch(x){}startTest();panel();place()}
   else if(a==='size'){P.size=!P.size;P.why=P.test=false;panel();place()}
   else if(a==='why'){P.why=!P.why;P.size=P.test=false;panel();place()}
 });
 
+pp.addEventListener('change',e=>{if(e.target.id==='pc'){const w=$('#pcw');if(w)w.style.display=e.target.value==='custom'?'':'none'}});
 /* signals use closed candles only */
 function compute(){
   let b=BARS.slice(-MAX-1);if(b.length&&b[b.length-1].t+IV>Date.now())b.pop();else b=b.slice(-MAX);
