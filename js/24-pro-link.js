@@ -8,7 +8,7 @@ const T={w:null,step:'',res:null,err:''};
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
 const pr=x=>fmt(x),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>x>=1?x.toLocaleString('en',{maximumFractionDigits:2}):x.toPrecision(3);
-const STATE={wait:['Wait',GREY],buy:['Buy',GREEN],hold:['Hold',BLUE],profit1:['Take profit',GREEN],profit2:['Take profit',GREEN],exit:['Exit',RED]};
+const STATE={wait:['Wait',GREY],buy:['Buy',GREEN],hold:['Hold',BLUE],sell:['Sell',RED],exit:['Exit',RED]};
 
 const st=document.createElement('style');
 st.textContent='#prop{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;flex-direction:column;gap:9px;width:min(380px,calc(100% - 20px));box-sizing:border-box;max-height:calc(100% - 60px);overflow:auto;padding:12px 14px;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:13px;line-height:1.4}'+
@@ -52,50 +52,46 @@ function draw(g){
   DR=DR.filter(d=>d.au!=='pro');
   const n0=BARS.length-1,t0=lToT(Math.max(0,n0-70)),tx=lToT(Math.max(0,n0-26)),add=d=>DR.push(Object.assign(d,{au:'pro'}));
   const ray=(price,col,ds)=>add(Object.assign(newD('hray',[{t:t0,p:price}]),{c:col,w:1,ds}));
-  const lab=(s,price,col)=>add(Object.assign(newD('text',[{t:tx,p:price}]),{c:col,s}));
-  const lv=[];
-  if(g.z){
-    add(Object.assign(newD('box',[{t:lToT(n0-3),p:g.z[1]},{t:lToT(n0+11),p:g.z[0]}]),{c:BLUE,w:1}));
-    lab('Buy zone',g.z[1],BLUE);
-    ray(g.stop,RED,1);lab('Stop',g.stop,RED);
-    ray(g.t1,GREEN,0);lab('Target 1',g.t1,GREEN);
-    ray(g.t2,GREEN,1);lab('Target 2',g.t2,GREEN);
-    if(g.at!=null){add(Object.assign(newD('hray',[{t:g.at,p:g.entry}]),{c:BLUE,w:1}));add(Object.assign(newD('text',[{t:g.at,p:g.entry}]),{c:BLUE,s:'Bought'}))}
-    lv.push(g.stop,g.t1,g.t2,g.z[0],g.z[1]);
-  }
-  extra=lv.length?{lo:Math.min(...lv),hi:Math.max(...lv)}:null;
-  candle.applyOptions({autoscaleInfoProvider:extra?(base)=>{const r=base();if(!r||!extra)return r;
-    const pad=(extra.hi-extra.lo)*.06;return{priceRange:{minValue:Math.min(r.priceRange.minValue,extra.lo-pad),maxValue:Math.max(r.priceRange.maxValue,extra.hi+pad)},margins:r.margins}}:undefined});
+  const lab=(s,price,col,t)=>add(Object.assign(newD('text',[{t:t==null?tx:t,p:price}]),{c:col,s}));
+  const lv=[g.hi,g.lo];
+  ray(g.hi,RED,1);lab('Top area',g.hi,RED);ray(g.lo,GREEN,1);lab('Bottom area',g.lo,GREEN);
+  if(g.stop!=null&&g.state!=='sell'){ray(g.stop,RED,0);lab('Stop',g.stop,RED);lv.push(g.stop)}
+  if(g.state==='wait'){ray(g.buyAt,GREEN,0);lab('Buy watch',g.buyAt,GREEN);ray(g.sellAt,RED,0);lab('Sell watch',g.sellAt,RED);lv.push(g.buyAt,g.sellAt)}
+  if(g.at!=null&&g.entry)add(Object.assign(newD('text',[{t:g.at,p:g.entry}]),{c:BLUE,s:'Bought'}));
+  if(g.state==='sell')lab('Top',g.cur,RED,BARS[n0].t);
+  (g.trades||[]).slice(-10).forEach(t=>{add(Object.assign(newD('text',[{t:t.t0,p:t.entry}]),{c:GREEN,s:'Buy'}));add(Object.assign(newD('text',[{t:t.t1,p:t.xp}]),{c:RED,s:t.how==='top'?'Sell':'Stop'}))});
+  extra={lo:Math.min(...lv),hi:Math.max(...lv)};
+  candle.applyOptions({autoscaleInfoProvider:(base)=>{const r=base();if(!r||!extra)return r;
+    const pad=(extra.hi-extra.lo)*.06;return{priceRange:{minValue:Math.min(r.priceRange.minValue,extra.lo-pad),maxValue:Math.max(r.priceRange.maxValue,extra.hi+pad)},margins:r.margins}}});
   setAuto(true);NEED=1;
 }
 
 /* have these exact rules made money on data they were not tuned on? */
 function proof(){
-  const s=window.SPOT_RESULTS;
-  if(!s||!s.n||s.tf!==IV/1000)return{ok:false,text:'These buy and sell rules are not tested on this timeframe yet.'};
+  const m=window.SPOT_RESULTS,s=m&&m[IV/1000];
+  if(!s||!s.n)return{ok:false,text:'These buy and sell rules are not tested on this timeframe yet. Press Test.'};
   return{ok:s.n>=30&&s.low>0,text:`On unseen data: ${s.n} trades, ${s.win.toFixed(0)}% winners, ${s.ret.toFixed(2)}% average per trade after fees.`};
 }
 function words(g){
-  const tf=esc(S.tf);
-  if(g.state==='buy')return['The pullback turned up',`Buy near ${pr(g.entry)}. Sell all if a ${tf} candle closes below the stop.`];
-  if(g.state==='hold')return['The trade is open',g.half?`Half is sold. Sell the rest at ${pr(g.t2)}.`:`Sell half at ${pr(g.t1)}. No new buy here.`];
-  if(g.state==='profit1')return['Target 1 reached',`Sell half of what you hold. Sell the rest at ${pr(g.t2)}.`];
-  if(g.state==='profit2')return['Target 2 reached','Sell the rest of what you hold.'];
-  if(g.state==='exit')return['The stop was broken',`A ${tf} candle closed below ${pr(g.stop)}. Sell what you hold.`];
-  if(!g.z)return['Stay in cash',esc(g.why||'No setup.')];
-  return['Stay in cash for now',g.touched?`Buy only after a ${tf} candle closes above the one before it (now above ${pr(g.trigger)}).`
-    :`Wait for price to fall to ${pr(g.z[1])} or lower, then for a ${tf} candle to close back up.`];
+  const tf=esc(S.tf),ago=g.age?` (signal ${g.age} candle${g.age>1?'s':''} ago)`:'';
+  if(g.state==='buy')return['Bottom: buy',`Buy near ${pr(g.entry)}${ago}. Sell all if a ${tf} candle closes below ${pr(g.stop)}. Otherwise hold until a top signal.`];
+  if(g.state==='hold')return['Holding from a bottom',`Sell at the next top signal, or all if a ${tf} candle closes below ${pr(g.stop)}. No new buy here.`];
+  if(g.state==='sell')return g.held?['Top: sell what you hold',`A top signal fired${ago}. Do not buy here. Wait for the next bottom.`]:['Top: do not buy',`A top signal fired${ago}. If you hold, sell. Wait for the next bottom.`];
+  if(g.state==='exit')return['The stop was broken',`A ${tf} candle closed below ${pr(g.stop)}. Sell what you hold. Wait for the next bottom.`];
+  if(g.lean>0)return['Near a bottom',`Not confirmed yet. Buy only after a ${tf} candle closes above ${pr(g.trigger)}.`];
+  if(g.lean<0)return['Near a top',`Not confirmed yet. If you hold, sell after a ${tf} candle closes below ${pr(g.trigger)}. Do not buy here.`];
+  return['Mid-range: wait',`No bottom or top now. Buy watch at ${pr(g.buyAt)} or lower. Sell watch at ${pr(g.sellAt)} or higher.`];
 }
 /* ----- Test: the same rules on real past prices of several coins ----- */
-const BIV={9e5:'15m',18e5:'30m',36e5:'1h',72e5:'2h',144e5:'4h',216e5:'6h',288e5:'8h',432e5:'12h',864e5:'1d',6e4:'1m',18e4:'3m',3e5:'5m'};
+const BIV={6048e5:'1w',9e5:'15m',18e5:'30m',36e5:'1h',72e5:'2h',144e5:'4h',216e5:'6h',288e5:'8h',432e5:'12h',864e5:'1d',6e4:'1m',18e4:'3m',3e5:'5m'};
 function stopTest(){if(T.w){T.w.terminate();T.w=null}T.step='';T.res=null;T.err=''}
 function startTest(){
   stopTest();
-  const iv=BIV[IV];if(!iv){T.err='Pick 15m, 1h, 4h or 1D to run the test.';return}
+  const iv=BIV[IV];if(!iv){T.err='Pick 1h, 4h, 1D or 1W to run the test.';return}
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
   const syms=[...new Set([own,'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT'])].slice(0,6);
   T.step='Loading past prices…';
-  T.w=new Worker('js/27-test-worker.js?v=20270101');
+  T.w=new Worker('js/27-test-worker.js?v=20270110');
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
     else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length)T.res=m.done;else T.err='Could not load past prices. Check your connection and try again.'}
@@ -114,16 +110,22 @@ function testView(){
     :['Did not hold up',RED,'Don\'t trade on these signals.'];
   const rows=r.coins.map(c=>`<span>${esc(c.sym)} · ${c.n} trades</span><b>${sg(c.sys)} vs ${sg(c.hold)}</b>`).join('');
   return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+
-    `<div class="g"><span>Buy signals closed</span><b>${n}</b>${n?`<span>Made money</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade, after fees</span><b>${a.ret>=0?'+':''}${a.ret.toFixed(2)}%</b><span>Older half / newer half</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
+    `<div class="g"><span>Trades closed</span><b>${n}</b>${n?`<span>Made money</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade, after fees</span><b>${a.ret>=0?'+':''}${a.ret.toFixed(2)}%</b><span>Older half / newer half</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
     `<div class="n"><b>Following signals vs buy and hold</b></div><div class="g">${rows}</div>`+
     `<div class="n">Binance prices, ${esc(S.tf)}, ${d(Math.min(...r.coins.map(c=>c.from)))} to ${d(Math.max(...r.coins.map(c=>c.to)))}. Past results don't promise future ones.</div>`;
 }
 /* the panel */
 function panel(){
-  const g=P.g,p=proof(),[name,col]=STATE[g.state],[h,t]=words(g);
+  const g=P.g,p=proof();let [name,col]=STATE[g.state];const [h,t]=words(g);
+  if(g.state==='wait'&&g.lean){name=g.lean>0?'Near a bottom':'Near a top';col=g.lean>0?GREEN:RED}
   const base=S.sym.replace(/(USDT|USDC|FDUSD|BUSD|USD|EUR|GBP|BTC|ETH)$/,'')||'units';
-  const grid=g.z?`<div class="g"><span>${g.entry?'Bought at':'Buy zone'}</span><b>${g.entry?pr(g.entry):pr(g.z[0])+' – '+pr(g.z[1])}</b><span>Sell half</span><b style="color:${GREEN}">${pr(g.t1)}</b><span>Sell rest</span><b style="color:${GREEN}">${pr(g.t2)}</b><span>Stop (candle close)</span><b style="color:${RED}">${pr(g.stop)}</b></div>`:'';
-  const size=g.z&&(g.state==='buy'||g.state==='wait');
+  const rw=[];
+  if(g.entry)rw.push(['Bought at',pr(g.entry),''],['Stop (candle close)',pr(g.stop),RED],['Recent top',pr(g.top||g.hi),GREEN]);
+  else rw.push(['Buy watch (at or below)',pr(g.buyAt),GREEN],['Sell watch (at or above)',pr(g.sellAt),RED]);
+  rw.push(['RSI / trend',g.rsi.toFixed(0)+' / '+(g.trend>0?'up':g.trend<0?'down':'–'),'']);
+  if(g.score!=null)rw.push(['Signal strength',g.score+' of 10'+(g.ew?' · wave count agrees':''),'']);
+  const grid=`<div class="g">${rw.map(r=>`<span>${r[0]}</span><b${r[2]?` style="color:${r[2]}"`:''}>${r[1]}</b>`).join('')}</div>`;
+  const sz=g.state==='buy'||g.state==='hold'?g:g.state==='wait'&&g.lean>0&&g.ext!=null?{entry:g.cur,stop:g.ext-.5*g.atr}:null,size=!!(sz&&sz.stop<sz.entry);
   let ex='';
   if(P.test)ex=testView();
   else if(P.size&&size){
@@ -131,17 +133,17 @@ function panel(){
     ex=`<div class="ex"><div class="in">My money <input id="pa" type="number" min="0" value="${A}"> Risk % <input id="pk" type="number" min="0" step="0.1" value="${R}"></div><div id="po"></div></div>`;
   }else if(P.why){
     const s=SPOT.stats(g.trades);
-    ex=`<div class="ex"><div>${p.text}</div><div>On this chart: ${s.n?`<b>${s.n}</b> past trades, ${s.win.toFixed(0)}% winners, ${s.ret.toFixed(2)}% average after fees. Too few to prove anything.`:'no closed trades in the loaded history.'}</div><div>Rules: uptrend only; a wave 4 or A-B-C pullback reaches its zone, then a candle closes above the previous high; reward at least twice the risk after fees. Not financial advice.</div></div>`;
+    ex=`<div class="ex"><div>${p.text}</div><div>On this chart: ${s.n?`<b>${s.n}</b> past trades, ${s.win.toFixed(0)}% winners, ${s.ret.toFixed(2)}% average after fees.${s.n<30?' Too few to prove anything.':''}`:'no closed trades in the loaded history.'}</div><div>Rules: a bottom is a sharp drop from the 50-candle high, RSI low, then a candle closes above the previous high. A top is the mirror image. A wave 4 / wave 5 / C ending at the same spot adds points. Sell on a top signal or if a candle closes below the stop. Not financial advice.</div></div>`;
   }
   pp.innerHTML=`<div class="h"><i style="background:${col}"></i><b>${name}</b><span>${esc(S.sym)} · ${esc(S.tf)}</span><span class="sp"></span><em class="pf ${p.ok?'ok':''}" style="font-style:normal">${p.ok?'Tested':'Unproven'}</em><button class="x" data-a="x" title="Close">✕</button></div>`+
     `<div class="s">${h}<small>${t}</small></div>`+grid+ex+
     `<div class="r3">${size?`<button data-a="size" class="${P.size?'on':''}">Size</button>`:''}<button data-a="why" class="${P.why?'on':''}">Why</button><button data-a="test" class="${P.test?'on':''}">Test</button></div>`;
   if(P.size&&size&&!P.test){
-    const calc=()=>{const A=+$('#pa').value,R=+$('#pk').value,E=g.entry||Math.min(BARS[BARS.length-1].c,g.z[1]),d=E-g.stop+SPOT.FEE*(E+g.stop),o=$('#po');
+    const calc=()=>{const A=+$('#pa').value,R=+$('#pk').value,E=sz.entry,d=E-sz.stop+SPOT.FEE*(E+sz.stop),o=$('#po');
       try{localStorage.setItem('pro_acc',A);localStorage.setItem('pro_rk',R)}catch(e){}
       if(!(A>0&&R>0&&d>0)){o.textContent='Enter your money and risk.';return}
       const u=Math.min(A*R/100/d,A/(E*(1+SPOT.FEE)));   /* spot: never more than the money you have */
-      o.innerHTML=`Buy about <b>${num(u)} ${esc(base)}</b> at ${pr(E)} (costs ${num(u*E)}). If the stop is hit near its level you lose about <b>${num(u*d)}</b>.`};
+      o.innerHTML=`Buy about <b>${num(u)} ${esc(base)}</b> at ${pr(E)} (costs ${num(u*E)}). If the stop is hit near ${pr(sz.stop)} you lose about <b>${num(u*d)}</b>.`};
     $('#pa').oninput=$('#pk').oninput=calc;calc();
   }
 }
@@ -159,7 +161,7 @@ pp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 /* signals use closed candles only */
 function compute(){
   let b=BARS.slice(-MAX-1);if(b.length&&b[b.length-1].t+IV>Date.now())b.pop();else b=b.slice(-MAX);
-  if(b.length<260)return null;
+  if(b.length<SPOT.WARM+20)return null;
   const g=SPOT.signal(b);g.last=BARS[BARS.length-1].t;
   if(g.i!=null&&g.entry)g.at=b[g.i].t;
   return g;
@@ -172,7 +174,7 @@ async function run(){
   await new Promise(r=>setTimeout(r,30));
   if(key()!==k0||!BARS.length||!P.on)return;
   try{P.g=compute()}catch(e){note('No reading','The count failed.');return}
-  if(!P.g){note('No reading','Needs at least 260 candles.');return}
+  if(!P.g){note('No reading','Needs at least 140 candles.');return}
   P.why=false;P.size=false;show();
 }
 btn.onclick=()=>P.on?close():run();

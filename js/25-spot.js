@@ -1,82 +1,95 @@
 "use strict";
-/* Spot rules, buy side only. Used by the Pro button AND by tools/spot-backtest.js, so what is tested is what is shown.
-   Feed CLOSED candles only. */
+/* Spot rules: BUY at bottoms, SELL at tops. Used by the Pro button AND by tools/spot-backtest.js, so what is tested is what is shown.
+   Feed CLOSED candles only.
+   A bottom is a sharp drop from the recent high, with RSI low, that has just turned up (a candle closed above the previous high).
+   A top is the mirror image. Each gets points; the wave count adds 2 points when it also says "a wave is ending here".
+   The wave count is a helper, never a gate, so the screen is not stuck on "cash". */
 const SPOT=(function(){
 const E=typeof EWE!=='undefined'?EWE:require('./22-elliott-auto.js');
-const FEE=.001,MINRR=2,WIN=600,WARM=250,FRESH=3;
-const atr=(b,i)=>{let a=0,n=0;for(let k=Math.max(1,i-13);k<=i;k++){const q=b[k-1].c;a+=Math.max(b[k].h-b[k].l,Math.abs(b[k].h-q),Math.abs(b[k].l-q));n++}return a/n};
-/* reward (half sold at each target) against risk, both after fees */
-const rr=(e,s,t1,t2)=>((t1+t2)/2*(1-FEE)-e*(1+FEE))/(e*(1+FEE)-s*(1-FEE));
+const FEE=.001,WARM=120,FRESH=3,WIN=600,LOOK=50,MINB=5,MINS=5,COOL=3,DEPTH=3;
 
-/* a pullback in an uptrend, from the best count: wave 4, or the end of an A-B-C */
-function setup(w){
-  const n=w.length,cur=w[n-1].c;
-  let s=0;const m=Math.min(200,n);for(let i=n-m;i<n;i++)s+=w[i].c;
-  if(cur<s/m)return{why:'Price is below its 200-candle average: downtrend.'};
-  const r=E.run(w,{}),c=r.counts[0];
-  if(!c)return{why:'No clear wave count.'};
-  if(c.dir<0)return{why:'The best wave count points down.',c};
-  const p=c.pts.map(x=>x.p);
-  let z,stop,t1,t2,name,from;
-  if(c.kind==='impulse'&&c.phase==='4'){
-    const len=p[3]-p[2];z=[Math.max(p[1],p[3]-.5*len),p[3]-.236*len];stop=p[1];t1=p[3];
-    t2=Math.max(z[1]+(p[1]-p[0]),p[3]+.618*(p[1]-p[0]));name='Wave 4 pullback';from=c.pts[3].i;
-  }else if(c.kind==='abc'&&c.phase==='C'){
-    const len=p[5]-p[0];z=[p[5]-.618*len,p[5]-.382*len];stop=p[5]-.786*len;t1=p[5];t2=p[5]+.382*len;name='End of an A-B-C pullback';from=c.pts[7].i;
-  }else return{why:'No pullback to buy at this stage of the count.',c};
-  if(!(z[1]>z[0]&&z[0]>=stop&&t2>t1))return{why:'The levels do not form a clean setup.',c};
-  return{c,z,stop,t1,t2,name,from};
+function prep(b){
+  const n=b.length,A=[],R=[],S=[],VA=[],C=[],V=[];let a=0,ag=0,al=0,cs=0,cv=0;
+  for(let i=0;i<n;i++){
+    const q=i?b[i-1].c:b[i].c,tr=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-q),Math.abs(b[i].l-q));
+    a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14;A[i]=a;
+    const d=i?b[i].c-b[i-1].c:0,g=d>0?d:0,l=d<0?-d:0;
+    if(i<=14){ag=(ag*i+g)/(i+1);al=(al*i+l)/(i+1)}else{ag=(ag*13+g)/14;al=(al*13+l)/14}
+    R[i]=i<14?50:al===0?100:100-100/(1+ag/al);
+    cs+=b[i].c;cv+=b[i].v||0;C[i]=cs;V[i]=cv;
+    S[i]=i>=99?(C[i]-(i>=100?C[i-100]:0))/100:null;
+    VA[i]=i>=19?(V[i]-(i>=20?V[i-20]:0))/20:null;
+  }
+  return{A,R,S,VA};
 }
-/* the buy trigger: the pullback reached the zone, then a candle closed above the previous high */
-function check(w){
-  const x=setup(w);if(!x.z)return x;
-  const n=w.length,b=w[n-1],cur=b.c;
-  let low=Infinity;for(let i=Math.max(0,x.from);i<n;i++)low=Math.min(low,w[i].l);
-  if(low<=x.stop)return{why:'The pullback already broke the stop level.',c:x.c};
-  if(cur>=x.t1)return{why:'Price already passed the first target.',c:x.c};
-  x.touched=low<=x.z[1];
-  x.trigger=b.h;
-  const turned=b.c>w[n-2].h&&cur<=x.z[1]+.5*atr(w,n-1)&&cur>x.stop;
-  x.rr=rr(turned?cur:Math.min(cur,x.z[1]),x.stop,x.t1,x.t2);
-  if(x.rr<MINRR)return{why:'Reward is less than twice the risk after fees.',c:x.c};
-  x.buy=x.touched&&turned;
-  return x;
+/* points for a bottom (side +1) or a top (side -1), before the turn candle and the wave count */
+function look(b,P,i,side){
+  const a=P.A[i],lo=Math.max(0,i-LOOK);let H=-Infinity,L=Infinity,h8=-Infinity,l8=Infinity,rmin=100,rmax=0,vmax=0;
+  for(let k=lo;k<=i;k++){if(b[k].h>H)H=b[k].h;if(b[k].l<L)L=b[k].l}
+  for(let k=Math.max(0,i-7);k<=i;k++){if(b[k].h>h8)h8=b[k].h;if(b[k].l<l8)l8=b[k].l;if(P.R[k]<rmin)rmin=P.R[k];if(P.R[k]>rmax)rmax=P.R[k]}
+  for(let k=Math.max(0,i-2);k<=i;k++)if((b[k].v||0)>vmax)vmax=b[k].v||0;
+  const depth=side>0?(H-l8)/a:(h8-L)/a,x=b[i],S=P.S[i];
+  let pts=0;
+  if(depth>=DEPTH)pts+=depth>=6?3:depth>=4.5?2:1;
+  const rs=side>0?(rmin<=30?2:rmin<=38?1:0):(rmax>=70?2:rmax>=62?1:0);pts+=rs;
+  if(P.VA[i]&&vmax>=1.3*P.VA[i])pts++;
+  if(S!=null&&(side>0?x.c>S:x.c<S))pts++;
+  const rg=x.h-x.l,cq=rg>0&&(side>0?(x.c-x.l)/rg>=.6&&x.c>x.o:(x.h-x.c)/rg>=.6&&x.c<x.o)?1:0;
+  return{depth,pts,cq,rsi:side>0?rmin:rmax,H,L,ext:side>0?l8:h8,ok:depth>=DEPTH};
 }
-/* walk through history candle by candle; one position at a time */
+/* is a wave ending here? wave 4 or 5, or the C of a correction, that finishes on a low (bottom) or a high (top) */
+function ewConf(w,side){
+  let r;try{r=E.run(w,{})}catch(e){return 0}
+  for(const c of r.counts){
+    const q=c.pts,L=q[q.length-1],Pv=q[q.length-2];if(!Pv||w.length-1-L.i>6)continue;
+    const low=L.v<Pv.v,term=c.kind==='impulse'?(c.phase==='4'||c.phase==='5'):c.phase==='C';
+    if(term&&(side>0?low:!low))return 1;
+  }
+  return 0;
+}
+/* full score of candle i for one side. 0 = no signal */
+function score(bars,P,i,side){
+  const x=look(bars,P,i,side);if(!x.ok||i<1)return{s:0,x};
+  const q=bars[i-1],b=bars[i],turn=side>0?b.c>q.h:b.c<q.l;if(!turn)return{s:0,x};
+  let s=x.pts+x.cq,ew=0;
+  if(s>=MINB-2){ew=ewConf(bars.slice(Math.max(0,i+1-WIN),i+1),side);s+=2*ew}
+  return{s,x,ew};
+}
 function replay(bars){
-  const trades=[];let T=null,last=null;
-  for(let i=Math.min(WARM,bars.length-1);i<bars.length;i++){
-    const b=bars[i];
+  const n=bars.length,P=prep(bars),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null;
+  for(let i=Math.min(WARM,n-1);i<n;i++){
+    const b=bars[i],near=i>=n-FRESH;
     if(T){
-      if(b.c<T.stop){T.out+=T.left*b.c;T.left=0;T.end=i;T.how='stop'}   /* checked first: the cautious reading of one wide candle */
-      else{
-        if(!T.hit1&&b.h>=T.t1){T.out+=.5*T.t1;T.left=.5;T.hit1=i}
-        if(T.hit1!=null&&b.h>=T.t2){T.out+=T.left*T.t2;T.left=0;T.end=i;T.how='target'}
-      }
-      if(!T.left){T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));T.R=T.ret/((T.entry-T.stop)/T.entry);trades.push(T);last=T;T=null}
+      let how=null;
+      if(b.c<T.stop)how='stop';
+      else{const sc=score(bars,P,i,-1);if(sc.s>=MINS){how='top';lastS={i,s:sc.s,ew:sc.ew}}}
+      if(how){T.out+=T.left*b.c;T.left=0;T.end=i;T.how=how;T.xp=b.c;T.t1=b.t;
+        T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop)/T.entry;T.R=d>.002?T.ret/d:T.ret;
+        trades.push(T);done=T;T=null;cool=i+COOL}
       continue;
     }
-    const x=check(bars.slice(Math.max(0,i+1-WIN),i+1));
-    if(x.buy){const off=Math.max(0,i+1-WIN);
-      T={i,entry:b.c,stop:x.stop,t1:x.t1,t2:x.t2,z:x.z,name:x.name,hit1:null,left:1,out:0,pts:x.c.pts.map(p=>({i:p.i+off,p:p.p}))}}
-    if(i===bars.length-1)last={now:x,done:last};
+    if(near){const sc=score(bars,P,i,-1);if(sc.s>=MINS)lastS={i,s:sc.s,ew:sc.ew}}
+    if(i<cool)continue;
+    const sc=score(bars,P,i,1);
+    if(sc.s>=MINB){
+      const stop=sc.x.ext-.5*P.A[i];if(!(stop<b.c))continue;
+      T={i,t0:b.t,entry:b.c,stop,left:1,out:0,score:sc.s,ew:sc.ew,top:sc.x.H};lastB={i,s:sc.s,ew:sc.ew};
+    }
   }
-  return{trades,open:T,now:last&&last.now||null,done:trades[trades.length-1]||null};
+  return{trades,open:T,done,lastB,lastS,P};
 }
 /* one state for the screen */
 function signal(bars){
-  const r=replay(bars),n=bars.length-1,cur=bars[n].c,T=r.open,D=r.done;
-  const base={trades:r.trades};
-  if(T){
-    const lv={z:T.z,entry:T.entry,stop:T.stop,t1:T.t1,t2:T.t2,pts:T.pts,i:T.i,name:T.name};
-    if(T.i===n)return Object.assign(base,lv,{state:'buy'});
-    if(T.hit1!=null&&n-T.hit1<FRESH)return Object.assign(base,lv,{state:'profit1'});
-    return Object.assign(base,lv,{state:'hold',half:T.hit1!=null});
-  }
-  if(D&&n-D.end<FRESH)return Object.assign(base,{state:D.how==='stop'?'exit':'profit2',z:D.z,entry:D.entry,stop:D.stop,t1:D.t1,t2:D.t2,pts:D.pts,i:D.i,name:D.name});
-  const x=r.now||check(bars.slice(Math.max(0,n+1-WIN)));
-  const off=Math.max(0,n+1-WIN),pts=x.c?x.c.pts.map(p=>({i:p.i+off,p:p.p})):[];
-  return Object.assign(base,{state:'wait',why:x.why,z:x.z,stop:x.stop,t1:x.t1,t2:x.t2,touched:x.touched,trigger:x.trigger,name:x.name,pts,cur});
+  const r=replay(bars),n=bars.length-1,P=r.P,b=bars[n],cur=b.c,a=P.A[n],T=r.open,D=r.done,base={trades:r.trades};
+  const lo=Math.max(0,n-LOOK);let H=-Infinity,L=Infinity;for(let k=lo;k<=n;k++){if(bars[k].h>H)H=bars[k].h;if(bars[k].l<L)L=bars[k].l}
+  const c0={cur,rsi:P.R[n],atr:a,hi:H,lo:L,trend:P.S[n]==null?0:cur>P.S[n]?1:-1,buyAt:H-DEPTH*a,sellAt:L+DEPTH*a};
+  const lv=t=>({entry:t.entry,stop:t.stop,top:t.top,at:t.t0,i:t.i,score:t.score,ew:t.ew});
+  if(T&&n-T.i<FRESH)return Object.assign(base,c0,lv(T),{state:'buy',age:n-T.i});
+  if(r.lastS&&n-r.lastS.i<FRESH)return Object.assign(base,c0,{state:'sell',held:!!(D&&D.how==='top'&&D.end===r.lastS.i),score:r.lastS.s,ew:r.lastS.ew,age:n-r.lastS.i},D&&D.end===r.lastS.i?{entry:D.entry,stop:D.stop,xp:D.xp,at:D.t0}:{});
+  if(D&&D.how==='stop'&&n-D.end<FRESH)return Object.assign(base,c0,lv(D),{state:'exit'});
+  if(T)return Object.assign(base,c0,lv(T),{state:'hold'});
+  const bl=look(bars,P,n,1),sl=look(bars,P,n,-1),lb=bl.ok?bl.pts:0,ls=sl.ok?sl.pts:0,lean=Math.max(lb,ls)>=3?(lb>=ls?1:-1):0;
+  return Object.assign(base,c0,{state:'wait',lean,lscore:Math.max(lb,ls),trigger:lean>0?b.h:b.l,ext:lean>0?bl.ext:sl.ext});
 }
 /* "proven" only when unseen trades made money by more than luck would explain */
 function stats(trades){
@@ -84,6 +97,6 @@ function stats(trades){
   const m=trades.reduce((s,t)=>s+t.R,0)/n,sd=Math.sqrt(trades.reduce((s,t)=>s+(t.R-m)**2,0)/Math.max(1,n-1));
   return{n,win:100*trades.filter(t=>t.ret>0).length/n,avgR:m,low:m-1.96*sd/Math.sqrt(n),ret:100*trades.reduce((s,t)=>s+t.ret,0)/n};
 }
-return{signal,replay,stats,check,FEE};
+return{signal,replay,stats,FEE,WARM,MINB,MINS};
 })();
 if(typeof module!=='undefined')module.exports=SPOT;

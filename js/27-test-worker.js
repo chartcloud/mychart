@@ -1,7 +1,7 @@
 "use strict";
 /* Runs the Test button off the screen thread: real past Binance prices, the same rules as the Pro panel, after fees. */
-importScripts('22-elliott-auto.js?v=20261230','25-spot.js?v=20261230');
-const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'],COUNT=5000,WARM=250;
+importScripts('22-elliott-auto.js?v=20270111','25-spot.js?v=20270110');
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'],COUNT=5000,WARM=SPOT.WARM;
 async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
 async function history(sym,iv){
   let out=[],end=Date.now();
@@ -23,7 +23,7 @@ onmessage=async e=>{
   for(let k=0;k<syms.length;k++){
     postMessage({step:`Testing ${syms[k]} (${k+1} of ${syms.length})…`});
     try{
-      const bars=await history(syms[k],iv);if(bars.length<WARM+250)continue;
+      const bars=await history(syms[k],iv);if(bars.length<WARM+100)continue;
       const r=SPOT.replay(bars),mid=(WARM+bars.length)/2;
       for(const t of r.trades){all.push(t);(t.i<mid?early:late).push(t)}
       coins.push({sym:syms[k],n:r.trades.length,sys:money(r,bars),hold:bars[bars.length-1].c*(1-SPOT.FEE)/(bars[WARM].c*(1+SPOT.FEE))-1,from:bars[WARM].t,to:bars[bars.length-1].t});

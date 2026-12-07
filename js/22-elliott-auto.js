@@ -150,7 +150,7 @@ function project(c,pre,bars){
 
 /* Search every rule-valid wave sequence that ends on the latest swing, at any start and any size, then grade it.
    Pivots come from one fine ATR zigzag; a wave may skip minor pivots as long as its end is the true extreme of that leg. */
-const FINE=1.6,SPAN=450,CAP=400000,FLOOR=48,KEEP=36;
+let FINE=1.6,BRMIN=4,BRF=.1,RELAX=false;const SPAN=450,CAP=400000,FLOOR=48,KEEP=36;
 function grade(s){return s>=75?'High':s>=62?'Medium':'Low'}
 function degree(Q,A){const g=[];for(let i=1;i<Q.length;i++)g.push(Math.abs(Q[i].v-Q[i-1].v)/Math.max(1e-12,A[Q[i].i]));const m=med(g);const mot=g.filter((x,i)=>i%2===0);return{m,name:'',min:Math.min.apply(null,mot)}}
 let LB=.8,START=null;
@@ -223,8 +223,8 @@ function rate(c,U,pre,bars,rsi,deep){
   const iq=Q.slice(0,Math.min(6,Q.length)),k=iq.length-1;
   const dg=degree(iq,pre.A);
   for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return rj('counter');
-  for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<4)return rj('short');   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
-  for(const j of DRAFT?[]:[1,3])if(j+2<Q.length&&Q[j+1].i-Q[j].i<Math.max(4,Math.round((Q[j].i-Q[j-1].i)*.1)))return rj('brief');   /* a finished wave 2 or 4 must last 4+ candles and 10%+ of the wave before it */
+  for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<BRMIN)return rj('short');   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
+  for(const j of DRAFT?[]:[1,3])if(j+2<Q.length&&Q[j+1].i-Q[j].i<Math.max(BRMIN,Math.round((Q[j].i-Q[j-1].i)*BRF)))return rj('brief');   /* a finished wave 2 or 4 must last 4+ candles and 10%+ of the wave before it */
   if(dg.min<3)return rj('noise');                                               /* every driving wave must be a real swing, not noise */
   const tp=proportion(iq,c.kind==='abc');if(!tp)return rj('prop');
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
@@ -244,20 +244,20 @@ function rate(c,U,pre,bars,rsi,deep){
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
   return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc};
 }
-function run(bars,o){
+function runOne(bars,o){
   o=o||{};
   if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
   RJ={};START=o.start==null?null:Math.max(0,Math.min(bars.length-5,Math.round(o.start)));
   const pre=prep(bars,!!o.log),n=bars.length,rsi=o.rsi||null,U=zigzag(pre,FINE);
   if(U.length<5)return{counts:[],why:'Price is too flat for a swing structure'};
   /* count the recent structure first (about the width of the screen); only reach further back if nothing fits */
-  const sp0=Math.min(SPAN,Math.max(120,Math.round(o.span||SPAN))),sp=START!=null?Math.max(sp0,n-START+10):sp0,more=()=>START==null&&sp<SPAN?run(bars,Object.assign({},o,{span:sp*2})):null;
+  const sp0=Math.min(SPAN,Math.max(120,Math.round(o.span||SPAN))),sp=START!=null?Math.max(sp0,n-START+10):sp0,more=()=>START==null&&sp<SPAN?runOne(bars,Object.assign({},o,{span:sp*2})):null;
   const raw=search(pre,U,n,sp);
   if(!raw.length)return more()||{counts:[],why:'No swing sequence ending at the latest candle obeys the three rules'};
   /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,man:START!=null,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
+    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,man:START!=null,relaxed:RELAX,fine:FINE,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
   for(const lb of[.8]){
     if(counts.length>=3)break;
     LB=lb;
@@ -286,13 +286,55 @@ function run(bars,o){
   if(!last)return{counts:[],why:whyNone()};
   return{counts:[],why:'Best rule-valid candidate scored '+Math.round(last.score)+' (needs '+FLOOR+')'};
 }
-/* only when asked (o.draft) and nothing passes: allow deeper counter-moves. The three Elliott rules still apply. Never used for buy signals or tests */
-function runDraft(bars,o){
-  const r=run(bars,o);if(r.counts.length||!(o&&o.draft))return r;
-  MAXCTR=.7;DRAFT=true;
-  try{const d=run(bars,o);if(!d.counts.length)return r;d.counts.forEach(c=>c.draft=true);return d}
-  finally{MAXCTR=.4;DRAFT=false}
+/* ---- more counts, more solid ----
+   1) the same search runs at several swing sizes (small, normal, big, huge), so a chart that has no clean count at one size still gets one at another
+   2) if still nothing, the "brief wave" rule is loosened one step (flagged "relaxed")
+   3) every count then gets a direction vote: trend, bigger chart and the other counts must agree before it is called "confirmed" */
+const SCALES=[1.6,2.6,1.0,4.0];
+function trendDir(bars){
+  const n=bars.length,m=Math.min(100,n-20);if(m<30)return 0;
+  const sma=e=>{let s=0;for(let i=e-m+1;i<=e;i++)s+=bars[i].c;return s/m};
+  const a=sma(n-1),b=sma(n-21),c=bars[n-1].c;
+  return c>a&&a>b?1:c<a&&a<b?-1:0;
 }
+function scales(bars,o){
+  const all=[],seen=new Set();let why='';
+  for(const f of SCALES){
+    FINE=f;let r;try{r=runOne(bars,o)}finally{FINE=1.6}
+    if(r.counts.length){for(const c of r.counts){const k=c.kind+c.pts[0].i+'|'+c.pts[1].i;if(seen.has(k))continue;seen.add(k);all.push(c)}}
+    else if(!why)why=r.why;
+  }
+  return{all,why};
+}
+function vote(c,counts,tr,hn){
+  const d=c.next.curDir,ok=[],miss=[];
+  if(!d)return{d:0,yes:0,no:0,total:0,label:'none',ok,miss:['no level ahead of price']};
+  (tr===d?ok:miss).push(tr===0?'no clear trend':tr===d?'trend':'against the trend');
+  if(hn)(hn===d?ok:miss).push(hn===d?'bigger chart':'bigger chart disagrees');
+  if(counts.length>1){const dis=counts.filter(x=>x.next.curDir&&x.next.curDir!==d).length;(dis?miss:ok).push(dis?'other counts disagree':'all counts agree')}
+  const yes=ok.length,no=miss.length,total=yes+no;
+  return{d,yes,no,total,label:no===0&&total>=2?'confirmed':yes>no?'lean':'mixed',ok,miss};
+}
+function runMulti(bars,o){
+  o=o||{};
+  if(!bars||bars.length<80)return{counts:[],why:'Not enough candles (need 80+)'};
+  let{all,why}=scales(bars,o);
+  if(!all.length&&o.start==null){                      /* nothing at any size: loosen the brief-wave rule one step */
+    BRMIN=3;BRF=.03;RELAX=true;
+    try{const r=scales(bars,o);all=r.all;if(!all.length&&r.why)why=r.why}finally{BRMIN=4;BRF=.1;RELAX=false}
+  }
+  if(!all.length&&o.draft){                            /* only when asked and nothing passes: allow deeper counter-moves. Three Elliott rules still apply. Never used for tests */
+    MAXCTR=.7;DRAFT=true;BRMIN=3;BRF=.03;
+    try{const r=scales(bars,o);all=r.all;all.forEach(c=>c.draft=true)}finally{MAXCTR=.4;DRAFT=false;BRMIN=4;BRF=.1}
+  }
+  if(!all.length)return{counts:[],why};
+  const hb=o.htf&&o.htf.score>=62?o.htf.dir:0,key=c=>c.score+(hb?(c.dir===hb?4:-4):0)-(c.relaxed?3:0);
+  all.sort((x,y)=>key(y)-key(x));
+  const counts=all.slice(0,3),tr=trendDir(bars),hn=o.htf&&o.htf.score>=62?o.htf.next||0:0;
+  counts.forEach(c=>{c.vote=vote(c,counts,tr,hn);c.trend=tr});
+  return{counts,why:''};
+}
+
 /* higher timeframe built from the loaded candles: groups of k bars counted back from the newest one */
 function htf(b,k){const n=b.length,out=[];let g=null,cur=null;
   for(let i=0;i<n;i++){const gi=Math.floor((n-1-i)/k);
@@ -301,14 +343,38 @@ function htf(b,k){const n=b.length,out=[];let g=null,cur=null;
   return out}
 const hk=iv=>iv<=36e5?4:iv<=144e5?6:iv<=288e5?3:iv<=864e5?7:4;
 const lbl=ms=>ms>=6048e5?Math.round(ms/6048e5)+'W':ms>=864e5?Math.round(ms/864e5)+'D':ms>=36e5?Math.round(ms/36e5)+'h':Math.round(ms/6e4)+'m';
-return{run:runDraft,zigzag,prep,TH,htf,hk,lbl};
+return{run:runMulti,trendDir,zigzag,prep,TH,htf,hk,lbl};
 })();
 if(typeof module!=='undefined')module.exports=EWE;
 
 /* ---------- UI ---------- */
 (function(){
 if(typeof document==='undefined'||typeof chart==='undefined')return;
-const EW={list:[],idx:0,next:false,key:''};
+const EW={list:[],idx:0,next:false,key:'',tOn:false,T:{w:null,step:'',res:null,err:''}};
+const CAL=()=>{let l=null;try{l=JSON.parse(localStorage.getItem('ewCal_'+IV/1000)||'null')}catch(e){}return l?Object.assign({},window.EW_CAL||{},l):window.EW_CAL};   /* your own test on this timeframe wins over the built-in file */
+const BIV={36e5:'1h',144e5:'4h',864e5:'1d',6048e5:'1w'};
+function stopT(){if(EW.T.w){EW.T.w.terminate();EW.T.w=null}}
+function startT(){
+  stopT();const T=EW.T,iv=BIV[IV];T.res=null;T.err='';
+  if(!iv){T.err='Pick 1h, 4h, 1D or 1W to run the test.';return}
+  const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT'),syms=[...new Set([own,'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT'])].slice(0,8);
+  T.step='Loading past prices…';
+  try{T.w=new Worker('js/28-ew-test-worker.js?v=20270111')}catch(e){T.err='The test could not start.';return}
+  T.w.onmessage=e=>{const m=e.data;
+    if(m.step)T.step=m.step;
+    else{stopT();T.step='';if(m.done.all){T.res=m.done;try{localStorage.setItem('ewCal_'+IV/1000,JSON.stringify({by:m.done.by,vote:m.done.vote,all:m.done.all,built:m.done.built}))}catch(x){}}else T.err='Could not load past prices or find counts. Check your connection and try again.'}
+    if(EW.tOn)panel()};
+  T.w.onerror=()=>{stopT();T.err='The test could not run.';if(EW.tOn)panel()};
+  T.w.postMessage({syms,iv});
+}
+function testBox(){
+  const T=EW.T;if(T.err)return`<div class="r2">${T.err}</div>`;
+  const r=T.res;if(!r)return`<div class="r2">${T.step||'Starting…'}<br>This can take a minute or two. You can close this and come back.</div>`;
+  const line=(nm,s)=>s?`${nm}: right <b>${Math.round(s.right)}%</b> vs ${Math.round(s.chance)}% by chance (${s.n} cases)`:`${nm}: no cases`;
+  const cv=r.vote.confirmed,good=cv&&cv.n>=30&&cv.right-cv.chance>1.5*cv.moe,tiny=!cv||cv.n<30;
+  return`<div class="r2"><b class="fit ${good?'g':tiny?'a':'w'}">${good?'Confirmed calls beat chance':tiny?'Too few confirmed calls to judge':'No proven edge: do not trade on direction'}</b></div>`+
+   `<div class="r2">${line('All counts',r.all)}<br>${line('Confirmed',r.vote.confirmed)}<br>${line('Leaning',r.vote.lean)}<br>${line('No call',r.vote.mixed)}<br>A count was found at <b>${Math.round(100*r.got/Math.max(1,r.tried))}%</b> of tested moments. ${r.coins.length} coins, next ${r.horizon} candles after each prediction, only past candles used. Saved on this device for this timeframe.</div>`;
+}
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
 const pr=x=>fmt(x);
 const st=document.createElement('style');
@@ -366,30 +432,41 @@ function paint(){
   if(S.hide){S.hide=false;saveS();sideIcons()}
   saveDR();select(null);NEED=1;panel();
 }
+function voteRow(c){                              /* direction is only called when trend, bigger chart and the other counts agree */
+  const v=c.vote,K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let out;
+  const a=v&&v.d?(v.d>0?'▲':'▼'):'';
+  if(!v||!v.d)out='<b class="fit w">No direction call</b>: no level ahead of price';
+  else if(v.label==='confirmed')out=`<b class="fit g">Direction confirmed ${a}</b>: ${v.ok.join(', ')}`;
+  else if(v.label==='lean')out=`<b class="fit a">Leaning ${a}</b> (${v.yes} of ${v.total} checks agree): ${v.miss.join(', ')}`;
+  else out=`<b class="fit w">No direction call</b>: ${v.miss.join(', ')}`;
+  if(b&&b.n>=30&&b.chance-b.right>1.5*b.moe&&b.h1<b.chance&&b.h2<b.chance&&v&&v.d)out+=`<br><b class="fit w">Past tests:</b> at this stage price went the other way ${Math.round(100-b.right)}% of the time (${b.n} cases). Expect ${v.d>0?'▼':'▲'} more than ${a}`;
+  const cv=K&&K.vote&&K.vote.confirmed;if(v&&v.label==='confirmed'&&cv&&cv.n>=30)out+=`<br><span style="opacity:.8">Past tests: confirmed calls were right ${Math.round(cv.right)}% (${cv.n} cases), chance ${Math.round(cv.chance)}%</span>`;
+  return out}
 function panelDetail(){
   const c=EW.list[EW.idx];
-  if(!c){const w=EW.why;ewp.innerHTML=`<div class="r1"><b>No clean count</b><span>${w||''}</span><button class="x" data-a="x" title="Close">✕</button></div>`;ewp.classList.add('open');place();return}
+  if(!c){const w=EW.why,tr=EWE.trendDir(BARS),sl=BARS.slice(-50),hi=Math.max.apply(null,sl.map(b=>b.h)),lo=Math.min.apply(null,sl.map(b=>b.l));
+    ewp.innerHTML=`<div class="r1"><b>No clean count</b><span>${w||''}</span><button class="x" data-a="x" title="Close">✕</button></div><div class="r2">Meanwhile: trend <b>${tr>0?'▲ up':tr<0?'▼ down':'sideways'}</b> · last 50 candles: support <b>${pr(lo)}</b>, resistance <b>${pr(hi)}</b></div><div class="r2" style="opacity:.75">Try Set 0 on a swing low or high you trust, or another timeframe.</div><div class="r3"><button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button></div>`;ewp.classList.add('open');place();return}
   const arrow=c.dir>0?'▲':'▼',nm=c.kind==='impulse'?'Impulse':c.combo?'Impulse + W-X-Y':'Impulse + A-B-C',ph=c.kind==='impulse'?'wave '+c.phase:'wave '+c.phase+' (correction)',
     sc=c.scale[0].toUpperCase()+c.scale.slice(1);
   let r2='';
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+dirRow()+htfRow(c)+
-    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;i++){const b=BARS[i],q=BARS[i-1].c;a+=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));c++}return c?a/c:0}
 function lvP(arr,ks,k){if(k<=0)return 100;if(k>ks[ks.length-1])return 0;if(k<=ks[0])return 100-(100-arr[0])*k/ks[0];let i=1;while(ks[i]<k)i++;const t=(k-ks[i-1])/(ks[i]-ks[i-1]);return arr[i-1]+(arr[i]-arr[i-1])*t}
 const lvT=p=>p<1?'under 1%':Math.round(p)+'%';
 function lvRow(c){                                  /* how often price reaches a level that far away: measured on past candles, no direction guess */
-  const K=window.EW_CAL,L=K&&K.lv,n=c.next,a=atr14(),cur=BARS[BARS.length-1].c;
+  const K=CAL(),L=K&&K.lv,n=c.next,a=atr14(),cur=BARS[BARS.length-1].c;
   if(!L||!a||!n)return'';
   const one=(nm,p)=>{const k=Math.abs(p-cur)/a;return`${nm} ${pr(p)} (${k.toFixed(1)} ATR away): <b>${lvT(lvP(L.h12,L.ks,k))}</b> within 12 candles · <b>${lvT(lvP(L.h48,L.ks,k))}</b> within 48`};
   const rows=[];if(n.legs.length)rows.push(one('Target',n.legs[0].p));if(n.inv)rows.push(one('Invalid level',n.inv.p));
   return rows.length?`<div class="r2" style="opacity:.85">Chance price touches the level, from ${K.markets} past markets:<br>${rows.join('<br>')}</div>`:''}
 function calRow(c){                                /* direction: measured results of past predictions of this kind; never a promise */
-  const K=window.EW_CAL,b=K&&K.by&&K.by[c.kind+'-'+c.phase];
+  const K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];
   if(!b||b.n<30)return'<div class="r2" style="opacity:.7">Shape quality only, not a forecast. Not enough past tests for this setup.</div>';
   const edge=b.right-b.chance>1.5*b.moe,ok=edge?'g':'w';
   return`<div class="r2" style="opacity:.85">Direction in past tests (${b.n} cases): predicted way <b class="fit ${ok}">${Math.round(b.right)}%</b> vs ${Math.round(b.chance)}% by chance · <b class="fit ${ok}">${edge?'better than chance':'no proven edge'}</b></div>`}
@@ -414,21 +491,22 @@ ewp.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if
 function panel(){
   const c=EW.list[EW.idx];
   if(!c||EW.det)return panelDetail();
-  const n=c.next,up=c.dir>0,K=window.EW_CAL,a=atr14(),cur=BARS[BARS.length-1].c,L=K&&K.lv,tf=k=>EWE.lbl(IV*k);
+  const n=c.next,up=c.dir>0,K=CAL(),a=atr14(),cur=BARS[BARS.length-1].c,L=K&&K.lv,tf=k=>EWE.lbl(IV*k);
   const f=c.draft?['','w']:fitW(c.score),pat=c.draft?'Draft · low confidence':c.score>=75?'Clean pattern':c.score>=62?'Fair pattern':'Loose pattern';
   let what,ph=c.phase;
   if(c.kind==='impulse')what=ph==='3'?'Strong push '+(up?'up':'down'):ph==='4'?(up?'A dip':'A bounce')+' before one more push '+(up?'up':'down'):'Last push '+(up?'up':'down')+', a reversal may follow';
   else what='A pullback after a '+(up?'rise':'fall')+' (stage '+ph+')';
   const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
-  const rows=[],more=[];
+  const rows=[voteRow(c)],more=[],vl=c.vote&&c.vote.label,ex=vl==='confirmed'||vl==='lean'?'Expected':'If the count is right';
   if(n.legs.length){const g=n.legs,d0=n.curDir>=0?'up':'down';
     const z=n.zone;
-    rows.push(`<b>Expected:</b> ${d0} to ${z?`zone <b>${pr(z.a)} – ${pr(z.b)}</b>${z.cp?` (first checkpoint ${pr(z.cp)})`:''}`:`<b>${pr(g[0].p)}</b>`}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
+    rows.push(`<b>${ex}:</b> ${d0} to ${z?`zone <b>${pr(z.a)} – ${pr(z.b)}</b>${z.cp?` (first checkpoint ${pr(z.cp)})`:''}`:`<b>${pr(g[0].p)}</b>`}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
     more.push(`First level is ${lvl(g[0].p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
-  else rows.push('<b>Expected:</b> no clear level ahead of price');
+  else rows.push(`<b>${ex}:</b> no clear level ahead of price`);
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
   if(c.draft)rows.push('<span style="color:#f23645">Choppy price: this is a rough count, not a signal</span>');
   if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
+  if(c.relaxed)rows.push('<span style="opacity:.75">Relaxed count: short corrections allowed, check it by eye</span>');
   if(c.man)rows.push('<span style="opacity:.75">Wave 0 is the candle you picked</span>');
   if(c.trunc)more.push('The last wave is cut short: a sign of weakness');
   const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)more.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
@@ -438,8 +516,8 @@ function panel(){
   if(c.draft)rows.push('<b class="fit w">Reliability:</b> draft counts are not tested.');
   else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">Reliability:</b> ${edge?'slightly better than a coin flip':'not proven better than a coin flip'} (${Math.round(b.right)}% right, chance ${Math.round(b.chance)}%). A map, not a prediction.`)}
   else rows.push('<b class="fit w">Reliability:</b> not enough tests. A map, not a prediction.');
-  ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+
-    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+  ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
+    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 const fitW=s=>s>=75?['Clean shape','g']:s>=62?['Fair shape','a']:['Loose shape','w'];
@@ -461,6 +539,7 @@ ewp.addEventListener('click',e=>{
   if(a==='x'){if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
   else if(a==='next'){EW.next=!EW.next;paint()}
   else if(a==='det'){EW.det=!EW.det;panel()}
+  else if(a==='etest'){EW.tOn=!EW.tOn;if(EW.tOn&&!EW.T.w&&!EW.T.res)startT();panel()}
   else if(a==='risk'){EW.risk=!EW.risk;panel()}
   else if(a==='more'){EW.more=!EW.more;panel()}
   else if(a==='s0'){pick0=!pick0;if(pick0&&pick)pick=false;cutUI();panel()}
@@ -478,7 +557,7 @@ async function countEW(st){
   EW.htf=null;let ht=null;
   {const k=EWE.hk(IV),hb=EWE.htf(BARS,k);                  /* same count on a higher timeframe, built from the loaded candles */
     if(hb.length<80)EW.htf={short:true};
-    else{const hr=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)}),t=hr.counts[0]||null;EW.htf={l:'Higher TF ('+EWE.lbl(IV*k)+')',c:t};if(t)ht={dir:t.dir,score:t.score}}}
+    else{const hr=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)}),t=hr.counts[0]||null;EW.htf={l:'Higher TF ('+EWE.lbl(IV*k)+')',c:t};if(t)ht={dir:t.dir,score:t.score,next:t.next.curDir}}}
   const r=EWE.run(BARS,{log:S.log,rsi:rsiCalc(BARS,14),span:lr?(lr.to-lr.from)*1.3:SPAN,htf:ht,start:st,draft:true});
   r.counts.forEach(c=>c.pts.forEach(q=>q.t=BARS[q.i].t));EW.list=r.counts;EW.idx=0;EW.next=false;EW.why=r.why;EW.key=key();paint();reveal(EW.list[0]);
 }

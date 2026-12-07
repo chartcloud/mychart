@@ -1,0 +1,30 @@
+/* Downloads real candles from Binance into tools/data/<timeframe>/<SYMBOL>.json  (needs Node 18+, run once)
+     node tools/download.js              1h, 4h, 1d, 1w for 18 coins
+     node tools/download.js 4h 1d        only those timeframes
+   Then:  node tools/backtest.js        (direction + count quality, writes js/23-calibration.js)
+          node tools/spot-backtest.js   (buy at bottoms / sell at tops, writes js/26-spot-results.js) */
+const fs=require('fs'),path=require('path');
+const SYMS='BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT LTC TRX ATOM UNI NEAR BCH ETC XLM'.split(' ').map(s=>s+'USDT');
+const WANT={'1h':15000,'4h':9000,'1d':4000,'1w':700};          /* candles per coin (about 1.7 y, 4 y, 11 y, 13 y at most) */
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
+const ivs=process.argv.slice(2).filter(x=>WANT[x]);const list=ivs.length?ivs:Object.keys(WANT);
+async function get(p){let err;for(const h of HOSTS){try{const r=await fetch(h+p);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
+(async()=>{
+  for(const iv of list){
+    const dir=path.join(__dirname,'data',iv);fs.mkdirSync(dir,{recursive:true});
+    for(const sym of SYMS){
+      let out=[],end=Date.now();
+      try{
+        while(out.length<WANT[iv]){
+          const a=await get(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000&endTime=${end}`);
+          if(!a.length)break;out=a.concat(out);end=a[0][0]-1;if(a.length<1000)break;
+        }
+      }catch(e){console.log(iv,sym,'failed:',e.message);continue}
+      const now=Date.now();out=out.filter(k=>k[6]<now).map(k=>k.slice(0,6));   /* closed candles only */
+      if(out.length<400){console.log(iv,sym,'skipped (only',out.length,'candles)');continue}
+      fs.writeFileSync(path.join(dir,sym+'.json'),JSON.stringify(out));
+      console.log(iv,sym,out.length,'candles');
+    }
+  }
+  console.log('Done. Next: node tools/backtest.js --tf=4h   and   node tools/spot-backtest.js');
+})();

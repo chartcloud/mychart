@@ -33,3 +33,11 @@ Static site, no build step. Open `index.html` or host on GitHub Pages / Cloudfla
 - Keep the order of `<script>` tags in `index.html`.
 - New file = new `<script>` line at the right place.
 - Edit one file at a time; don't rename shared names (`chart`, `S`, `IND`, `BARS`, ...).
+
+## Proving the Elliott count and the Pro buy/sell rules (run on your computer, Node 18+)
+1. `node tools/download.js` – real Binance candles for 1h, 4h, 1d, 1w (18 coins) into `tools/data/<tf>/`
+2. `node tools/backtest.js --tf=4h` – direction accuracy, count rate, confirmed vs lean vs mixed calls; writes `js/23-calibration.js`
+3. `node tools/spot-backtest.js` – buy at bottoms / sell at tops after fees, 70% tuning / 30% unseen; writes `js/26-spot-results.js`
+Upload the two generated files with the rest. The Pro panel says "Tested" only when unseen trades beat zero with statistical margin.
+
+**No computer?** Both tests also run inside the app: Pro > Test (buy/sell rules) and the Elliott panel > Test (direction accuracy). Results are saved on your device for that timeframe.
