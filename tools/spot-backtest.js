@@ -46,7 +46,10 @@ for(const tfn of folders){
     ['P M + wait 10 candles after a sell',Object.assign({},SPOT.BEST,{cool:10})],
     ['Q M + no buy far above 20 average',Object.assign({},SPOT.BEST,{ext:2})],
     ['R M + buy lows',Object.assign({},SPOT.BEST,{low:1})],
-    ['S M + all four fixes',Object.assign({},SPOT.BEST,{x2:1,cool:10,ext:2,low:1})]];
+    ['S M + all four fixes',Object.assign({},SPOT.BEST,{x2:1,cool:10,ext:2,low:1})],
+    ['T M + buy the dip only',Object.assign({},SPOT.BEST,{brk:0})],
+    ['U M + sell half at 4 ATR profit',Object.assign({},SPOT.BEST,{tp:4})],
+    ['V M + dip only + sell half',Object.assign({},SPOT.BEST,{brk:0,tp:4})]];
   console.log('  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)');
   for(const [nm,o] of VAR){const U=[];let pos=0;
     for(const bars of ALL){const cut=bars.length*.7,tr=SPOT.replay(bars,o).trades.filter(t=>t.i>=cut);U.push(...tr);if(tr.reduce((x,t)=>x*(1+t.ret),1)>1)pos++}

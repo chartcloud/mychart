@@ -72,6 +72,7 @@ function replay(bars,opt,cache){
       if(b.c>P.E50[i])T.armed=1;
       T.under=b.c<P.E50[i]?(T.under||0)+1:0;
       const xe=opt.xe&&T.under>=(opt.x2?2:1)&&(!opt.low||T.kind!=='bottom'||T.armed);   /* x2: needs 2 closes under the 50 average. A low buy starts under it, so it waits until price has been above */
+      if(opt.tp&&T.left===1&&!(b.c<T.stop||xe)&&b.c>=T.entry+opt.tp*T.a0){T.out+=.5*b.c;T.left=.5}   /* test option tp: sell half once price is this many ATR above the buy */
       if(b.c<T.stop||xe){   /* xe: also sell when a candle closes under the 50 average */
         T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':'trend';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
