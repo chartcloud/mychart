@@ -12,7 +12,7 @@ const SPOT=(function(){
 const DEFAULT={trail:1,pull:1,brk:1,bot:1},SPOT_OPT={o:Object.assign({marks:1},DEFAULT)},FEE=.001,WARM=120,FRESH=3,COOL=3,TRAIL=3,BRK=20,MINB=5,MINS=5,LOOK=50;
 
 function prep(b){
-  const n=b.length,A=[],R=[],E20=[],E50=[],HH=[];let a=0,ag=0,al=0,e20=0,e50=0;
+  const n=b.length,A=[],R=[],E20=[],E50=[],E200=[],VA=[],HH=[];let a=0,ag=0,al=0,e20=0,e50=0,e200=0;
   for(let i=0;i<n;i++){
     const q=i?b[i-1].c:b[i].c,tr=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-q),Math.abs(b[i].l-q));
     a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14;A[i]=a;
@@ -20,9 +20,11 @@ function prep(b){
     if(i<=14){ag=(ag*i+g)/(i+1);al=(al*i+l)/(i+1)}else{ag=(ag*13+g)/14;al=(al*13+l)/14}
     R[i]=i<14?50:al===0?100:100-100/(1+ag/al);
     e20=i?e20+(b[i].c-e20)*2/21:b[i].c;e50=i?e50+(b[i].c-e50)*2/51:b[i].c;E20[i]=e20;E50[i]=e50;
+    e200=i?e200+(b[i].c-e200)*2/201:b[i].c;E200[i]=e200;
+    let vs=0,vn=0;for(let k=Math.max(0,i-20);k<i;k++){vs+=b[k].v||0;vn++}VA[i]=vn?vs/vn:0;   /* average volume of the 20 candles BEFORE this one */
     let h=-Infinity;for(let k=Math.max(0,i-BRK);k<i;k++)if(b[k].h>h)h=b[k].h;HH[i]=h;   /* highest high of the 20 candles BEFORE this one */
   }
-  return{A,R,E20,E50,HH};
+  return{A,R,E20,E50,E200,VA,HH};
 }
 const upAt=(b,P,i)=>i>=10&&b[i].c>P.E50[i]&&P.E20[i]>P.E50[i]&&P.E50[i]>P.E50[i-10];
 /* buy test for candle i: returns {kind,stop} or null */
@@ -35,6 +37,7 @@ function bottomAt(b,P,i){
   return rmin<=30&&L<=older&&x.c>x.o&&x.c>q.h&&P.R[i]>P.R[i-1]&&x.c-L<=2.5*a;
 }
 function buyAt(b,P,i,opt){
+  if(opt.reg&&(i<200||b[i].c<=P.E200[i]))return null;   /* reg: only buy while price is above its 200-candle average (big-picture uptrend) */
   if(!upAt(b,P,i)){
     if(!opt.bot||!bottomAt(b,P,i))return null;
     const x=b[i],a=P.A[i];let low=Infinity;for(let k=i-5;k<=i;k++)if(b[k].l<low)low=b[k].l;
@@ -42,7 +45,7 @@ function buyAt(b,P,i,opt){
     return stop<x.c?{kind:'bottom',stop}:null;
   }
   const x=b[i],q=b[i-1],a=P.A[i];let kind=null;
-  if(opt.brk&&x.c>P.HH[i]&&x.c-P.E20[i]<=4*a)kind='breakout';
+  if(opt.brk&&x.c>P.HH[i]&&x.c-P.E20[i]<=4*a&&(!opt.vol||!P.VA[i]||x.v>=1.3*P.VA[i]))kind='breakout';   /* vol: a breakout needs 30% more volume than usual */
   if(!kind&&opt.pull){
     let touch=false;for(let k=Math.max(1,i-2);k<=i;k++)if(b[k].l<=P.E20[k]+.25*a)touch=true;
     if(touch&&x.c>P.E20[i]&&x.c>x.o&&x.c>q.c)kind='pullback';
@@ -61,8 +64,8 @@ function replay(bars,opt,cache){
     const b=bars[i];
     if(T){
       T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-(opt.tr||TRAIL)*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
-      if(b.c<T.stop){
-        T.out+=T.left*b.c;T.left=0;T.end=i;T.how='stop';T.xp=b.c;T.t1=b.t;
+      if(b.c<T.stop||(opt.xe&&b.c<P.E50[i])){   /* xe: also sell when a candle closes under the 50 average */
+        T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':'trend';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
         trades.push(T);done=T;T=null;cool=i+COOL;
       }

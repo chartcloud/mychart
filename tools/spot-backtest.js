@@ -35,7 +35,13 @@ for(const tfn of folders){
     ['E current, trail 4 ATR',Object.assign({},SPOT.DEFAULT,{tr:4})],
     ['F current, stop 2 to 4 ATR',Object.assign({},SPOT.DEFAULT,{smin:2,smax:4})],
     ['G current, no delay on trail',Object.assign({},SPOT.DEFAULT,{td:0})],
-    ['H no bottoms, stop 2 to 4 ATR, trail 4',Object.assign({},SPOT.DEFAULT,{bot:0,smin:2,smax:4,tr:4})]];
+    ['H no bottoms, stop 2 to 4 ATR, trail 4',Object.assign({},SPOT.DEFAULT,{bot:0,smin:2,smax:4,tr:4})],
+    ['I D + only above 200 average',Object.assign({},SPOT.DEFAULT,{bot:0,reg:1})],
+    ['J C + only above 200 average',Object.assign({},SPOT.DEFAULT,{reg:1})],
+    ['K D + sell under 50 average',Object.assign({},SPOT.DEFAULT,{bot:0,xe:1})],
+    ['L D + breakouts need volume',Object.assign({},SPOT.DEFAULT,{bot:0,vol:1})],
+    ['M D + 200 average + sell under 50',Object.assign({},SPOT.DEFAULT,{bot:0,reg:1,xe:1})],
+    ['N D + 200 avg + 50 sell + volume',Object.assign({},SPOT.DEFAULT,{bot:0,reg:1,xe:1,vol:1})]];
   console.log('  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)');
   for(const [nm,o] of VAR){const U=[];let pos=0;
     for(const bars of ALL){const cut=bars.length*.7,tr=SPOT.replay(bars,o).trades.filter(t=>t.i>=cut);U.push(...tr);if(tr.reduce((x,t)=>x*(1+t.ret),1)>1)pos++}
