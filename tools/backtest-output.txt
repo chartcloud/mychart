@@ -47,6 +47,11 @@
   L D + breakouts need volume                          170   38%    2.13% 13/28
   M D + 200 average + sell under 50                    203   28%    2.95% 15/28
   N D + 200 avg + 50 sell + volume                     201   27%    2.94% 15/28
+  O M + sell needs 2 closes under 50                   181   31%    2.62% 12/28
+  P M + wait 10 candles after a sell                   178   28%    3.07% 12/28
+  Q M + no buy far above 20 average                    188   26%   -0.47% 10/28
+  R M + buy lows                                       335   35%    0.44% 8/28
+  S M + all four fixes                                 271   32%   -2.88% 5/28
 
 == 4h (28 markets)
   ADAUSDT   unseen trades 29   system -29% vs buy&hold -86%
@@ -54,7 +59,7 @@
   ATOMUSDT  unseen trades 26   system -14% vs buy&hold -78%
   AVAXUSDT  unseen trades 29   system -31% vs buy&hold -81%
   AXSUSDT   unseen trades 25   system 28% vs buy&hold -80%
-  BCHUSDT   unseen trades 39   system -51% vs buy&hold -69%
+  BCHUSDT   unseen trades 39   system -51% vs buy&hold -68%
   BNBUSDT   unseen trades 33   system -11% vs buy&hold -51%
   BTCUSDT   unseen trades 31   system -4% vs buy&hold -59%
   DOGEUSDT  unseen trades 24   system -4% vs buy&hold -83%
@@ -63,21 +68,21 @@
   ETCUSDT   unseen trades 21   system -25% vs buy&hold -78%
   ETHUSDT   unseen trades 36   system -16% vs buy&hold -68%
   FILUSDT   unseen trades 34   system -42% vs buy&hold -84%
-  FTTUSDT   unseen trades 31   system -59% vs buy&hold -82%
+  FTTUSDT   unseen trades 31   system -59% vs buy&hold -83%
   GALAUSDT  unseen trades 20   system -27% vs buy&hold -93%
-  ICPUSDT   unseen trades 31   system 17% vs buy&hold -68%
-  LINKUSDT  unseen trades 37   system -36% vs buy&hold -69%
-  LTCUSDT   unseen trades 31   system -34% vs buy&hold -70%
+  ICPUSDT   unseen trades 31   system 17% vs buy&hold -67%
+  LINKUSDT  unseen trades 37   system -36% vs buy&hold -70%
+  LTCUSDT   unseen trades 31   system -34% vs buy&hold -71%
   LUNCUSDT  unseen trades 28   system 26% vs buy&hold -35%
   MANAUSDT  unseen trades 30   system -42% vs buy&hold -86%
-  NEARUSDT  unseen trades 40   system -11% vs buy&hold 0%
+  NEARUSDT  unseen trades 40   system -11% vs buy&hold -0%
   SANDUSDT  unseen trades 23   system -29% vs buy&hold -91%
   SOLUSDT   unseen trades 30   system -8% vs buy&hold -74%
   TRXUSDT   unseen trades 36   system -0% vs buy&hold -24%
-  UNIUSDT   unseen trades 39   system -12% vs buy&hold -61%
-  XLMUSDT   unseen trades 23   system -33% vs buy&hold -70%
+  UNIUSDT   unseen trades 39   system -12% vs buy&hold -60%
+  XLMUSDT   unseen trades 23   system -33% vs buy&hold -69%
   XRPUSDT   unseen trades 31   system -29% vs buy&hold -74%
-  tuning (70%)   trades 2356 · winners 29% · average 0.94% per trade after fees (0.14 R)
+  tuning (70%)   trades 2355 · winners 29% · average 0.95% per trade after fees (0.14 R)
   UNSEEN (30%)   trades 858 · winners 22% · average -0.51% per trade after fees (-0.06 R)
   Beat buy-and-hold on unseen data in 27 of 28 markets
   Result: UNPROVEN
@@ -96,5 +101,10 @@
   L D + breakouts need volume                          656   32%   -1.78% 4/28
   M D + 200 average + sell under 50                    858   22%   -0.51% 4/28
   N D + 200 avg + 50 sell + volume                     853   22%   -0.57% 4/28
+  O M + sell needs 2 closes under 50                   749   25%   -0.50% 6/28
+  P M + wait 10 candles after a sell                   720   22%   -0.70% 3/28
+  Q M + no buy far above 20 average                    789   19%   -0.85% 4/28
+  R M + buy lows                                      1494   33%   -0.64% 5/28
+  S M + all four fixes                                1107   32%   -0.99% 2/28
 
 Wrote js/26-spot-results.js  (upload it with the other files)
