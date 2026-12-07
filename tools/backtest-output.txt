@@ -1,0 +1,70 @@
+
+== 1d (28 markets)
+  ADAUSDT   unseen trades 12   system 1% vs buy&hold -72%
+  APEUSDT   unseen trades 9    system -54% vs buy&hold -94%
+  ATOMUSDT  unseen trades 14   system -67% vs buy&hold -79%
+  AVAXUSDT  unseen trades 9    system -50% vs buy&hold -85%
+  AXSUSDT   unseen trades 10   system -83% vs buy&hold -87%
+  BCHUSDT   unseen trades 10   system -46% vs buy&hold -51%
+  BNBUSDT   unseen trades 11   system 15% vs buy&hold -20%
+  BTCUSDT   unseen trades 13   system 10% vs buy&hold -10%
+  DOGEUSDT  unseen trades 13   system 41% vs buy&hold -53%
+  DOTUSDT   unseen trades 11   system -55% vs buy&hold -93%
+  EOSUSDT   unseen trades 8    system 39% vs buy&hold -25%
+  ETCUSDT   unseen trades 11   system -11% vs buy&hold -85%
+  ETHUSDT   unseen trades 11   system -3% vs buy&hold -52%
+  FILUSDT   unseen trades 9    system -61% vs buy&hold -91%
+  FTTUSDT   unseen trades 9    system -84% vs buy&hold -92%
+  GALAUSDT  unseen trades 9    system -69% vs buy&hold -94%
+  ICPUSDT   unseen trades 7    system -79% vs buy&hold -68%
+  LINKUSDT  unseen trades 12   system -50% vs buy&hold -42%
+  LTCUSDT   unseen trades 12   system -44% vs buy&hold -63%
+  LUNCUSDT  unseen trades 6    system 61% vs buy&hold -34%
+  MANAUSDT  unseen trades 9    system -67% vs buy&hold -90%
+  NEARUSDT  unseen trades 6    system 88% vs buy&hold -32%
+  SANDUSDT  unseen trades 12   system -83% vs buy&hold -95%
+  SOLUSDT   unseen trades 12   system -60% vs buy&hold -67%
+  TRXUSDT   unseen trades 10   system 181% vs buy&hold 112%
+  UNIUSDT   unseen trades 10   system -1% vs buy&hold -68%
+  XLMUSDT   unseen trades 12   system 5% vs buy&hold 10%
+  XRPUSDT   unseen trades 9    system 47% vs buy&hold 48%
+  tuning (70%)   trades 627 · winners 46% · average 21.51% per trade after fees (0.87 R)
+  UNSEEN (30%)   trades 286 · winners 36% · average -0.29% per trade after fees (0.08 R)
+  Beat buy-and-hold on unseen data in 24 of 28 markets
+  Result: UNPROVEN
+
+== 4h (28 markets)
+  ADAUSDT   unseen trades 46   system -57% vs buy&hold -86%
+  APEUSDT   unseen trades 22   system -86% vs buy&hold -94%
+  ATOMUSDT  unseen trades 40   system -7% vs buy&hold -78%
+  AVAXUSDT  unseen trades 44   system -79% vs buy&hold -81%
+  AXSUSDT   unseen trades 44   system -82% vs buy&hold -80%
+  BCHUSDT   unseen trades 43   system -40% vs buy&hold -69%
+  BNBUSDT   unseen trades 44   system -53% vs buy&hold -51%
+  BTCUSDT   unseen trades 48   system -50% vs buy&hold -59%
+  DOGEUSDT  unseen trades 42   system -55% vs buy&hold -83%
+  DOTUSDT   unseen trades 43   system -75% vs buy&hold -88%
+  EOSUSDT   unseen trades 43   system 38% vs buy&hold -21%
+  ETCUSDT   unseen trades 33   system -78% vs buy&hold -78%
+  ETHUSDT   unseen trades 44   system -34% vs buy&hold -68%
+  FILUSDT   unseen trades 37   system -65% vs buy&hold -84%
+  FTTUSDT   unseen trades 18   system -40% vs buy&hold -82%
+  GALAUSDT  unseen trades 43   system -90% vs buy&hold -93%
+  ICPUSDT   unseen trades 38   system -37% vs buy&hold -68%
+  LINKUSDT  unseen trades 46   system -58% vs buy&hold -69%
+  LTCUSDT   unseen trades 44   system -60% vs buy&hold -70%
+  LUNCUSDT  unseen trades 35   system -31% vs buy&hold -35%
+  MANAUSDT  unseen trades 42   system -78% vs buy&hold -86%
+  NEARUSDT  unseen trades 39   system -5% vs buy&hold 0%
+  SANDUSDT  unseen trades 46   system -79% vs buy&hold -91%
+  SOLUSDT   unseen trades 45   system -66% vs buy&hold -74%
+  TRXUSDT   unseen trades 47   system 2% vs buy&hold -24%
+  UNIUSDT   unseen trades 42   system -13% vs buy&hold -61%
+  XLMUSDT   unseen trades 41   system -69% vs buy&hold -70%
+  XRPUSDT   unseen trades 44   system -61% vs buy&hold -74%
+  tuning (70%)   trades 2362 · winners 46% · average 1.56% per trade after fees (0.28 R)
+  UNSEEN (30%)   trades 1143 · winners 32% · average -1.57% per trade after fees (-0.22 R)
+  Beat buy-and-hold on unseen data in 24 of 28 markets
+  Result: UNPROVEN
+
+Wrote js/26-spot-results.js  (upload it with the other files)
