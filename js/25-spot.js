@@ -6,7 +6,7 @@
    The wave count is a helper, never a gate, so the screen is not stuck on "cash". */
 const SPOT=(function(){
 const E=typeof EWE!=='undefined'?EWE:require('./22-elliott-auto.js');
-const FEE=.001,WARM=120,FRESH=3,WIN=600,LOOK=50,MINB=5,MINS=5,COOL=3,DEPTH=3;
+const SPOT_OPT={o:{}},FEE=.001,WARM=120,FRESH=3,WIN=600,LOOK=50,MINB=5,MINS=5,COOL=3,DEPTH=3;
 
 function prep(b){
   const n=b.length,A=[],R=[],S=[],VA=[],C=[],V=[];let a=0,ag=0,al=0,cs=0,cv=0;
@@ -55,34 +55,40 @@ function score(bars,P,i,side){
   if(s>=MINB-2){ew=ewConf(bars.slice(Math.max(0,i+1-WIN),i+1),side);s+=2*ew}
   return{s,x,ew};
 }
-function replay(bars){
-  const n=bars.length,P=prep(bars),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null;
+/* options: trend = no buys while price is under its 100-candle average; trail = in an uptrend ignore top signals and sell only on a trailing stop (highest close minus 3 ATR).
+   The cache lets several variants share the same wave-count work. */
+const VARIANTS=[['Current rules',{}],['No buys in a downtrend',{trend:1}],['Ride uptrends (trailing stop)',{trail:1}],['Both',{trend:1,trail:1}]];
+function replay(bars,opt,cache){
+  opt=opt||{};cache=cache||{};const n=bars.length,P=cache.P||(cache.P=prep(bars)),sm=cache.sm||(cache.sm=new Map()),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null;
+  const sc=(i,side)=>{const k=i*2+(side>0?1:0);let v=sm.get(k);if(!v){v=score(bars,P,i,side);sm.set(k,v)}return v};
   for(let i=Math.min(WARM,n-1);i<n;i++){
     const b=bars[i],near=i>=n-FRESH;
     if(T){
       let how=null;
+      if(opt.trail){T.hc=Math.max(T.hc,b.c);T.stop=Math.max(T.stop,T.hc-3*P.A[i])}
       if(b.c<T.stop)how='stop';
-      else{const sc=score(bars,P,i,-1);if(sc.s>=MINS){how='top';lastS={i,s:sc.s,ew:sc.ew}}}
+      else{const x=sc(i,-1);if(x.s>=MINS){lastS={i,s:x.s,ew:x.ew};if(!(opt.trail&&P.S[i]!=null&&b.c>P.S[i]))how='top'}}
       if(how){T.out+=T.left*b.c;T.left=0;T.end=i;T.how=how;T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop)/T.entry;T.R=d>.002?T.ret/d:T.ret;
         trades.push(T);done=T;T=null;cool=i+COOL}
       continue;
     }
-    if(near){const sc=score(bars,P,i,-1);if(sc.s>=MINS)lastS={i,s:sc.s,ew:sc.ew}}
+    if(near){const x=sc(i,-1);if(x.s>=MINS)lastS={i,s:x.s,ew:x.ew}}
     if(i<cool)continue;
-    const sc=score(bars,P,i,1);
-    if(sc.s>=MINB){
-      const stop=sc.x.ext-.5*P.A[i];if(!(stop<b.c))continue;
-      T={i,t0:b.t,entry:b.c,stop,left:1,out:0,score:sc.s,ew:sc.ew,top:sc.x.H};lastB={i,s:sc.s,ew:sc.ew};
+    if(opt.trend&&!(P.S[i]!=null&&b.c>P.S[i]))continue;
+    const x=sc(i,1);
+    if(x.s>=MINB){
+      const stop=x.x.ext-.5*P.A[i];if(!(stop<b.c))continue;
+      T={i,t0:b.t,entry:b.c,stop,hc:b.c,left:1,out:0,score:x.s,ew:x.ew,top:x.x.H};lastB={i,s:x.s,ew:x.ew};
     }
   }
   return{trades,open:T,done,lastB,lastS,P};
 }
 /* one state for the screen */
 function signal(bars){
-  const r=replay(bars),n=bars.length-1,P=r.P,b=bars[n],cur=b.c,a=P.A[n],T=r.open,D=r.done,base={trades:r.trades};
+  const r=replay(bars,SPOT_OPT.o),n=bars.length-1,P=r.P,b=bars[n],cur=b.c,a=P.A[n],T=r.open,D=r.done,base={trades:r.trades};
   const lo=Math.max(0,n-LOOK);let H=-Infinity,L=Infinity;for(let k=lo;k<=n;k++){if(bars[k].h>H)H=bars[k].h;if(bars[k].l<L)L=bars[k].l}
-  const c0={cur,rsi:P.R[n],atr:a,hi:H,lo:L,trend:P.S[n]==null?0:cur>P.S[n]?1:-1,buyAt:H-DEPTH*a,sellAt:L+DEPTH*a};
+  const c0={cur,rsi:P.R[n],atr:a,hi:H,lo:L,trend:P.S[n]==null?0:cur>P.S[n]?1:-1,buyAt:H-DEPTH*a<cur?H-DEPTH*a:null,sellAt:L+DEPTH*a>cur?L+DEPTH*a:null};
   const lv=t=>({entry:t.entry,stop:t.stop,top:t.top,at:t.t0,i:t.i,score:t.score,ew:t.ew});
   if(T&&n-T.i<FRESH)return Object.assign(base,c0,lv(T),{state:'buy',age:n-T.i});
   if(r.lastS&&n-r.lastS.i<FRESH)return Object.assign(base,c0,{state:'sell',held:!!(D&&D.how==='top'&&D.end===r.lastS.i),score:r.lastS.s,ew:r.lastS.ew,age:n-r.lastS.i},D&&D.end===r.lastS.i?{entry:D.entry,stop:D.stop,xp:D.xp,at:D.t0}:{});
@@ -97,6 +103,6 @@ function stats(trades){
   const m=trades.reduce((s,t)=>s+t.R,0)/n,sd=Math.sqrt(trades.reduce((s,t)=>s+(t.R-m)**2,0)/Math.max(1,n-1));
   return{n,win:100*trades.filter(t=>t.ret>0).length/n,avgR:m,low:m-1.96*sd/Math.sqrt(n),ret:100*trades.reduce((s,t)=>s+t.ret,0)/n};
 }
-return{signal,replay,stats,FEE,WARM,MINB,MINS};
+return{signal,replay,stats,FEE,WARM,MINB,MINS,VARIANTS};
 })();
 if(typeof module!=='undefined')module.exports=SPOT;

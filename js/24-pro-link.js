@@ -56,7 +56,7 @@ function draw(g){
   const lv=[g.hi,g.lo];
   ray(g.hi,RED,1);lab('Top area',g.hi,RED);ray(g.lo,GREEN,1);lab('Bottom area',g.lo,GREEN);
   if(g.stop!=null&&g.state!=='sell'){ray(g.stop,RED,0);lab('Stop',g.stop,RED);lv.push(g.stop)}
-  if(g.state==='wait'){ray(g.buyAt,GREEN,0);lab('Buy watch',g.buyAt,GREEN);ray(g.sellAt,RED,0);lab('Sell watch',g.sellAt,RED);lv.push(g.buyAt,g.sellAt)}
+  if(g.state==='wait'){if(g.buyAt!=null){ray(g.buyAt,GREEN,0);lab('Buy watch',g.buyAt,GREEN);lv.push(g.buyAt)}if(g.sellAt!=null){ray(g.sellAt,RED,0);lab('Sell watch',g.sellAt,RED);lv.push(g.sellAt)}}
   if(g.at!=null&&g.entry)add(Object.assign(newD('text',[{t:g.at,p:g.entry}]),{c:BLUE,s:'Bought'}));
   if(g.state==='sell')lab('Top',g.cur,RED,BARS[n0].t);
   (g.trades||[]).slice(-10).forEach(t=>{add(Object.assign(newD('text',[{t:t.t0,p:t.entry}]),{c:GREEN,s:'Buy'}));add(Object.assign(newD('text',[{t:t.t1,p:t.xp}]),{c:RED,s:t.how==='top'?'Sell':'Stop'}))});
@@ -80,7 +80,7 @@ function words(g){
   if(g.state==='exit')return['The stop was broken',`A ${tf} candle closed below ${pr(g.stop)}. Sell what you hold. Wait for the next bottom.`];
   if(g.lean>0)return['Near a bottom',`Not confirmed yet. Buy only after a ${tf} candle closes above ${pr(g.trigger)}.`];
   if(g.lean<0)return['Near a top',`Not confirmed yet. If you hold, sell after a ${tf} candle closes below ${pr(g.trigger)}. Do not buy here.`];
-  return['Mid-range: wait',`No bottom or top now. Buy watch at ${pr(g.buyAt)} or lower. Sell watch at ${pr(g.sellAt)} or higher.`];
+  return['Mid-range: wait',`No bottom or top now.${g.buyAt!=null?` Buy watch at ${pr(g.buyAt)} or lower.`:''}${g.sellAt!=null?` Sell watch at ${pr(g.sellAt)} or higher.`:''}`];
 }
 /* ----- Test: the same rules on real past prices of several coins ----- */
 const BIV={6048e5:'1w',9e5:'15m',18e5:'30m',36e5:'1h',72e5:'2h',144e5:'4h',216e5:'6h',288e5:'8h',432e5:'12h',864e5:'1d',6e4:'1m',18e4:'3m',3e5:'5m'};
@@ -91,7 +91,7 @@ function startTest(){
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
   const syms=[...new Set([own,'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT'])].slice(0,6);
   T.step='Loading past prices…';
-  T.w=new Worker('js/27-test-worker.js?v=20270110');
+  T.w=new Worker('js/27-test-worker.js?v=20270112');
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
     else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length)T.res=m.done;else T.err='Could not load past prices. Check your connection and try again.'}
@@ -112,6 +112,7 @@ function testView(){
   return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+
     `<div class="g"><span>Trades closed</span><b>${n}</b>${n?`<span>Made money</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade, after fees</span><b>${a.ret>=0?'+':''}${a.ret.toFixed(2)}%</b><span>Older half / newer half</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
     `<div class="n"><b>Following signals vs buy and hold</b></div><div class="g">${rows}</div>`+
+    (r.variants?`<div class="n"><b>Rule variants (after fees)</b></div><div class="g">${r.variants.map(v=>`<span>${esc(v.name)} · ${v.all.n} trades</span><b>${v.all.n?(v.all.ret>=0?'+':'')+v.all.ret.toFixed(2)+'% · newest 30%: '+(v.new.n?(v.new.ret>=0?'+':'')+v.new.ret.toFixed(2)+'%':'–')+' · beat holding '+v.beat+'/'+r.coins.length:'–'}</b>`).join('')}</div>`:'')+
     `<div class="n">Binance prices, ${esc(S.tf)}, ${d(Math.min(...r.coins.map(c=>c.from)))} to ${d(Math.max(...r.coins.map(c=>c.to)))}. Past results don't promise future ones.</div>`;
 }
 /* the panel */
@@ -121,7 +122,7 @@ function panel(){
   const base=S.sym.replace(/(USDT|USDC|FDUSD|BUSD|USD|EUR|GBP|BTC|ETH)$/,'')||'units';
   const rw=[];
   if(g.entry)rw.push(['Bought at',pr(g.entry),''],['Stop (candle close)',pr(g.stop),RED],['Recent top',pr(g.top||g.hi),GREEN]);
-  else rw.push(['Buy watch (at or below)',pr(g.buyAt),GREEN],['Sell watch (at or above)',pr(g.sellAt),RED]);
+  else{if(g.buyAt!=null)rw.push(['Buy watch (at or below)',pr(g.buyAt),GREEN]);if(g.sellAt!=null)rw.push(['Sell watch (at or above)',pr(g.sellAt),RED])}
   rw.push(['RSI / trend',g.rsi.toFixed(0)+' / '+(g.trend>0?'up':g.trend<0?'down':'–'),'']);
   if(g.score!=null)rw.push(['Signal strength',g.score+' of 10'+(g.ew?' · wave count agrees':''),'']);
   const grid=`<div class="g">${rw.map(r=>`<span>${r[0]}</span><b${r[2]?` style="color:${r[2]}"`:''}>${r[1]}</b>`).join('')}</div>`;

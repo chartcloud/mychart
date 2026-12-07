@@ -1,6 +1,6 @@
 "use strict";
 /* Runs the Test button off the screen thread: real past Binance prices, the same rules as the Pro panel, after fees. */
-importScripts('22-elliott-auto.js?v=20270111','25-spot.js?v=20270110');
+importScripts('22-elliott-auto.js?v=20270114','25-spot.js?v=20270112');
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'],COUNT=5000,WARM=SPOT.WARM;
 async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
 async function history(sym,iv){
@@ -19,15 +19,21 @@ function money(r,bars){
   return m-1;
 }
 onmessage=async e=>{
-  const{syms,iv}=e.data,all=[],early=[],late=[],coins=[];
+  const{syms,iv}=e.data,V=SPOT.VARIANTS.map(v=>({name:v[0],opt:v[1],all:[],early:[],late:[],nw:[],beat:0})),coins=[];
   for(let k=0;k<syms.length;k++){
     postMessage({step:`Testing ${syms[k]} (${k+1} of ${syms.length})…`});
     try{
       const bars=await history(syms[k],iv);if(bars.length<WARM+100)continue;
-      const r=SPOT.replay(bars),mid=(WARM+bars.length)/2;
-      for(const t of r.trades){all.push(t);(t.i<mid?early:late).push(t)}
-      coins.push({sym:syms[k],n:r.trades.length,sys:money(r,bars),hold:bars[bars.length-1].c*(1-SPOT.FEE)/(bars[WARM].c*(1+SPOT.FEE))-1,from:bars[WARM].t,to:bars[bars.length-1].t});
+      const mid=(WARM+bars.length)/2,cut=bars.length*.7,cache={},hold=bars[bars.length-1].c*(1-SPOT.FEE)/(bars[WARM].c*(1+SPOT.FEE))-1;
+      V.forEach((v,j)=>{
+        const r=SPOT.replay(bars,v.opt,cache),m=money(r,bars);
+        for(const t of r.trades){v.all.push(t);(t.i<mid?v.early:v.late).push(t);if(t.i>=cut)v.nw.push(t)}
+        if(m>hold)v.beat++;
+        if(j===0)coins.push({sym:syms[k],n:r.trades.length,sys:m,hold,from:bars[WARM].t,to:bars[bars.length-1].t});
+      });
     }catch(x){}
   }
-  postMessage({done:{coins,all:SPOT.stats(all),early:SPOT.stats(early),late:SPOT.stats(late),won:all.filter(t=>t.ret>0).length}});
+  const b=V[0];
+  postMessage({done:{coins,all:SPOT.stats(b.all),early:SPOT.stats(b.early),late:SPOT.stats(b.late),won:b.all.filter(t=>t.ret>0).length,
+    variants:V.map(v=>({name:v.name,all:SPOT.stats(v.all),new:SPOT.stats(v.nw),beat:v.beat}))}});
 };

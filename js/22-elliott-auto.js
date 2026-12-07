@@ -98,7 +98,13 @@ function evalCorr(Qi,Qc,dir){
 /* what is most likely next: the standard Fibonacci target, the move after it, and the level that kills the count */
 function project(c,pre,bars){
   const dir=c.dir,Q=c.pts,v=Q.map(q=>q.v*dir),mk=x=>pre.inv(x*dir),legs=[],alts=[];let inv=null,zone=null;
-  const push=(x,l,a)=>{const y=mk(x),c0=mk(v[v.length-1]);if(!(y>0)||!isFinite(y)||y/c0<.2||y/c0>5)return;(a?alts:legs).push({v:x,p:y,l})};
+  /* reality check: a target more than 8 ATR from where price is (or from the previous target) is dropped. The measured odds of touching a level that far away are about 14% even over 48 candles */
+  const AT=pre.A[pre.A.length-1]||0,CAPK=8;let dead=false,far=null;
+  const push=(x,l,a)=>{const y=mk(x),c0=mk(v[v.length-1]);if(!(y>0)||!isFinite(y)||y/c0<.2||y/c0>5)return;
+    if(!a){if(dead)return;const ref=legs.length?legs[legs.length-1].v:v[v.length-1];
+      if(AT>0&&Math.abs(x-ref)>CAPK*AT){if(!legs.length)far={p:y,l,k:Math.abs(x-ref)/AT};dead=true;return}}
+    else if(AT>0&&Math.abs(x-v[v.length-1])>CAPK*AT)return;
+    (a?alts:legs).push({v:x,p:y,l})};
   const L1=v[1]-v[0],cur=v[v.length-1];
   const first=(list,test)=>list.find(test)||null;
   if(c.kind==='impulse'){
@@ -145,7 +151,7 @@ function project(c,pre,bars){
   }
   const idx=Q.map(q=>q.i),dur=[];for(let i=1;i<idx.length;i++)dur.push(Math.max(1,idx[i]-idx[i-1]));
   const md=Math.max(3,Math.round(med(dur)));
-  return{legs,alts,zone,inv:inv&&{v:inv.v,p:mk(inv.v),l:inv.l},md,curDir:legs.length?(legs[0].v>cur?1:-1)*dir:0};
+  return{legs,alts,zone,far,inv:inv&&{v:inv.v,p:mk(inv.v),l:inv.l},md,curDir:legs.length?(legs[0].v>cur?1:-1)*dir:0};
 }
 
 /* Search every rule-valid wave sequence that ends on the latest swing, at any start and any size, then grade it.
@@ -343,7 +349,7 @@ function htf(b,k){const n=b.length,out=[];let g=null,cur=null;
   return out}
 const hk=iv=>iv<=36e5?4:iv<=144e5?6:iv<=288e5?3:iv<=864e5?7:4;
 const lbl=ms=>ms>=6048e5?Math.round(ms/6048e5)+'W':ms>=864e5?Math.round(ms/864e5)+'D':ms>=36e5?Math.round(ms/36e5)+'h':Math.round(ms/6e4)+'m';
-return{run:runMulti,trendDir,zigzag,prep,TH,htf,hk,lbl};
+return{run:runMulti,project,trendDir,zigzag,prep,TH,htf,hk,lbl};
 })();
 if(typeof module!=='undefined')module.exports=EWE;
 
@@ -359,7 +365,7 @@ function startT(){
   if(!iv){T.err='Pick 1h, 4h, 1D or 1W to run the test.';return}
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT'),syms=[...new Set([own,'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT'])].slice(0,8);
   T.step='Loading past prices…';
-  try{T.w=new Worker('js/28-ew-test-worker.js?v=20270111')}catch(e){T.err='The test could not start.';return}
+  try{T.w=new Worker('js/28-ew-test-worker.js?v=20270114')}catch(e){T.err='The test could not start.';return}
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
     else{stopT();T.step='';if(m.done.all){T.res=m.done;try{localStorage.setItem('ewCal_'+IV/1000,JSON.stringify({by:m.done.by,vote:m.done.vote,all:m.done.all,built:m.done.built}))}catch(x){}}else T.err='Could not load past prices or find counts. Check your connection and try again.'}
@@ -373,7 +379,7 @@ function testBox(){
   const line=(nm,s)=>s?`${nm}: right <b>${Math.round(s.right)}%</b> vs ${Math.round(s.chance)}% by chance (${s.n} cases)`:`${nm}: no cases`;
   const cv=r.vote.confirmed,good=cv&&cv.n>=30&&cv.right-cv.chance>1.5*cv.moe,tiny=!cv||cv.n<30;
   return`<div class="r2"><b class="fit ${good?'g':tiny?'a':'w'}">${good?'Confirmed calls beat chance':tiny?'Too few confirmed calls to judge':'No proven edge: do not trade on direction'}</b></div>`+
-   `<div class="r2">${line('All counts',r.all)}<br>${line('Confirmed',r.vote.confirmed)}<br>${line('Leaning',r.vote.lean)}<br>${line('No call',r.vote.mixed)}<br>A count was found at <b>${Math.round(100*r.got/Math.max(1,r.tried))}%</b> of tested moments. ${r.coins.length} coins, next ${r.horizon} candles after each prediction, only past candles used. Saved on this device for this timeframe.</div>`;
+   `<div class="r2">${line('All counts',r.all)}<br>${line('Confirmed',r.vote.confirmed)}<br>${line('Leaning',r.vote.lean)}<br>${line('No call',r.vote.mixed)}<br>New engine: count found at <b>${Math.round(100*r.got/Math.max(1,r.tried))}%</b> of tested moments.${r.old?`<br>Old engine (before the updates): count found at <b>${Math.round(100*r.old.got/Math.max(1,r.tried))}%</b>, direction ${r.old.all?`right <b>${Math.round(r.old.all.right)}%</b> vs ${Math.round(r.old.all.chance)}% by chance (${r.old.all.n} cases)`:'no cases'}.`:''} ${r.coins.length} coins, next ${r.horizon} candles after each prediction, only past candles used. Saved on this device for this timeframe.</div>`;
 }
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
 const pr=x=>fmt(x);
@@ -432,6 +438,7 @@ function paint(){
   if(S.hide){S.hide=false;saveS();sideIcons()}
   saveDR();select(null);NEED=1;panel();
 }
+const farTxt=(c,n)=>`No realistic target: the usual level (${wl(c,n.far.l)} at ${pr(n.far.p)}) is ${Math.round(n.far.k)} ATR away, too far to expect`;
 function voteRow(c){                              /* direction is only called when trend, bigger chart and the other counts agree */
   const v=c.vote,K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let out;
   const a=v&&v.d?(v.d>0?'▲':'▼'):'';
@@ -451,7 +458,7 @@ function panelDetail(){
   let r2='';
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
-    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
+    r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
   ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
@@ -502,7 +509,7 @@ function panel(){
     const z=n.zone;
     rows.push(`<b>${ex}:</b> ${d0} to ${z?`zone <b>${pr(z.a)} – ${pr(z.b)}</b>${z.cp?` (first checkpoint ${pr(z.cp)})`:''}`:`<b>${pr(g[0].p)}</b>`}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
     more.push(`First level is ${lvl(g[0].p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
-  else rows.push(`<b>${ex}:</b> no clear level ahead of price`);
+  else rows.push(n.far?`<b>${ex}:</b> ${farTxt(c,n)}`:`<b>${ex}:</b> no clear level ahead of price`);
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
   if(c.draft)rows.push('<span style="color:#f23645">Choppy price: this is a rough count, not a signal</span>');
   if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
