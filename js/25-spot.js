@@ -39,6 +39,9 @@ function bottomAt(b,P,i){
   return rmin<=30&&L<=older&&x.c>x.o&&x.c>q.h&&P.R[i]>P.R[i-1]&&x.c-L<=2.5*a;
 }
 function buyAt(b,P,i,opt){
+  /* test options: low = bottom buys even under the averages; ext = no buy further than this many ATR above the 20 average */
+  if(opt.low&&!upAt(b,P,i)&&bottomAt(b,P,i)){const a=P.A[i],c=b[i].c;let m=Infinity;for(let k=i-5;k<=i;k++)if(b[k].l<m)m=b[k].l;const stop=Math.max(Math.min(m-.5*a,c-1.5*a),c-4.5*a);return stop<c?{kind:'bottom',stop}:null}
+  if(opt.ext&&b[i].c-P.E20[i]>opt.ext*P.A[i])return null;
   if(opt.reg&&(i<200||b[i].c<=P.E200[i]))return null;   /* reg: only buy while price is above its 200-candle average (big-picture uptrend) */
   if(!upAt(b,P,i)){
     if(!opt.bot||!bottomAt(b,P,i))return null;
@@ -66,10 +69,13 @@ function replay(bars,opt,cache){
     const b=bars[i];
     if(T){
       T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-(opt.tr||TRAIL)*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
-      if(b.c<T.stop||(opt.xe&&b.c<P.E50[i])){   /* xe: also sell when a candle closes under the 50 average */
+      if(b.c>P.E50[i])T.armed=1;
+      T.under=b.c<P.E50[i]?(T.under||0)+1:0;
+      const xe=opt.xe&&T.under>=(opt.x2?2:1)&&(!opt.low||T.kind!=='bottom'||T.armed);   /* x2: needs 2 closes under the 50 average. A low buy starts under it, so it waits until price has been above */
+      if(b.c<T.stop||xe){   /* xe: also sell when a candle closes under the 50 average */
         T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':'trend';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
-        trades.push(T);done=T;T=null;cool=i+COOL;
+        trades.push(T);done=T;T=null;cool=i+(opt.cool||COOL);
       }
       continue;
     }

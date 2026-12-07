@@ -41,7 +41,12 @@ for(const tfn of folders){
     ['K D + sell under 50 average',Object.assign({},SPOT.DEFAULT,{bot:0,xe:1})],
     ['L D + breakouts need volume',Object.assign({},SPOT.DEFAULT,{bot:0,vol:1})],
     ['M D + 200 average + sell under 50',Object.assign({},SPOT.DEFAULT,{bot:0,reg:1,xe:1})],
-    ['N D + 200 avg + 50 sell + volume',Object.assign({},SPOT.DEFAULT,{bot:0,reg:1,xe:1,vol:1})]];
+    ['N D + 200 avg + 50 sell + volume',Object.assign({},SPOT.DEFAULT,{bot:0,reg:1,xe:1,vol:1})],
+    ['O M + sell needs 2 closes under 50',Object.assign({},SPOT.BEST,{x2:1})],
+    ['P M + wait 10 candles after a sell',Object.assign({},SPOT.BEST,{cool:10})],
+    ['Q M + no buy far above 20 average',Object.assign({},SPOT.BEST,{ext:2})],
+    ['R M + buy lows',Object.assign({},SPOT.BEST,{low:1})],
+    ['S M + all four fixes',Object.assign({},SPOT.BEST,{x2:1,cool:10,ext:2,low:1})]];
   console.log('  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)');
   for(const [nm,o] of VAR){const U=[];let pos=0;
     for(const bars of ALL){const cut=bars.length*.7,tr=SPOT.replay(bars,o).trades.filter(t=>t.i>=cut);U.push(...tr);if(tr.reduce((x,t)=>x*(1+t.ret),1)>1)pos++}
