@@ -129,13 +129,23 @@ function cloudView(){
     `<div>${cl.length} closed, ${won} won${cl.length?`, average ${pc(avg)}`:''}. ${op.length} open.</div>${op2}`+
     (sc?(sc.none?'<div>Weekly Auto: too few trades to pick.</div>':`<div style="margin-top:4px"><b>Weekly Auto</b> (${ago(sc.at)}): <b style="color:${sc.verdict==='Passed'?GREEN:sc.verdict==='Failed'?RED:'#e08a00'}">${sc.verdict}</b><br><span style="margin-left:8px">${esc(sc.variant)} · ${sc.picked.length} coins · new prices ${sc.unseen.n?pc(sc.unseen.ret):'–'} · wins vs losses ${sc.unseen.n?(sc.unseen.pf>=99?'99+':sc.unseen.pf.toFixed(2)):'–'}</span></div>`):'')+`</div>`;
 }
+function ewView(){
+  const H=window.EW_HIST||[];
+  if(!H.length)return`<div class="ex"><div><b>Elliott accuracy, month by month</b></div><div>No monthly check yet. It runs by itself on the 1st of each month once monthly.yml is added on GitHub.</div></div>`;
+  const a=H[H.length-1],b=H[H.length-2],f=x=>x.unRight==null?'–':x.unRight.toFixed(0)+'% (chance '+x.unChance.toFixed(0)+'%)';
+  const trend=!b||b.unRight==null||a.unRight==null?'':a.unRight>b.unRight+2?'Better than last month.':a.unRight<b.unRight-2?'Worse than last month.':'About the same as last month.';
+  return`<div class="ex"><div><b>Elliott accuracy, month by month</b></div>`+
+   `<div>${esc(a.built)}: right ${f(a)} on new prices, ${a.unN} cases${a.used?'':' · <b style="color:#e08a00">not used: '+esc(a.why)+'</b>'}</div>`+
+   (b?`<div>${esc(b.built)}: right ${f(b)}</div>`:'')+(trend?`<div>${trend}</div>`:'')+
+   `<div>Near chance means no edge. The wave rules never change by themselves.</div></div>`;
+}
 function logView(){
   const L=jget('pro_paper'),H=jget('pro_hist'),cl=L.filter(x=>!x.open),op=L.filter(x=>x.open),won=cl.filter(x=>x.ret>0).length;
   const avg=cl.length?100*cl.reduce((a,x)=>a+x.ret,0)/cl.length:0,first=L.length?Math.min(...L.map(x=>x.t0)):0,day=first?Math.min(90,Math.floor((Date.now()-first)/864e5)+1):0;
   const pc=x=>(x>=0?'+':'')+x.toFixed(1)+'%';
   const pl=L.slice(-6).reverse().map(x=>`<div>${esc(x.sym)} ${esc(x.tf)} · ${dshort(x.t0)} · buy ${pr(x.entry)} → ${x.open?'<b>still open</b>':`<b style="color:${x.ret>0?GREEN:RED}">${pc(x.ret*100)}</b> (${x.how==='top'?'sell signal':'stop hit'})`}</div>`).join('')||'<div>No paper trades yet. When a Buy signal shows while this panel is open, it is logged here.</div>';
   const hl=H.slice(-5).reverse().map(x=>`<div>${dshort(x.t)} · ${x.k} · ${esc(x.tf)} · ${x.coins} coins · <b style="color:${x.v==='Passed'?GREEN:x.v==='Failed'?RED:'#e08a00'}">${x.v}</b><br><span style="margin-left:8px">average ${pc(x.ret)} · usual ${pc(x.med)} · wins vs losses ${x.pf>=99?'99+':x.pf.toFixed(2)} · worst loss streak -${(x.dd*100).toFixed(0)}%</span></div>`).join('')||'<div>No saved tests yet.</div>';
-  return cloudView()+`<div class="ex"><div><b>Paper log on this phone (only while the panel is open)</b>${day?` · day ${day} of 90`:''}</div>`+
+  return cloudView()+ewView()+`<div class="ex"><div><b>Paper log on this phone (only while the panel is open)</b>${day?` · day ${day} of 90`:''}</div>`+
    (L.length?`<div>${cl.length} closed, ${won} won${cl.length?`, average ${pc(avg)}`:''}. ${op.length} still open.</div>`:'')+pl+
    `<div style="margin-top:4px"><b>Saved tests</b> (last 5)</div>${hl}`+
    `<div class="in"><button data-a="clearlog">Clear log</button></div></div>`;
