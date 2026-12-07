@@ -156,7 +156,7 @@ function stopScan(){if(A.w){A.w.terminate();A.w=null}A.step='';A.res=null;A.err=
 function startScan(){
   stopScan();const iv=BIV[IV];if(!iv){A.err='Pick 1h, 4h, 1D or 1W to run the scan.';return}
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
-  A.step='Loading past prices…';A.w=new Worker('js/27-test-worker.js?v=20270202');
+  A.step='Loading past prices…';A.w=new Worker('js/27-test-worker.js?v=20270207');
   A.w.onmessage=e=>{const m=e.data;
     if(m.step)A.step=m.step;
     else{A.w.terminate();A.w=null;A.step='';if(m.done.none)A.err='Too few trades to pick anything. Try 1D, or the Test with more coins.';else{A.res=m.done;saveAuto(A.res)}}
@@ -200,7 +200,7 @@ function startTest(){
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
   const syms=coinList(own);
   T.step='Loading past prices…';
-  T.w=new Worker('js/27-test-worker.js?v=20270202');
+  T.w=new Worker('js/27-test-worker.js?v=20270207');
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
     else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length){T.res=m.done;saveTest(T.res)}else T.err='Could not load past prices. Check your connection and try again.'}

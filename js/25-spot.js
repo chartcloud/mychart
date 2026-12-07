@@ -6,7 +6,8 @@
    The wave count is a helper, never a gate, so the screen is not stuck on "cash". */
 const SPOT=(function(){
 const E=typeof EWE!=='undefined'?EWE:require('./22-elliott-auto.js');
-const SPOT_OPT={o:{}},FEE=.001,WARM=120,FRESH=3,WIN=600,LOOK=50,MINB=5,MINS=5,COOL=3,DEPTH=3;
+/* DEFAULT is what the screen uses: no new buys while price is under its 100-candle average */
+const DEFAULT={trend:1},SPOT_OPT={o:DEFAULT},FEE=.001,WARM=120,FRESH=3,WIN=600,LOOK=50,MINB=5,MINS=5,COOL=3,DEPTH=3;
 
 function prep(b){
   const n=b.length,A=[],R=[],S=[],VA=[],C=[],V=[];let a=0,ag=0,al=0,cs=0,cv=0;
@@ -57,9 +58,12 @@ function score(bars,P,i,side){
 }
 /* options: trend = no buys while price is under its 100-candle average; trail = in an uptrend ignore top signals and sell only on a trailing stop (highest close minus 3 ATR).
    The cache lets several variants share the same wave-count work. */
-const VARIANTS=[['Normal',{}],['Skip falling markets',{trend:1}],['Stay in rising markets',{trail:1}],['Skip falling + stay in rising',{trend:1,trail:1}],['Only when Bitcoin is rising',{btc:1}],['All three together',{trend:1,trail:1,btc:1}]];
+/* more options: pause = after a STOP wait this many candles before buying again; confirm = after a bottom signal wait (up to 8 candles) for a candle that closes above the signal candle's high without making a new low;
+   min = only signals with this score or more (of 10). Variant 0 is what the screen shows now. */
+const VARIANTS=[['As shown now: skip falling markets',DEFAULT],['Old way: buy in any market',{}],['Stay in rising markets',{trail:1}],['Skip falling + stay in rising',{trend:1,trail:1}],['Only when Bitcoin is rising',{btc:1}],['All three together',{trend:1,trail:1,btc:1}],
+  ['Skip falling + pause after a stop',{trend:1,pause:10}],['Skip falling + wait for proof',{trend:1,confirm:1}],['Skip falling + strong signals only',{trend:1,min:8}],['All four fixes',{trend:1,trail:1,pause:10,confirm:1,min:8}]];
 function replay(bars,opt,cache){
-  opt=opt||{};cache=cache||{};const n=bars.length,P=cache.P||(cache.P=prep(bars)),sm=cache.sm||(cache.sm=new Map()),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null;
+  opt=opt||{};cache=cache||{};const n=bars.length,P=cache.P||(cache.P=prep(bars)),sm=cache.sm||(cache.sm=new Map()),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null,pend=null;
   const sc=(i,side)=>{const k=i*2+(side>0?1:0);let v=sm.get(k);if(!v){v=score(bars,P,i,side);sm.set(k,v)}return v};
   for(let i=Math.min(WARM,n-1);i<n;i++){
     const b=bars[i],near=i>=n-FRESH;
@@ -70,16 +74,22 @@ function replay(bars,opt,cache){
       else{const x=sc(i,-1);if(x.s>=MINS){lastS={i,s:x.s,ew:x.ew};if(!(opt.trail&&P.S[i]!=null&&b.c>P.S[i]))how='top'}}
       if(how){T.out+=T.left*b.c;T.left=0;T.end=i;T.how=how;T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop)/T.entry;T.R=d>.002?T.ret/d:T.ret;
-        trades.push(T);done=T;T=null;cool=i+COOL}
+        trades.push(T);done=T;T=null;cool=i+(how==='stop'&&opt.pause?opt.pause:COOL)}
       continue;
     }
     if(near){const x=sc(i,-1);if(x.s>=MINS)lastS={i,s:x.s,ew:x.ew}}
+    if(pend&&(i>pend.i+8||b.l<pend.L))pend=null;
     if(i<cool)continue;
     if(opt.trend&&!(P.S[i]!=null&&b.c>P.S[i]))continue;
     if(typeof opt.btc==='function'&&!opt.btc(b.t))continue;   /* Bitcoin must be in an uptrend (same candle, no peeking ahead) */
+    if(pend&&b.c>bars[pend.i].h&&pend.stop<b.c){   /* proof: closed above the signal candle's high, no new low since */
+      T={i,t0:b.t,entry:b.c,stop:pend.stop,hc:b.c,left:1,out:0,score:pend.s,ew:pend.ew,top:pend.top};lastB={i,s:pend.s,ew:pend.ew};pend=null;continue;
+    }
+    if(pend)continue;
     const x=sc(i,1);
-    if(x.s>=MINB){
+    if(x.s>=(opt.min||MINB)){
       const stop=x.x.ext-.5*P.A[i];if(!(stop<b.c))continue;
+      if(opt.confirm){pend={i,L:x.x.ext,stop,s:x.s,ew:x.ew,top:x.x.H};continue}
       T={i,t0:b.t,entry:b.c,stop,hc:b.c,left:1,out:0,score:x.s,ew:x.ew,top:x.x.H};lastB={i,s:x.s,ew:x.ew};
     }
   }
@@ -109,6 +119,6 @@ function stats(trades){
 }
 /* biggest fall of the money after a peak, trading one coin with all the money (trades in time order) */
 function drawdown(trades){let e=1,pk=1,dd=0;for(const t of trades){e*=1+t.ret;if(e>pk)pk=e;const d=(pk-e)/pk;if(d>dd)dd=d}return dd}
-return{signal,replay,stats,drawdown,FEE,WARM,MINB,MINS,VARIANTS};
+return{signal,replay,stats,drawdown,FEE,WARM,MINB,MINS,VARIANTS,DEFAULT};
 })();
 if(typeof module!=='undefined')module.exports=SPOT;
