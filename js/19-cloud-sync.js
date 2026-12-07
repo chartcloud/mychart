@@ -1,7 +1,7 @@
 /* ===== Cloud sync (Supabase) — fill these two values, see SETUP.md ===== */
 const SUPABASE_URL='https://smwuzzpyqkoeetyflrte.supabase.co',SUPABASE_KEY='sb_publishable_VToaR7fZF7eoA4Jna7RKTQ_PHTNTV83';
 (()=>{
-const KEYS=k=>/^(cv_state|cfg|ind|dr_.+)$/.test(k),TS='cv_sync_ts';
+const KEYS=k=>/^(cv_state|cfg|ind|pro_hist|pro_paper|dr_.+)$/.test(k),TS='cv_sync_ts';
 let sb=null,user=null,timer=0,busy=false;
 const lsTs=()=>+localStorage.getItem(TS)||0;
 const collect=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEYS(k))o[k]=localStorage.getItem(k)}return o};

@@ -3,7 +3,7 @@
 (function(){
 const btn=$('#pro');if(!btn||typeof SPOT==='undefined')return;
 const GREEN='#089981',RED='#f23645',BLUE='#2962ff',GREY='#787b86',MAX=1500;
-const P={g:null,on:false,key:'',size:false,why:false,test:false,auto:false};
+const P={g:null,on:false,key:'',size:false,why:false,test:false,auto:false,help:false,log:false};
 const T={w:null,step:'',res:null,err:''},A={w:null,step:'',res:null,err:''};
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
 const pr=x=>fmt(x),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -85,6 +85,61 @@ function words(g){
 }
 /* ----- Test: the same rules on real past prices of several coins ----- */
 const BIV={6048e5:'1w',9e5:'15m',18e5:'30m',36e5:'1h',72e5:'2h',144e5:'4h',216e5:'6h',288e5:'8h',432e5:'12h',864e5:'1d',6e4:'1m',18e4:'3m',3e5:'5m'};
+function helpView(){
+  const w=[['Trade','one buy, then one sell.'],['Average per trade','all results added up, divided by the number of trades. A few big wins can make it look better than it is.'],['Usual trade','the middle result. Shows what a normal trade does.'],['Wins vs losses','money won divided by money lost. Below 1 = you lose. 1.5 or more = good.'],['Worst loss streak','the biggest fall your money took from a high point. -40% means 100 became 60.'],['Old / new prices','first half and second half of the history. Both should win.'],['New prices','prices the app did not use to choose. This is the honest test.'],['Just holding','buy once, never sell.'],['Sell if price closes below','your safety exit. It limits the loss when you are wrong.'],['Heat (0-100)','how stretched the price is. Low = beaten down, high = overheated.'],['Bitcoin rising','Bitcoin is above its recent average price.']];
+  return`<div class="ex">${w.map(x=>`<div><b>${x[0]}:</b> ${x[1]}</div>`).join('')}</div>`;
+}
+/* ----- saved history: every test / auto result, and a paper log of live buy signals (kept on this device, synced with your account) ----- */
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(window.cloudDirty)window.cloudDirty()}catch(e){}};
+const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'};
+const dshort=t=>new Date(t).toLocaleDateString('en',{day:'numeric',month:'short'});
+function saveTest(r){
+  const a=r.all,ok=a.n>=30&&a.low>0&&r.early.ret>0&&r.late.ret>0&&a.pf>=1.3;
+  jset('pro_hist',jget('pro_hist').concat([{t:Date.now(),k:'Test',sym:S.sym,tf:S.tf,coins:r.coins.length,v:a.n<30?'Too few trades':ok?'Passed':'Failed',n:a.n,ret:a.ret,med:a.med,pf:a.pf,dd:r.dd.worst}]).slice(-40));
+}
+function saveAuto(r){
+  const u=r.unSel,ok=u.n>=30&&u.ret>0&&u.pf>=1.3;
+  jset('pro_hist',jget('pro_hist').concat([{t:Date.now(),k:'Auto',sym:S.sym,tf:S.tf,coins:r.coins,v:!r.picked.length?'Nothing worked':u.n<30?'Too few trades':ok?'Passed':'Failed',n:u.n,ret:u.ret,med:u.med,pf:u.pf,dd:r.unDD}]).slice(-40));
+}
+function lastNote(){
+  const h=jget('pro_hist').filter(x=>x.tf===S.tf).pop();if(!h)return'<div class="n">Not tested on this timeframe yet. Press Test.</div>';
+  const d=Math.floor((Date.now()-h.t)/864e5);
+  return`<div class="n">Last ${h.k.toLowerCase()} on ${esc(S.tf)}: <b>${h.v}</b> (${ago(h.t)})${d>60?'. That is old, test again.':''}</div>`;
+}
+/* paper log: follows the same rules, no money. A buy signal is logged when you open this panel; it closes by itself when the rules say sell. */
+function paper(g){
+  try{
+    const L=jget('pro_paper'),sym=S.sym,tf=S.tf;let ch=false;
+    if(g.state==='buy'&&g.at!=null&&g.entry&&!L.some(x=>x.sym===sym&&x.tf===tf&&x.t0===g.at)){L.push({sym,tf,t0:g.at,entry:g.entry,stop:g.stop,open:1});ch=true}
+    for(const x of L){if(!x.open||x.sym!==sym||x.tf!==tf)continue;
+      const t=(g.trades||[]).find(q=>q.t0===x.t0&&q.how);
+      if(t){x.open=0;x.xp=t.xp;x.t1=t.t1;x.how=t.how;x.ret=t.ret;ch=true}}
+    if(ch)jset('pro_paper',L.slice(-200));
+  }catch(e){}
+}
+function cloudView(){
+  const D=window.DAILY;if(!D||!D.updated||D.updated<1e12)return`<div class="ex"><div><b>Runs by itself in the cloud</b></div><div>Not running yet. Add the daily.yml file on GitHub (see the steps) and results will appear here.</div></div>`;
+  const pc=x=>(x>=0?'+':'')+x.toFixed(1)+'%',P=(D.paper&&D.paper.trades)||[],cl=P.filter(x=>!x.open),op=P.filter(x=>x.open),won=cl.filter(x=>x.ret>0).length;
+  const avg=cl.length?100*cl.reduce((a,x)=>a+x.ret,0)/cl.length:0,day=Math.min(90,Math.floor((Date.now()-D.paper.start)/864e5)+1),sc=D.scan;
+  const stale=Date.now()-D.updated>3*864e5?'<div style="color:#e08a00">This is more than 3 days old. The daily run may have stopped.</div>':'';
+  const op2=op.slice(0,5).map(x=>`<div>${esc(x.sym)} · bought ${dshort(x.t0)} at ${pr(x.entry)}${x.last?` · now ${pc((x.last/x.entry-1)*100)}`:''}</div>`).join('');
+  return`<div class="ex"><div><b>Runs by itself in the cloud</b> · updated ${ago(D.updated)}</div>${stale}`+
+    `<div>Paper log: ${esc(D.paper.rule)}, ${D.paper.coins} coins, 1D, no money. Day ${day} of 90.</div>`+
+    `<div>${cl.length} closed, ${won} won${cl.length?`, average ${pc(avg)}`:''}. ${op.length} open.</div>${op2}`+
+    (sc?(sc.none?'<div>Weekly Auto: too few trades to pick.</div>':`<div style="margin-top:4px"><b>Weekly Auto</b> (${ago(sc.at)}): <b style="color:${sc.verdict==='Passed'?GREEN:sc.verdict==='Failed'?RED:'#e08a00'}">${sc.verdict}</b><br><span style="margin-left:8px">${esc(sc.variant)} · ${sc.picked.length} coins · new prices ${sc.unseen.n?pc(sc.unseen.ret):'–'} · wins vs losses ${sc.unseen.n?(sc.unseen.pf>=99?'99+':sc.unseen.pf.toFixed(2)):'–'}</span></div>`):'')+`</div>`;
+}
+function logView(){
+  const L=jget('pro_paper'),H=jget('pro_hist'),cl=L.filter(x=>!x.open),op=L.filter(x=>x.open),won=cl.filter(x=>x.ret>0).length;
+  const avg=cl.length?100*cl.reduce((a,x)=>a+x.ret,0)/cl.length:0,first=L.length?Math.min(...L.map(x=>x.t0)):0,day=first?Math.min(90,Math.floor((Date.now()-first)/864e5)+1):0;
+  const pc=x=>(x>=0?'+':'')+x.toFixed(1)+'%';
+  const pl=L.slice(-6).reverse().map(x=>`<div>${esc(x.sym)} ${esc(x.tf)} · ${dshort(x.t0)} · buy ${pr(x.entry)} → ${x.open?'<b>still open</b>':`<b style="color:${x.ret>0?GREEN:RED}">${pc(x.ret*100)}</b> (${x.how==='top'?'sell signal':'stop hit'})`}</div>`).join('')||'<div>No paper trades yet. When a Buy signal shows while this panel is open, it is logged here.</div>';
+  const hl=H.slice(-5).reverse().map(x=>`<div>${dshort(x.t)} · ${x.k} · ${esc(x.tf)} · ${x.coins} coins · <b style="color:${x.v==='Passed'?GREEN:x.v==='Failed'?RED:'#e08a00'}">${x.v}</b><br><span style="margin-left:8px">average ${pc(x.ret)} · usual ${pc(x.med)} · wins vs losses ${x.pf>=99?'99+':x.pf.toFixed(2)} · worst loss streak -${(x.dd*100).toFixed(0)}%</span></div>`).join('')||'<div>No saved tests yet.</div>';
+  return cloudView()+`<div class="ex"><div><b>Paper log on this phone (only while the panel is open)</b>${day?` · day ${day} of 90`:''}</div>`+
+   (L.length?`<div>${cl.length} closed, ${won} won${cl.length?`, average ${pc(avg)}`:''}. ${op.length} still open.</div>`:'')+pl+
+   `<div style="margin-top:4px"><b>Saved tests</b> (last 5)</div>${hl}`+
+   `<div class="in"><button data-a="clearlog">Clear log</button></div></div>`;
+}
 /* ----- Auto scan: pick rules + coins on old data only, then judge the pick on data it never saw ----- */
 const SCAN='BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT LTC TRX ATOM UNI NEAR BCH ETC XLM GALA SAND MANA APE LUNC FTT AXS ICP FIL EOS SHIB MATIC ALGO VET THETA CHZ ENJ FTM EGLD AAVE'.split(' ').map(x=>x+'USDT');
 function stopScan(){if(A.w){A.w.terminate();A.w=null}A.step='';A.res=null;A.err=''}
@@ -94,7 +149,7 @@ function startScan(){
   A.step='Loading past prices…';A.w=new Worker('js/27-test-worker.js?v=20270202');
   A.w.onmessage=e=>{const m=e.data;
     if(m.step)A.step=m.step;
-    else{A.w.terminate();A.w=null;A.step='';if(m.done.none)A.err='Too few trades to pick anything. Try 1D, or the Test with more coins.';else A.res=m.done}
+    else{A.w.terminate();A.w=null;A.step='';if(m.done.none)A.err='Too few trades to pick anything. Try 1D, or the Test with more coins.';else{A.res=m.done;saveAuto(A.res)}}
     if(P.on&&P.g){panel();place()}};
   A.w.onerror=()=>{stopScan();A.err='The scan could not run.';if(P.on&&P.g){panel();place()}};
   A.w.postMessage({scan:1,syms:[...new Set([own].concat(SCAN))],iv});
@@ -103,19 +158,19 @@ function autoView(){
   if(A.err)return`<div class="ex">${A.err}</div><div class="r3"><button data-a="rescan">Scan again</button></div>`;
   const r=A.res;if(!r)return`<div class="ex"><div>${A.step}</div><div>Testing about 40 coins. This can take many minutes on 1h. Keep this open.</div></div>`;
   const u=r.unSel,t=r.tuneSel,ok=u.n>=30&&u.ret>0&&u.pf>=1.3;
-  const [v,col,next]=!r.picked.length?['Nothing worked on old data','#e08a00','No coin passed. Do not trade this.']
-    :u.n<30?['Too few unseen trades','#e08a00','The pick cannot be judged. Try 1D.']
-    :ok?['The pick held up on unseen data',GREEN,'Still paper-trade it 90 days first.']
-    :['The pick did NOT hold up',RED,'It only looked good on old data. That was luck, not an edge.'];
+  const [v,col,next]=!r.picked.length?['No coin worked on old prices','#e08a00','Do not trade this.']
+    :u.n<30?['Too few trades to judge','#e08a00','Try the 1D timeframe.']
+    :ok?['The pick passed on new prices',GREEN,'Still practice 90 days with no real money.']
+    :['The pick failed on new prices',RED,'It only looked good on old prices. That was luck.'];
   const pcx=x=>(x>=0?'+':'')+x.toFixed(2)+'%',f=x=>x.n?pcx(x.ret):'–';
   const chips=r.picked.map(x=>x.replace('USDT','')).join(', ')||'none';
   return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+
-   `<div class="g"><span>Best rule set (old data)</span><b>${esc(r.variant)}</b><span>Coins that worked on old data</span><b>${r.picked.length} of ${r.coins}</b>`+
-   `<span>Old data (picked here)</span><b>${f(t)}</b><span>UNSEEN data (the real test)</span><b style="color:${u.n&&u.ret>0?GREEN:RED}">${f(u)}</b>`+
-   (u.n?`<span>Typical trade, unseen</span><b>${pcx(u.med)}</b><span>Money won ÷ lost, unseen</span><b>${u.pf>=99?'99+':u.pf.toFixed(2)}</b><span>Worst drop, unseen</span><b>-${(r.unDD*100).toFixed(0)}%</b><span>Beat holding</span><b>${r.beat} of ${r.picked.length}</b>`:'')+
-   `<span>Same rules on ALL coins, unseen</span><b>${f(r.unAll)}</b></div>`+
-   `<div class="n"><b>Picked:</b> ${esc(chips)}${r.skipped.length?`<br>Skipped (no data): ${esc(r.skipped.join(', ').replace(/USDT/g,''))}`:''}</div>`+
-   `<div class="n">Picking the best from old data always looks great on old data. Only the UNSEEN line counts.</div>`+
+   `<div class="g"><span>Best way (on old prices)</span><b>${esc(r.variant)}</b><span>Coins that worked before</span><b>${r.picked.length} of ${r.coins}</b>`+
+   `<span>Old prices (where it was picked)</span><b>${f(t)}</b><span>NEW prices (the real test)</span><b style="color:${u.n&&u.ret>0?GREEN:RED}">${f(u)}</b>`+
+   (u.n?`<span>Usual trade, new prices</span><b>${pcx(u.med)}</b><span>Wins vs losses, new prices</span><b>${u.pf>=99?'99+':u.pf.toFixed(2)}</b><span>Worst loss streak, new prices</span><b>-${(r.unDD*100).toFixed(0)}%</b><span>Beat holding</span><b>${r.beat} of ${r.picked.length}</b>`:'')+
+   `<span>Same way on ALL coins, new prices</span><b>${f(r.unAll)}</b></div>`+
+   `<div class="n"><b>Coins picked:</b> ${esc(chips)}${r.skipped.length?`<br>Not on Binance, skipped: ${esc(r.skipped.join(', ').replace(/USDT/g,''))}`:''}</div>`+
+   `<div class="n">Picking the best from old prices always looks great on old prices. Only the NEW prices line counts.</div>`+
    `<div class="r3">${r.picked.length?'<button data-a="usecoins">Use these coins in Test</button>':''}<button data-a="rescan">Scan again</button></div>`;
 }
 /* coins to test: your own chart's coin always comes first. Coins Binance no longer has are skipped and listed. */
@@ -138,7 +193,7 @@ function startTest(){
   T.w=new Worker('js/27-test-worker.js?v=20270202');
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
-    else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length)T.res=m.done;else T.err='Could not load past prices. Check your connection and try again.'}
+    else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length){T.res=m.done;saveTest(T.res)}else T.err='Could not load past prices. Check your connection and try again.'}
     if(P.on&&P.g){panel();place()}};
   T.w.onerror=()=>{stopTest();T.err='The test could not run.';if(P.on&&P.g){panel();place()}};
   T.w.postMessage({syms,iv});
@@ -156,19 +211,20 @@ function testView(){
   const a=r.all,n=a.n,d=t=>new Date(t).toLocaleDateString('en',{month:'short',year:'numeric'});
   const good=n>=30&&a.low>0&&r.early.ret>0&&r.late.ret>0&&a.pf>=1.3;
   const [v,col,next]=n<30?['Not enough trades to judge','#e08a00','Don\'t trade real money on it. Try another timeframe, such as 1h.']
-    :good?['Held up in this test',GREEN,'Next: try it on paper before using money.']
-    :['Did not hold up',RED,'Don\'t trade on these signals.'];
+    :good?['Passed the test',GREEN,'Next: practice with no real money first.']
+    :['Failed the test',RED,'Don\'t trade real money on these signals.'];
   const rows=r.coins.map(c=>`<span>${esc(c.sym)} · ${c.n} trades</span><b>${sg(c.sys)} vs ${sg(c.hold)}</b>`).join('');
-  const luck=n&&a.ret>0&&a.med<=0?'The average looks good only because a few big wins hide many small losses. Do not count on any single trade.':
-    n&&a.ret<=0?'':n&&a.pf<1.3?'Money won is not much bigger than money lost. That is thin after real-life costs.':'';
-  const vt=x=>x.all.n?`<small>typical trade ${pc(x.all.med)} · won/lost ${x.all.pf>=99?'99+':x.all.pf.toFixed(2)} · worst drop ${(x.dd.worst*100).toFixed(0)}%</small>`:'';
-  return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+
-    `<div class="g"><span>Trades closed</span><b>${n}</b>${n?`<span>Made money</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade, after fees</span><b>${pc(a.ret)}</b><span>Typical trade (the middle one)</span><b style="color:${a.med>=0?GREEN:RED}">${pc(a.med)}</b><span>Money won ÷ money lost (want above 1.5)</span><b style="color:${a.pf>=1.5?GREEN:a.pf>=1?'#e08a00':RED}">${a.pf>=99?'99+':a.pf.toFixed(2)}</b><span>Worst drop of your money (one coin)</span><b style="color:${r.dd.worst>.4?RED:r.dd.worst>.2?'#e08a00':GREEN}">-${(r.dd.worst*100).toFixed(0)}%</b><span>Older half / newer half</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
+  const luck=n&&a.ret>0&&a.med<=0?'The average looks good only because a few big wins hide many small losses. A normal trade loses.':
+    n&&a.ret<=0?'':n&&a.pf<1.3?'Wins are not much bigger than losses. Too thin to trust.':'';
+  const vt=x=>x.all.n?`<small>usual trade ${pc(x.all.med)} · wins vs losses ${x.all.pf>=99?'99+':x.all.pf.toFixed(2)} · worst loss streak ${(x.dd.worst*100).toFixed(0)}%</small>`:'';
+  const brief=n?`<div class="n"><b>In short:</b> out of 100 trades, about ${Math.round(a.win)} win. The average trade ${a.ret>=0?'gains':'loses'} ${Math.abs(a.ret).toFixed(1)}%. A usual trade ${a.med>=0?'gains':'loses'} ${Math.abs(a.med).toFixed(1)}%.</div>`:'';
+  return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+brief+
+    `<div class="g"><span>Trades tested</span><b>${n}</b>${n?`<span>Trades that won</span><b>${r.won} of ${n} (${a.win.toFixed(0)}%)</b><span>Average per trade</span><b>${pc(a.ret)}</b><span>Usual trade</span><b style="color:${a.med>=0?GREEN:RED}">${pc(a.med)}</b><span>Wins vs losses (want 1.5+)</span><b style="color:${a.pf>=1.5?GREEN:a.pf>=1?'#e08a00':RED}">${a.pf>=99?'99+':a.pf.toFixed(2)}</b><span>Worst loss streak</span><b style="color:${r.dd.worst>.4?RED:r.dd.worst>.2?'#e08a00':GREEN}">-${(r.dd.worst*100).toFixed(0)}%</b><span>Old prices / new prices</span><b>${r.early.n?r.early.ret.toFixed(2)+'%':'–'} / ${r.late.n?r.late.ret.toFixed(2)+'%':'–'}</b>`:''}</div>`+
     (luck?`<div class="n"><b>Careful:</b> ${luck}</div>`:'')+
-    `<div class="n"><b>Following signals vs buy and hold</b> (${r.coins.length} coins)</div><div class="g">${rows}</div>`+
-    (r.skipped&&r.skipped.length?`<div class="n">Skipped (no data on Binance): ${esc(r.skipped.join(', '))}</div>`:'')+
-    (r.variants?`<div class="n"><b>Rule variants (after fees)</b></div><div class="g">${r.variants.map(v=>`<span>${esc(v.name)} · ${v.all.n} trades</span><b>${v.all.n?(v.all.ret>=0?'+':'')+v.all.ret.toFixed(2)+'% · newest 30%: '+(v.new.n?(v.new.ret>=0?'+':'')+v.new.ret.toFixed(2)+'%':'–')+' · beat holding '+v.beat+'/'+r.coins.length+vt(v):'–'}</b>`).join('')}</div>`:'')+
-    `<div class="n">Binance prices, ${esc(S.tf)}, ${d(Math.min(...r.coins.map(c=>c.from)))} to ${d(Math.max(...r.coins.map(c=>c.to)))}. Past results don't promise future ones.</div>`+picker();
+    `<div class="n"><b>App signals vs just holding</b> (${r.coins.length} coins)</div><div class="g">${rows}</div>`+
+    (r.skipped&&r.skipped.length?`<div class="n">Not on Binance, skipped: ${esc(r.skipped.join(', '))}</div>`:'')+
+    (r.variants?`<div class="n"><b>Other ways to use the signals</b></div><div class="g">${r.variants.map(v=>`<span>${esc(v.name)} · ${v.all.n} trades</span><b>${v.all.n?(v.all.ret>=0?'+':'')+v.all.ret.toFixed(2)+'% · newest prices: '+(v.new.n?(v.new.ret>=0?'+':'')+v.new.ret.toFixed(2)+'%':'–')+' · beat holding in '+v.beat+' of '+r.coins.length+vt(v):'–'}</b>`).join('')}</div>`:'')+
+    `<div class="n">Real Binance prices, ${esc(S.tf)}, ${d(Math.min(...r.coins.map(c=>c.from)))} to ${d(Math.max(...r.coins.map(c=>c.to)))}. Past results don't promise the future. Results include trading costs.</div>`+picker();
 }
 /* the panel */
 function panel(){
@@ -176,14 +232,16 @@ function panel(){
   if(g.state==='wait'&&g.lean){name=g.lean>0?'Near a bottom':'Near a top';col=g.lean>0?GREEN:RED}
   const base=S.sym.replace(/(USDT|USDC|FDUSD|BUSD|USD|EUR|GBP|BTC|ETH)$/,'')||'units';
   const rw=[];
-  if(g.entry)rw.push(['Bought at',pr(g.entry),''],['Stop (candle close)',pr(g.stop),RED],['Recent top',pr(g.top||g.hi),GREEN]);
+  if(g.entry)rw.push(['Bought at',pr(g.entry),''],['Sell if price closes below',pr(g.stop),RED],['Recent high',pr(g.top||g.hi),GREEN]);
   else{if(g.buyAt!=null)rw.push(['Buy watch (at or below)',pr(g.buyAt),GREEN]);if(g.sellAt!=null)rw.push(['Sell watch (at or above)',pr(g.sellAt),RED])}
-  rw.push(['RSI / trend',g.rsi.toFixed(0)+' / '+(g.trend>0?'up':g.trend<0?'down':'–'),'']);
-  if(g.score!=null)rw.push(['Signal strength',g.score+' of 10'+(g.ew?' · wave count agrees':''),'']);
+  rw.push(['Heat (0-100) / direction',g.rsi.toFixed(0)+' / '+(g.trend>0?'up':g.trend<0?'down':'–'),'']);
+  if(g.score!=null)rw.push(['Signal strength',g.score+' of 10'+(g.ew?' · waves agree':''),'']);
   const grid=`<div class="g">${rw.map(r=>`<span>${r[0]}</span><b${r[2]?` style="color:${r[2]}"`:''}>${r[1]}</b>`).join('')}</div>`;
   const sz=g.state==='buy'||g.state==='hold'?g:g.state==='wait'&&g.lean>0&&g.ext!=null?{entry:g.cur,stop:g.ext-.5*g.atr}:null,size=!!(sz&&sz.stop<sz.entry);
   let ex='';
-  if(P.auto)ex=autoView();
+  if(P.help)ex=helpView();
+  else if(P.log)ex=logView();
+  else if(P.auto)ex=autoView();
   else if(P.test)ex=testView();
   else if(P.size&&size){
     let A=1000,R=1;try{A=+localStorage.getItem('pro_acc')||1000;R=+localStorage.getItem('pro_rk')||1}catch(e){}
@@ -193,8 +251,8 @@ function panel(){
     ex=`<div class="ex"><div>${p.text}</div><div>On this chart: ${s.n?`<b>${s.n}</b> past trades, ${s.win.toFixed(0)}% winners, ${s.ret.toFixed(2)}% average after fees.${s.n<30?' Too few to prove anything.':''}`:'no closed trades in the loaded history.'}</div><div>Rules: a bottom is a sharp drop from the 50-candle high, RSI low, then a candle closes above the previous high. A top is the mirror image. A wave 4 / wave 5 / C ending at the same spot adds points. Sell on a top signal or if a candle closes below the stop. Not financial advice.</div></div>`;
   }
   pp.innerHTML=`<div class="h"><i style="background:${col}"></i><b>${name}</b><span>${esc(S.sym)} · ${esc(S.tf)}</span><span class="sp"></span><em class="pf ${p.ok?'ok':''}" style="font-style:normal">${p.ok?'Tested':'Unproven'}</em><button class="x" data-a="x" title="Close">✕</button></div>`+
-    `<div class="s">${h}<small>${t}</small></div>`+grid+ex+
-    `<div class="r3">${size?`<button data-a="size" class="${P.size?'on':''}">Size</button>`:''}<button data-a="why" class="${P.why?'on':''}">Why</button><button data-a="test" class="${P.test?'on':''}">Test</button><button data-a="auto" class="${P.auto?'on':''}">Auto</button></div>`;
+    `<div class="s">${h}<small>${t}</small></div>`+grid+(P.test||P.auto||P.help||P.log?'':lastNote())+ex+
+    `<div class="r3">${size?`<button data-a="size" class="${P.size?'on':''}">Size</button>`:''}<button data-a="why" class="${P.why?'on':''}">Why</button><button data-a="test" class="${P.test?'on':''}">Test</button><button data-a="auto" class="${P.auto?'on':''}">Auto</button><span class="sp"></span><button data-a="log" class="${P.log?'on':''}">Log</button><button data-a="help" class="${P.help?'on':''}">Words</button></div>`;
   if(P.size&&size&&!P.test){
     const calc=()=>{const A=+$('#pa').value,R=+$('#pk').value,E=sz.entry,d=E-sz.stop+SPOT.FEE*(E+sz.stop),o=$('#po');
       try{localStorage.setItem('pro_acc',A);localStorage.setItem('pro_rk',R)}catch(e){}
@@ -205,18 +263,21 @@ function panel(){
   }
 }
 function show(){panel();pp.classList.add('open');place();draw(P.g);btn.classList.add('on')}
-function close(){stopTest();stopScan();P.auto=false;P.test=false;P.on=false;P.g=null;pp.classList.remove('open');btn.classList.remove('on');clearDraw()}
+function close(){stopTest();stopScan();P.help=false;P.log=false;P.auto=false;P.test=false;P.on=false;P.g=null;pp.classList.remove('open');btn.classList.remove('on');clearDraw()}
 const note=(a,b)=>{pp.innerHTML=`<div class="h"><i style="background:${GREY}"></i><b>${a}</b><span class="sp"></span><button class="x" data-a="x" title="Close">✕</button></div><div class="n">${b}</div>`;pp.classList.add('open');place()};
 
-pp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+pp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(['test','size','why','auto'].includes(a))P.log=false;
   if(a==='x')close();
-  else if(a==='auto'){P.auto=!P.auto;P.test=P.size=P.why=false;if(P.auto&&!A.w&&!A.res)startScan();panel();place()}
+  else if(a==='log'){P.log=!P.log;P.help=false;panel();place()}
+  else if(a==='clearlog'){if(confirm('Delete the paper log and saved test history?')){jset('pro_paper',[]);jset('pro_hist',[]);panel();place()}}
+  else if(a==='help'){P.log=false;P.help=!P.help;panel();place()}
+  else if(a==='auto'){P.help=false;P.auto=!P.auto;P.test=P.size=P.why=false;if(P.auto&&!A.w&&!A.res)startScan();panel();place()}
   else if(a==='rescan'){startScan();panel();place()}
   else if(a==='usecoins'){try{localStorage.setItem('pro_coins','custom');localStorage.setItem('pro_coins_txt',A.res.picked.map(x=>x.replace('USDT','')).join(', '))}catch(x){}P.auto=false;P.test=true;startTest();panel();place()}
-  else if(a==='test'){P.auto=false;P.test=!P.test;P.size=P.why=false;if(P.test&&!T.w&&!T.res)startTest();panel();place()}
+  else if(a==='test'){P.help=false;P.auto=false;P.test=!P.test;P.size=P.why=false;if(P.test&&!T.w&&!T.res)startTest();panel();place()}
   else if(a==='rerun'){const c=$('#pc').value,t=$('#pt')?$('#pt').value:'';try{localStorage.setItem('pro_coins',c);localStorage.setItem('pro_coins_txt',t)}catch(x){}startTest();panel();place()}
-  else if(a==='size'){P.size=!P.size;P.why=P.test=P.auto=false;panel();place()}
-  else if(a==='why'){P.why=!P.why;P.size=P.test=P.auto=false;panel();place()}
+  else if(a==='size'){P.help=false;P.size=!P.size;P.why=P.test=P.auto=false;panel();place()}
+  else if(a==='why'){P.help=false;P.why=!P.why;P.size=P.test=P.auto=false;panel();place()}
 });
 
 pp.addEventListener('change',e=>{if(e.target.id==='pc'){const w=$('#pcw');if(w)w.style.display=e.target.value==='custom'?'':'none'}});
@@ -237,7 +298,7 @@ async function run(){
   if(key()!==k0||!BARS.length||!P.on)return;
   try{P.g=compute()}catch(e){note('No reading','The count failed.');return}
   if(!P.g){note('No reading','Needs at least 140 candles.');return}
-  P.why=false;P.size=false;show();
+  P.why=false;P.size=false;paper(P.g);show();
 }
 btn.onclick=()=>P.on?close():run();
 
@@ -245,7 +306,7 @@ btn.onclick=()=>P.on?close():run();
 setInterval(()=>{
   if(!P.on)return;
   if(P.key!==key())return close();
-  if(P.g&&BARS.length&&BARS[BARS.length-1].t!==P.g.last){const g=compute();if(g){P.g=g;show()}}
+  if(P.g&&BARS.length&&BARS[BARS.length-1].t!==P.g.last){const g=compute();if(g){P.g=g;paper(g);show()}}
 },1000);
 setInterval(()=>{if(P.on&&pp.classList.contains('open'))place()},800);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&P.on)close()});

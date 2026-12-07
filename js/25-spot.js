@@ -57,7 +57,7 @@ function score(bars,P,i,side){
 }
 /* options: trend = no buys while price is under its 100-candle average; trail = in an uptrend ignore top signals and sell only on a trailing stop (highest close minus 3 ATR).
    The cache lets several variants share the same wave-count work. */
-const VARIANTS=[['Current rules',{}],['No buys in a downtrend',{trend:1}],['Ride uptrends (trailing stop)',{trail:1}],['Both',{trend:1,trail:1}],['Only if Bitcoin is in an uptrend',{btc:1}],['Both + Bitcoin uptrend',{trend:1,trail:1,btc:1}]];
+const VARIANTS=[['Normal',{}],['Skip falling markets',{trend:1}],['Stay in rising markets',{trail:1}],['Skip falling + stay in rising',{trend:1,trail:1}],['Only when Bitcoin is rising',{btc:1}],['All three together',{trend:1,trail:1,btc:1}]];
 function replay(bars,opt,cache){
   opt=opt||{};cache=cache||{};const n=bars.length,P=cache.P||(cache.P=prep(bars)),sm=cache.sm||(cache.sm=new Map()),trades=[];let T=null,lastB=null,lastS=null,cool=-1,done=null;
   const sc=(i,side)=>{const k=i*2+(side>0?1:0);let v=sm.get(k);if(!v){v=score(bars,P,i,side);sm.set(k,v)}return v};
