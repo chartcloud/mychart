@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '30 0 * * *'     # every day, 00:30 UTC (after the daily candle closes)
   workflow_dispatch:         # lets you press "Run workflow" by hand
+    inputs:
+      scan:
+        description: 'Run the full Auto scan + Test now (takes 10-30 min, you can close the app)'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -18,7 +23,7 @@ jobs:
         with:
           node-version: 20
       - name: Paper log + weekly scan
-        run: node tools/daily.js
+        run: node tools/daily.js ${{ inputs.scan && '--scan' || '' }}
       - name: Save results
         run: |
           git config user.name "github-actions[bot]"
@@ -27,3 +32,4 @@ jobs:
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git commit -m "Daily check"
           git push
+          
