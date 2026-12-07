@@ -2,9 +2,6 @@ name: Unzip uploads
 
 on:
   push:
-    paths:
-      - '*.zip'
-      - 'upload/*.zip'
   workflow_dispatch:
 
 permissions:
@@ -34,11 +31,19 @@ jobs:
             git rm -q -f "$z"
           done
 
+      - name: Auto cache version
+        run: |
+          V=$(date -u +%Y%m%d%H%M)
+          [ -f index.html ] && [ -f sw.js ] || exit 0
+          sed -i -E "s/(\.(js|css))\?v=[0-9]+/\1?v=$V/g" index.html
+          sed -i -E "s/chartview-v[0-9A-Za-z]+/chartview-v$V/" sw.js
+
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
-          git commit -m "Unzip uploaded files"
+          git commit -m "Update files and cache version"
           git push
+          
