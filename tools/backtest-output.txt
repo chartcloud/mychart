@@ -52,6 +52,9 @@
   Q M + no buy far above 20 average                    188   26%   -0.47% 10/28
   R M + buy lows                                       335   35%    0.44% 8/28
   S M + all four fixes                                 271   32%   -2.88% 5/28
+  T M + buy the dip only                               197   25%   -0.48% 12/28
+  U M + sell half at 4 ATR profit                      203   29%    0.89% 12/28
+  V M + dip only + sell half                           197   25%   -1.61% 11/28
 
 == 4h (28 markets)
   ADAUSDT   unseen trades 29   system -29% vs buy&hold -86%
@@ -106,5 +109,8 @@
   Q M + no buy far above 20 average                    789   19%   -0.85% 4/28
   R M + buy lows                                      1494   33%   -0.64% 5/28
   S M + all four fixes                                1107   32%   -0.99% 2/28
+  T M + buy the dip only                               813   20%   -0.72% 5/28
+  U M + sell half at 4 ATR profit                      858   23%   -0.49% 5/28
+  V M + dip only + sell half                           813   21%   -0.70% 2/28
 
 Wrote js/26-spot-results.js  (upload it with the other files)
