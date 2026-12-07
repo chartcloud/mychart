@@ -3,8 +3,8 @@
 (function(){
 const btn=$('#pro');if(!btn||typeof SPOT==='undefined')return;
 const GREEN='#089981',RED='#f23645',BLUE='#2962ff',GREY='#787b86',MAX=1500;
-const P={g:null,on:false,key:'',size:false,why:false,test:false};
-const T={w:null,step:'',res:null,err:''};
+const P={g:null,on:false,key:'',size:false,why:false,test:false,auto:false};
+const T={w:null,step:'',res:null,err:''},A={w:null,step:'',res:null,err:''};
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
 const pr=x=>fmt(x),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>x>=1?x.toLocaleString('en',{maximumFractionDigits:2}):x.toPrecision(3);
@@ -85,6 +85,39 @@ function words(g){
 }
 /* ----- Test: the same rules on real past prices of several coins ----- */
 const BIV={6048e5:'1w',9e5:'15m',18e5:'30m',36e5:'1h',72e5:'2h',144e5:'4h',216e5:'6h',288e5:'8h',432e5:'12h',864e5:'1d',6e4:'1m',18e4:'3m',3e5:'5m'};
+/* ----- Auto scan: pick rules + coins on old data only, then judge the pick on data it never saw ----- */
+const SCAN='BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT LTC TRX ATOM UNI NEAR BCH ETC XLM GALA SAND MANA APE LUNC FTT AXS ICP FIL EOS SHIB MATIC ALGO VET THETA CHZ ENJ FTM EGLD AAVE'.split(' ').map(x=>x+'USDT');
+function stopScan(){if(A.w){A.w.terminate();A.w=null}A.step='';A.res=null;A.err=''}
+function startScan(){
+  stopScan();const iv=BIV[IV];if(!iv){A.err='Pick 1h, 4h, 1D or 1W to run the scan.';return}
+  const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
+  A.step='Loading past prices…';A.w=new Worker('js/27-test-worker.js?v=20270202');
+  A.w.onmessage=e=>{const m=e.data;
+    if(m.step)A.step=m.step;
+    else{A.w.terminate();A.w=null;A.step='';if(m.done.none)A.err='Too few trades to pick anything. Try 1D, or the Test with more coins.';else A.res=m.done}
+    if(P.on&&P.g){panel();place()}};
+  A.w.onerror=()=>{stopScan();A.err='The scan could not run.';if(P.on&&P.g){panel();place()}};
+  A.w.postMessage({scan:1,syms:[...new Set([own].concat(SCAN))],iv});
+}
+function autoView(){
+  if(A.err)return`<div class="ex">${A.err}</div><div class="r3"><button data-a="rescan">Scan again</button></div>`;
+  const r=A.res;if(!r)return`<div class="ex"><div>${A.step}</div><div>Testing about 40 coins. This can take many minutes on 1h. Keep this open.</div></div>`;
+  const u=r.unSel,t=r.tuneSel,ok=u.n>=30&&u.ret>0&&u.pf>=1.3;
+  const [v,col,next]=!r.picked.length?['Nothing worked on old data','#e08a00','No coin passed. Do not trade this.']
+    :u.n<30?['Too few unseen trades','#e08a00','The pick cannot be judged. Try 1D.']
+    :ok?['The pick held up on unseen data',GREEN,'Still paper-trade it 90 days first.']
+    :['The pick did NOT hold up',RED,'It only looked good on old data. That was luck, not an edge.'];
+  const pcx=x=>(x>=0?'+':'')+x.toFixed(2)+'%',f=x=>x.n?pcx(x.ret):'–';
+  const chips=r.picked.map(x=>x.replace('USDT','')).join(', ')||'none';
+  return`<div class="s" style="color:${col}">${v}<small>${next}</small></div>`+
+   `<div class="g"><span>Best rule set (old data)</span><b>${esc(r.variant)}</b><span>Coins that worked on old data</span><b>${r.picked.length} of ${r.coins}</b>`+
+   `<span>Old data (picked here)</span><b>${f(t)}</b><span>UNSEEN data (the real test)</span><b style="color:${u.n&&u.ret>0?GREEN:RED}">${f(u)}</b>`+
+   (u.n?`<span>Typical trade, unseen</span><b>${pcx(u.med)}</b><span>Money won ÷ lost, unseen</span><b>${u.pf>=99?'99+':u.pf.toFixed(2)}</b><span>Worst drop, unseen</span><b>-${(r.unDD*100).toFixed(0)}%</b><span>Beat holding</span><b>${r.beat} of ${r.picked.length}</b>`:'')+
+   `<span>Same rules on ALL coins, unseen</span><b>${f(r.unAll)}</b></div>`+
+   `<div class="n"><b>Picked:</b> ${esc(chips)}${r.skipped.length?`<br>Skipped (no data): ${esc(r.skipped.join(', ').replace(/USDT/g,''))}`:''}</div>`+
+   `<div class="n">Picking the best from old data always looks great on old data. Only the UNSEEN line counts.</div>`+
+   `<div class="r3">${r.picked.length?'<button data-a="usecoins">Use these coins in Test</button>':''}<button data-a="rescan">Scan again</button></div>`;
+}
 /* coins to test: your own chart's coin always comes first. Coins Binance no longer has are skipped and listed. */
 const BIG='BTC ETH BNB SOL XRP'.split(' '),MID='ADA DOGE AVAX LINK DOT LTC'.split(' '),REST='TRX ATOM UNI NEAR BCH ETC XLM'.split(' '),WEAK='GALA SAND MANA APE LUNC FTT AXS ICP FIL EOS'.split(' ');
 const SETS={6:BIG,12:BIG.concat(MID),20:BIG.concat(MID,REST),30:BIG.concat(MID,REST,WEAK)};
@@ -102,7 +135,7 @@ function startTest(){
   const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT');
   const syms=coinList(own);
   T.step='Loading past prices…';
-  T.w=new Worker('js/27-test-worker.js?v=20270201');
+  T.w=new Worker('js/27-test-worker.js?v=20270202');
   T.w.onmessage=e=>{const m=e.data;
     if(m.step)T.step=m.step;
     else{T.w.terminate();T.w=null;T.step='';if(m.done.coins.length)T.res=m.done;else T.err='Could not load past prices. Check your connection and try again.'}
@@ -150,7 +183,8 @@ function panel(){
   const grid=`<div class="g">${rw.map(r=>`<span>${r[0]}</span><b${r[2]?` style="color:${r[2]}"`:''}>${r[1]}</b>`).join('')}</div>`;
   const sz=g.state==='buy'||g.state==='hold'?g:g.state==='wait'&&g.lean>0&&g.ext!=null?{entry:g.cur,stop:g.ext-.5*g.atr}:null,size=!!(sz&&sz.stop<sz.entry);
   let ex='';
-  if(P.test)ex=testView();
+  if(P.auto)ex=autoView();
+  else if(P.test)ex=testView();
   else if(P.size&&size){
     let A=1000,R=1;try{A=+localStorage.getItem('pro_acc')||1000;R=+localStorage.getItem('pro_rk')||1}catch(e){}
     ex=`<div class="ex"><div class="in">My money <input id="pa" type="number" min="0" value="${A}"> Risk % <input id="pk" type="number" min="0" step="0.1" value="${R}"></div><div id="po"></div></div>`;
@@ -160,7 +194,7 @@ function panel(){
   }
   pp.innerHTML=`<div class="h"><i style="background:${col}"></i><b>${name}</b><span>${esc(S.sym)} · ${esc(S.tf)}</span><span class="sp"></span><em class="pf ${p.ok?'ok':''}" style="font-style:normal">${p.ok?'Tested':'Unproven'}</em><button class="x" data-a="x" title="Close">✕</button></div>`+
     `<div class="s">${h}<small>${t}</small></div>`+grid+ex+
-    `<div class="r3">${size?`<button data-a="size" class="${P.size?'on':''}">Size</button>`:''}<button data-a="why" class="${P.why?'on':''}">Why</button><button data-a="test" class="${P.test?'on':''}">Test</button></div>`;
+    `<div class="r3">${size?`<button data-a="size" class="${P.size?'on':''}">Size</button>`:''}<button data-a="why" class="${P.why?'on':''}">Why</button><button data-a="test" class="${P.test?'on':''}">Test</button><button data-a="auto" class="${P.auto?'on':''}">Auto</button></div>`;
   if(P.size&&size&&!P.test){
     const calc=()=>{const A=+$('#pa').value,R=+$('#pk').value,E=sz.entry,d=E-sz.stop+SPOT.FEE*(E+sz.stop),o=$('#po');
       try{localStorage.setItem('pro_acc',A);localStorage.setItem('pro_rk',R)}catch(e){}
@@ -171,15 +205,18 @@ function panel(){
   }
 }
 function show(){panel();pp.classList.add('open');place();draw(P.g);btn.classList.add('on')}
-function close(){stopTest();P.test=false;P.on=false;P.g=null;pp.classList.remove('open');btn.classList.remove('on');clearDraw()}
+function close(){stopTest();stopScan();P.auto=false;P.test=false;P.on=false;P.g=null;pp.classList.remove('open');btn.classList.remove('on');clearDraw()}
 const note=(a,b)=>{pp.innerHTML=`<div class="h"><i style="background:${GREY}"></i><b>${a}</b><span class="sp"></span><button class="x" data-a="x" title="Close">✕</button></div><div class="n">${b}</div>`;pp.classList.add('open');place()};
 
 pp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
   if(a==='x')close();
-  else if(a==='test'){P.test=!P.test;P.size=P.why=false;if(P.test&&!T.w&&!T.res)startTest();panel();place()}
+  else if(a==='auto'){P.auto=!P.auto;P.test=P.size=P.why=false;if(P.auto&&!A.w&&!A.res)startScan();panel();place()}
+  else if(a==='rescan'){startScan();panel();place()}
+  else if(a==='usecoins'){try{localStorage.setItem('pro_coins','custom');localStorage.setItem('pro_coins_txt',A.res.picked.map(x=>x.replace('USDT','')).join(', '))}catch(x){}P.auto=false;P.test=true;startTest();panel();place()}
+  else if(a==='test'){P.auto=false;P.test=!P.test;P.size=P.why=false;if(P.test&&!T.w&&!T.res)startTest();panel();place()}
   else if(a==='rerun'){const c=$('#pc').value,t=$('#pt')?$('#pt').value:'';try{localStorage.setItem('pro_coins',c);localStorage.setItem('pro_coins_txt',t)}catch(x){}startTest();panel();place()}
-  else if(a==='size'){P.size=!P.size;P.why=P.test=false;panel();place()}
-  else if(a==='why'){P.why=!P.why;P.size=P.test=false;panel();place()}
+  else if(a==='size'){P.size=!P.size;P.why=P.test=P.auto=false;panel();place()}
+  else if(a==='why'){P.why=!P.why;P.size=P.test=P.auto=false;panel();place()}
 });
 
 pp.addEventListener('change',e=>{if(e.target.id==='pc'){const w=$('#pcw');if(w)w.style.display=e.target.value==='custom'?'':'none'}});
