@@ -127,7 +127,7 @@ function cloudView(){
   return`<div class="ex"><div><b>Runs by itself in the cloud</b> · updated ${ago(D.updated)}</div>${stale}`+
     `<div>Paper log: ${esc(D.paper.rule)}, ${D.paper.coins} coins, 1D, no money. Day ${day} of 90.</div>`+
     `<div>${cl.length} closed, ${won} won${cl.length?`, average ${pc(avg)}`:''}. ${op.length} open.</div>${op2}`+
-    (sc?(sc.none?'<div>Weekly Auto: too few trades to pick.</div>':`<div style="margin-top:4px"><b>Weekly Auto</b> (${ago(sc.at)}): <b style="color:${sc.verdict==='Passed'?GREEN:sc.verdict==='Failed'?RED:'#e08a00'}">${sc.verdict}</b><br><span style="margin-left:8px">${esc(sc.variant)} · ${sc.picked.length} coins · new prices ${sc.unseen.n?pc(sc.unseen.ret):'–'} · wins vs losses ${sc.unseen.n?(sc.unseen.pf>=99?'99+':sc.unseen.pf.toFixed(2)):'–'}</span></div>`):'')+`</div>`;
+    (sc?(sc.none?'<div>Weekly Auto: too few trades to pick.</div>':`<div style="margin-top:4px"><b>Weekly Auto</b> (${ago(sc.at)}): <b style="color:${sc.verdict==='Passed'?GREEN:sc.verdict==='Failed'?RED:'#e08a00'}">${sc.verdict}</b><br><span style="margin-left:8px">${esc(sc.variant)} · ${sc.picked.length} coins · new prices ${sc.unseen.n?pc(sc.unseen.ret):'–'} · wins vs losses ${sc.unseen.n?(sc.unseen.pf>=99?'99+':sc.unseen.pf.toFixed(2)):'–'}</span></div>`):'')+(sc&&sc.variants?`<div style="margin-top:4px"><b>Weekly Test, all ways</b> (${sc.coins} coins, 1D, ${ago(sc.at)})</div>`+sc.variants.map(v=>`<div style="margin-left:8px">${esc(v.name)}<br><span style="margin-left:8px">average ${pc(v.ret)} · new prices ${v.newRet==null?'–':pc(v.newRet)} · wins vs losses ${v.pf>=99?'99+':v.pf.toFixed(2)} · usual ${pc(v.med)}</span></div>`).join(''):'')+`</div>`;
 }
 function ewView(){
   const H=window.EW_HIST||[];

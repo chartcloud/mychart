@@ -63,7 +63,10 @@ async function scan(){
   const u=SPOT.stats(pool(best,'un',pick)),t=SPOT.stats(pool(best,'tune',pick)),keep=s=>({n:s.n,ret:s.ret,med:s.med,pf:s.pf,win:s.win});
   const dd=pick.length?Math.max(...pick.map(c=>SPOT.drawdown(best.by[c].un))):0;
   const ok=u.n>=30&&u.ret>0&&u.pf>=1.3;
-  return{at:Date.now(),coins:used,skipped,variant:best.name,picked:pick.map(x=>x.replace('USDT','')),tune:keep(t),unseen:keep(u),unseenAll:keep(SPOT.stats(pool(best,'un'))),dd,
+  /* the Test table for every variant: all trades pooled, plus the newest 30% on its own (same split as Auto) */
+  const variants=live.map(v=>{const cs=Object.keys(v.by),all=[].concat(...cs.map(c=>v.by[c].tune.concat(v.by[c].un))),a=SPOT.stats(all),nw=SPOT.stats(pool(v,'un'));
+    return{name:v.name,n:a.n,ret:a.ret,med:a.med,pf:a.pf,dd:Math.max(0,...cs.map(c=>SPOT.drawdown(v.by[c].tune.concat(v.by[c].un)))),newN:nw.n,newRet:nw.n?nw.ret:null,beat:cs.filter(c=>v.by[c].sys>v.by[c].hold).length,of:cs.length}});
+  return{at:Date.now(),coins:used,skipped,variants,variant:best.name,picked:pick.map(x=>x.replace('USDT','')),tune:keep(t),unseen:keep(u),unseenAll:keep(SPOT.stats(pool(best,'un'))),dd,
     verdict:!pick.length?'Nothing worked':u.n<30?'Too few trades':ok?'Passed':'Failed'};
 }
 (async()=>{
