@@ -60,6 +60,7 @@ function draw(g){
   if(g.state==='wait'){if(g.buyAt!=null){ray(g.buyAt,GREEN,0);lab('Buy watch',g.buyAt,GREEN);lv.push(g.buyAt)}if(g.sellAt!=null){ray(g.sellAt,RED,0);lab('Sell watch',g.sellAt,RED);lv.push(g.sellAt)}}
   if(g.at!=null&&g.entry)add(Object.assign(newD('text',[{t:g.at,p:g.entry}]),{c:BLUE,s:'Bought'}));
   if(g.state==='sell')lab('Top',g.cur,RED,BARS[n0].t);
+  (g.tops||[]).slice(-8).forEach(k=>{if(!(g.trades||[]).some(t=>t.t1===k.t))add(Object.assign(newD('text',[{t:k.t,p:k.p}]),{c:RED,s:'Top'}))});
   (g.trades||[]).slice(-10).forEach(t=>{add(Object.assign(newD('text',[{t:t.t0,p:t.entry}]),{c:GREEN,s:'Buy'}));add(Object.assign(newD('text',[{t:t.t1,p:t.xp}]),{c:RED,s:t.how==='top'?'Sell':'Stop'}))});
   extra={lo:Math.min(...lv),hi:Math.max(...lv)};
   candle.applyOptions({autoscaleInfoProvider:(base)=>{const r=base();if(!r||!extra)return r;
