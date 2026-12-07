@@ -4,10 +4,12 @@
    BUY (only in an uptrend):
      pullback = price dipped to the 20-candle average in the last 3 candles and a green candle closed back above it;
      breakout = a close above the highest high of the last 20 candles (so a strong run is never skipped).
-   SELL: a trailing stop. It starts under the last swing low and moves up behind the highest close (3 ATR). It never moves down.
+   BUY AT A BOTTOM (also allowed in a downtrend, strict): RSI was 30 or lower in the last 6 candles, the last 6 candles made the lowest low of
+     the last 30, and a green candle closed above the previous candle's high with RSI turning up, no more than 2.5 ATR above that low.
+   SELL: a stop under the last 10 candles' low (2.5 to 6 ATR under the buy). Once price is 2 ATR above the buy it trails 3 ATR behind the highest close. It never moves down.
    Never buys in a downtrend. After a stop it waits 3 candles, then may buy again if the uptrend is still on. */
 const SPOT=(function(){
-const DEFAULT={trail:1,pull:1,brk:1},SPOT_OPT={o:Object.assign({marks:1},DEFAULT)},FEE=.001,WARM=120,FRESH=3,COOL=3,TRAIL=3,BRK=20,MINB=5,MINS=5,LOOK=50;
+const DEFAULT={trail:1,pull:1,brk:1,bot:1},SPOT_OPT={o:Object.assign({marks:1},DEFAULT)},FEE=.001,WARM=120,FRESH=3,COOL=3,TRAIL=3,BRK=20,MINB=5,MINS=5,LOOK=50;
 
 function prep(b){
   const n=b.length,A=[],R=[],E20=[],E50=[],HH=[];let a=0,ag=0,al=0,e20=0,e50=0;
@@ -24,8 +26,21 @@ function prep(b){
 }
 const upAt=(b,P,i)=>i>=10&&b[i].c>P.E50[i]&&P.E20[i]>P.E50[i]&&P.E50[i]>P.E50[i-10];
 /* buy test for candle i: returns {kind,stop} or null */
+function bottomAt(b,P,i){
+  if(i<30)return false;
+  const x=b[i],q=b[i-1],a=P.A[i];let rmin=100,L=Infinity,older=Infinity;
+  for(let k=i-6;k<i;k++)if(P.R[k]<rmin)rmin=P.R[k];
+  for(let k=i-5;k<=i;k++)if(b[k].l<L)L=b[k].l;
+  for(let k=i-30;k<i-5;k++)if(b[k].l<older)older=b[k].l;
+  return rmin<=30&&L<=older&&x.c>x.o&&x.c>q.h&&P.R[i]>P.R[i-1]&&x.c-L<=2.5*a;
+}
 function buyAt(b,P,i,opt){
-  if(!upAt(b,P,i))return null;
+  if(!upAt(b,P,i)){
+    if(!opt.bot||!bottomAt(b,P,i))return null;
+    const x=b[i],a=P.A[i];let low=Infinity;for(let k=i-5;k<=i;k++)if(b[k].l<low)low=b[k].l;
+    let stop=Math.min(low-.5*a,x.c-1.5*a);stop=Math.max(stop,x.c-4.5*a);
+    return stop<x.c?{kind:'bottom',stop}:null;
+  }
   const x=b[i],q=b[i-1],a=P.A[i];let kind=null;
   if(opt.brk&&x.c>P.HH[i]&&x.c-P.E20[i]<=4*a)kind='breakout';
   if(!kind&&opt.pull){
@@ -33,8 +48,8 @@ function buyAt(b,P,i,opt){
     if(touch&&x.c>P.E20[i]&&x.c>x.o&&x.c>q.c)kind='pullback';
   }
   if(!kind)return null;
-  let low=Infinity;for(let k=Math.max(0,i-4);k<=i;k++)if(b[k].l<low)low=b[k].l;
-  let stop=low-.5*a;stop=Math.min(stop,x.c-1.5*a);stop=Math.max(stop,x.c-4.5*a);   /* between 1.5 and 4.5 ATR under the price */
+  let low=Infinity;for(let k=Math.max(0,i-9);k<=i;k++)if(b[k].l<low)low=b[k].l;
+  let stop=low-a;stop=Math.min(stop,x.c-2.5*a);stop=Math.max(stop,x.c-6*a);   /* under the last 10 candles' low, between 2.5 and 6 ATR under the price: room for normal noise */
   return stop<x.c?{kind,stop}:null;
 }
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
@@ -44,7 +59,7 @@ function replay(bars,opt,cache){
   for(let i=Math.min(WARM,n-1);i<n;i++){
     const b=bars[i];
     if(T){
-      T.hc=Math.max(T.hc,b.c);T.stop=Math.max(T.stop,T.hc-TRAIL*P.A[i]);
+      T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+2*T.a0)T.stop=Math.max(T.stop,T.hc-TRAIL*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
       if(b.c<T.stop){
         T.out+=T.left*b.c;T.left=0;T.end=i;T.how='stop';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
@@ -55,7 +70,7 @@ function replay(bars,opt,cache){
     if(i<cool)continue;
     if(typeof opt.btc==='function'&&!opt.btc(b.t))continue;
     const s=buyAt(bars,P,i,opt);
-    if(s){T={i,t0:b.t,entry:b.c,stop:s.stop,stop0:s.stop,hc:b.c,left:1,out:0,kind:s.kind,score:null,top:P.HH[i]};lastB={i,kind:s.kind}}
+    if(s){T={i,t0:b.t,a0:P.A[i],entry:b.c,stop:s.stop,stop0:s.stop,hc:b.c,left:1,out:0,kind:s.kind,score:null,top:P.HH[i]};lastB={i,kind:s.kind}}
   }
   return{trades,open:T,done,lastB,lastS:null,P,tops};
 }
