@@ -14,10 +14,15 @@ const DEFAULT={trail:1,pull:1,brk:1,bot:1},   /* the old rules, kept so tools/sp
   SPOT_OPT={o:Object.assign({marks:1},BEST)},FEE=.001,WARM=120,FRESH=3,COOL=3,TRAIL=3,BRK=20,MINB=5,MINS=5,LOOK=50;
 
 function prep(b){
-  const n=b.length,A=[],R=[],E20=[],E50=[],E200=[],VA=[],HH=[];let a=0,ag=0,al=0,e20=0,e50=0,e200=0;
+  const n=b.length,A=[],R=[],E20=[],E50=[],E200=[],VA=[],HH=[],ADX=[];let a=0,ag=0,al=0,e20=0,e50=0,e200=0,sp=0,sm=0,st=0,adx=0;
   for(let i=0;i<n;i++){
     const q=i?b[i-1].c:b[i].c,tr=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-q),Math.abs(b[i].l-q));
     a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14;A[i]=a;
+    /* ADX(14), Wilder: how strongly the market trends (low = sideways chop) */
+    let pdm=0,mdm=0;if(i){const up=b[i].h-b[i-1].h,dn=b[i-1].l-b[i].l;pdm=up>dn&&up>0?up:0;mdm=dn>up&&dn>0?dn:0}
+    if(i<14){sp+=pdm;sm+=mdm;st+=tr}else{sp=sp-sp/14+pdm;sm=sm-sm/14+mdm;st=st-st/14+tr}
+    const pdi=st?100*sp/st:0,mdi=st?100*sm/st:0,dx=pdi+mdi?100*Math.abs(pdi-mdi)/(pdi+mdi):0;
+    adx=i<28?(adx*i+dx)/(i+1):(adx*13+dx)/14;ADX[i]=adx;
     const d=i?b[i].c-b[i-1].c:0,g=d>0?d:0,l=d<0?-d:0;
     if(i<=14){ag=(ag*i+g)/(i+1);al=(al*i+l)/(i+1)}else{ag=(ag*13+g)/14;al=(al*13+l)/14}
     R[i]=i<14?50:al===0?100:100-100/(1+ag/al);
@@ -26,7 +31,7 @@ function prep(b){
     let vs=0,vn=0;for(let k=Math.max(0,i-20);k<i;k++){vs+=b[k].v||0;vn++}VA[i]=vn?vs/vn:0;   /* average volume of the 20 candles BEFORE this one */
     let h=-Infinity;for(let k=Math.max(0,i-BRK);k<i;k++)if(b[k].h>h)h=b[k].h;HH[i]=h;   /* highest high of the 20 candles BEFORE this one */
   }
-  return{A,R,E20,E50,E200,VA,HH};
+  return{A,R,E20,E50,E200,VA,HH,ADX};
 }
 const upAt=(b,P,i)=>i>=10&&b[i].c>P.E50[i]&&P.E20[i]>P.E50[i]&&P.E50[i]>P.E50[i-10];
 /* buy test for candle i: returns {kind,stop} or null */
@@ -42,6 +47,7 @@ function buyAt(b,P,i,opt){
   /* test options: low = bottom buys even under the averages; ext = no buy further than this many ATR above the 20 average */
   if(opt.low&&!upAt(b,P,i)&&bottomAt(b,P,i)){const a=P.A[i],c=b[i].c;let m=Infinity;for(let k=i-5;k<=i;k++)if(b[k].l<m)m=b[k].l;const stop=Math.max(Math.min(m-.5*a,c-1.5*a),c-4.5*a);return stop<c?{kind:'bottom',stop}:null}
   if(opt.ext&&b[i].c-P.E20[i]>opt.ext*P.A[i])return null;
+  if(opt.adx&&!(i>=28&&P.ADX[i]>opt.adx))return null;   /* adx: no buy while the market is just chopping sideways (ADX at or under this) */
   if(opt.reg&&(i<200||b[i].c<=P.E200[i]))return null;   /* reg: only buy while price is above its 200-candle average (big-picture uptrend) */
   if(!upAt(b,P,i)){
     if(!opt.bot||!bottomAt(b,P,i))return null;
@@ -61,6 +67,14 @@ function buyAt(b,P,i,opt){
   let stop=low-sa*a;stop=Math.min(stop,x.c-smin*a);stop=Math.max(stop,x.c-smax*a);   /* under the last 10 candles' low, between 2.5 and 6 ATR under the price: room for normal noise */
   return stop<x.c?{kind,stop}:null;
 }
+/* mean-reversion buy (test option mr): buy a washed-out bottom, sell near the top. reg:1 keeps it to dips inside a bigger uptrend */
+function mrBuyAt(b,P,i,opt){
+  if(opt.reg&&(i<200||b[i].c<=P.E200[i]))return null;
+  if(!bottomAt(b,P,i))return null;
+  const x=b[i],a=P.A[i];let low=Infinity;for(let k=i-5;k<=i;k++)if(b[k].l<low)low=b[k].l;
+  let stop=Math.min(low-.5*a,x.c-1.5*a);stop=Math.max(stop,x.c-4.5*a);
+  return stop<x.c?{kind:'bottom',stop}:null;
+}
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
 const VARIANTS=[['Trend rider: pullbacks + breakouts',DEFAULT],['Pullbacks only',{trail:1,pull:1}],['Breakouts only',{trail:1,brk:1}],['Only when Bitcoin is rising',Object.assign({btc:1},DEFAULT)]];
 function replay(bars,opt,cache){
@@ -71,10 +85,12 @@ function replay(bars,opt,cache){
       T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-(opt.tr||TRAIL)*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
       if(b.c>P.E50[i])T.armed=1;
       T.under=b.c<P.E50[i]?(T.under||0)+1:0;
-      const xe=opt.xe&&T.under>=(opt.x2?2:1)&&(!opt.low||T.kind!=='bottom'||T.armed);   /* x2: needs 2 closes under the 50 average. A low buy starts under it, so it waits until price has been above */
-      if(opt.tp&&T.left===1&&!(b.c<T.stop||xe)&&b.c>=T.entry+opt.tp*T.a0){T.out+=.5*b.c;T.left=.5}   /* test option tp: sell half once price is this many ATR above the buy */
-      if(b.c<T.stop||xe){   /* xe: also sell when a candle closes under the 50 average */
-        T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':'trend';T.xp=b.c;T.t1=b.t;
+      const xe=!opt.dx&&!opt.mr&&opt.xe&&T.under>=(opt.x2?2:1)&&(!opt.low||T.kind!=='bottom'||T.armed);   /* x2: needs 2 closes under the 50 average. A low buy starts under it, so it waits until price has been above */
+      let dn=false;if(opt.dx){let L=Infinity;for(let k=Math.max(0,i-opt.dx);k<i;k++)if(bars[k].l<L)L=bars[k].l;dn=b.c<L}   /* dx: sell when a candle closes under the lowest low of the last N candles */
+      const topx=opt.mr&&(P.R[i]>=70||b.c>=P.HH[i]);   /* mr: sell near a top: RSI 70+ or a new 20-candle high */
+      if(opt.tp&&T.left===1&&!(b.c<T.stop||xe||dn||topx)&&b.c>=T.entry+opt.tp*T.a0){T.out+=.5*b.c;T.left=.5}   /* test option tp: sell half once price is this many ATR above the buy */
+      if(b.c<T.stop||xe||dn||topx){   /* xe: also sell when a candle closes under the 50 average */
+        T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':topx?'top':'trend';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
         trades.push(T);done=T;T=null;cool=i+(opt.cool||COOL);
       }
@@ -82,7 +98,7 @@ function replay(bars,opt,cache){
     }
     if(i<cool)continue;
     if(typeof opt.btc==='function'&&!opt.btc(b.t))continue;
-    const s=buyAt(bars,P,i,opt);
+    const s=opt.mr?mrBuyAt(bars,P,i,opt):buyAt(bars,P,i,opt);
     if(s){T={i,t0:b.t,a0:P.A[i],entry:b.c,stop:s.stop,stop0:s.stop,hc:b.c,left:1,out:0,kind:s.kind,score:null,top:P.HH[i]};lastB={i,kind:s.kind}}
   }
   return{trades,open:T,done,lastB,lastS:null,P,tops};

@@ -49,7 +49,12 @@ for(const tfn of folders){
     ['S M + all four fixes',Object.assign({},SPOT.BEST,{x2:1,cool:10,ext:2,low:1})],
     ['T M + buy the dip only',Object.assign({},SPOT.BEST,{brk:0})],
     ['U M + sell half at 4 ATR profit',Object.assign({},SPOT.BEST,{tp:4})],
-    ['V M + dip only + sell half',Object.assign({},SPOT.BEST,{brk:0,tp:4})]];
+    ['V M + dip only + sell half',Object.assign({},SPOT.BEST,{brk:0,tp:4})],
+    ['W M + skip chop (ADX over 20)',Object.assign({},SPOT.BEST,{adx:20})],
+    ['X M + sell on 20-candle low (no 50 sell)',Object.assign({},SPOT.BEST,{dx:20})],
+    ['WX M + ADX 20 + 20-candle low sell',Object.assign({},SPOT.BEST,{adx:20,dx:20})],
+    ['Y buy bottoms, sell tops (RSI 70 / 20 high)',Object.assign({},SPOT.DEFAULT,{mr:1,brk:0,pull:0})],
+    ['Z Y + only above 200 average',Object.assign({},SPOT.DEFAULT,{mr:1,brk:0,pull:0,reg:1})]];
   console.log('  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)');
   for(const [nm,o] of VAR){const U=[];let pos=0;
     for(const bars of ALL){const cut=bars.length*.7,tr=SPOT.replay(bars,o).trades.filter(t=>t.i>=cut);U.push(...tr);if(tr.reduce((x,t)=>x*(1+t.ret),1)>1)pos++}
