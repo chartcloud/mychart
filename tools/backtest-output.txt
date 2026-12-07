@@ -60,6 +60,10 @@
   WX M + ADX 20 + 20-candle low sell                   134   35%    2.50% 10/28
   Y buy bottoms, sell tops (RSI 70 / 20 high)          138   42%   -3.96% 4/28
   Z Y + only above 200 average                           3   67%   -1.27% 2/28
+  AA M + only when over half of coins above 200 avg    157   22%   -0.04% 8/28
+  AB M + only top-third coins by 90-day gain           142   29%    1.14% 12/28
+  AC M + both                                           93   18%   -4.06% 6/28
+  AD W (skip chop) + both                               70   21%   -4.22% 5/28
 
 == 4h (28 markets)
   ADAUSDT   unseen trades 29   system -29% vs buy&hold -86%
@@ -122,5 +126,9 @@
   WX M + ADX 20 + 20-candle low sell                   523   31%   -0.53% 6/28
   Y buy bottoms, sell tops (RSI 70 / 20 high)          686   43%   -1.12% 6/28
   Z Y + only above 200 average                          35   51%    0.10% 12/28
+  AA M + only when over half of coins above 200 avg    614   25%   -0.06% 9/28
+  AB M + only top-third coins by 90-day gain           404   21%   -0.85% 7/28
+  AC M + both                                          241   24%   -0.14% 8/28
+  AD W (skip chop) + both                              177   28%    0.14% 8/28
 
 Wrote js/26-spot-results.js  (upload it with the other files)
