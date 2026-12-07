@@ -80,7 +80,7 @@ function replay(bars,opt,cache){
       continue;
     }
     if(near){const x=sc(i,-1);if(x.s>=MINS)lastS={i,s:x.s,ew:x.ew}}
-    if(opt.marks&&i>=n-WIN/2){const x=sc(i,-1);if(x.s>=6&&(!tops.length||i-tops[tops.length-1].i>3))tops.push({i,t:b.t,p:b.h,s:x.s})}   /* top warnings for the chart */
+    if(opt.marks&&i>=n-WIN/2){const x=sc(i,-1);if(strongTop(x,opt)&&(!tops.length||i-tops[tops.length-1].i>3))tops.push({i,t:b.t,p:b.h,s:x.s})}   /* top warnings for the chart */
     if(pend&&(i>pend.i+8||b.l<pend.L))pend=null;
     if(i<cool)continue;
     if(typeof opt.btc==='function'&&!opt.btc(b.t))continue;   /* Bitcoin must be in an uptrend (same candle, no peeking ahead) */
