@@ -4,12 +4,14 @@
    BUY (only in an uptrend):
      pullback = price dipped to the 20-candle average in the last 3 candles and a green candle closed back above it;
      breakout = a close above the highest high of the last 20 candles (so a strong run is never skipped).
-   BUY AT A BOTTOM (also allowed in a downtrend, strict): RSI was 30 or lower in the last 6 candles, the last 6 candles made the lowest low of
+   NOW OFF (kept as option bot:1): BUY AT A BOTTOM (also allowed in a downtrend, strict): RSI was 30 or lower in the last 6 candles, the last 6 candles made the lowest low of
      the last 30, and a green candle closed above the previous candle's high with RSI turning up, no more than 2.5 ATR above that low.
    SELL: a stop under the last 10 candles' low (2.5 to 6 ATR under the buy). Once price is 2 ATR above the buy it trails 3 ATR behind the highest close. It never moves down.
-   Never buys in a downtrend. After a stop it waits 3 candles, then may buy again if the uptrend is still on. */
+   Also: buys only while price is above its 200-candle average (reg), and sells when a candle closes under the 50 average (xe). Never buys in a downtrend. After a stop it waits 3 candles, then may buy again if the uptrend is still on. */
 const SPOT=(function(){
-const DEFAULT={trail:1,pull:1,brk:1,bot:1},SPOT_OPT={o:Object.assign({marks:1},DEFAULT)},FEE=.001,WARM=120,FRESH=3,COOL=3,TRAIL=3,BRK=20,MINB=5,MINS=5,LOOK=50;
+const DEFAULT={trail:1,pull:1,brk:1,bot:1},   /* the old rules, kept so tools/spot-backtest.js can compare against them */
+  BEST=Object.assign({},DEFAULT,{bot:0,reg:1,xe:1}),   /* what the Pro button uses: no bottom buys, only above the 200 average, also sell under the 50 average (variant M, best on unseen 1d and 4h) */
+  SPOT_OPT={o:Object.assign({marks:1},BEST)},FEE=.001,WARM=120,FRESH=3,COOL=3,TRAIL=3,BRK=20,MINB=5,MINS=5,LOOK=50;
 
 function prep(b){
   const n=b.length,A=[],R=[],E20=[],E50=[],E200=[],VA=[],HH=[];let a=0,ag=0,al=0,e20=0,e50=0,e200=0;
@@ -102,6 +104,6 @@ function stats(trades){
 }
 /* biggest fall of the money after a peak, trading one coin with all the money (trades in time order) */
 function drawdown(trades){let e=1,pk=1,dd=0;for(const t of trades){e*=1+t.ret;if(e>pk)pk=e;const d=(pk-e)/pk;if(d>dd)dd=d}return dd}
-return{signal,replay,stats,drawdown,FEE,WARM,MINB,MINS,VARIANTS,DEFAULT};
+return{signal,replay,stats,drawdown,FEE,WARM,MINB,MINS,VARIANTS,DEFAULT,BEST};
 })();
 if(typeof module!=='undefined')module.exports=SPOT;

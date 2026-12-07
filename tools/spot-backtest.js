@@ -17,7 +17,7 @@ for(const tfn of folders){
   for(const f of files){
     const bars=JSON.parse(fs.readFileSync(path.join(DIR,tfn,f),'utf8')).map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));
     ALL.push(bars);tf=Math.round((bars[bars.length-1].t-bars[bars.length-2].t)/1000);
-    const R=SPOT.replay(bars,SPOT.DEFAULT),cut=bars.length*.7;
+    const R=SPOT.replay(bars,SPOT.BEST),cut=bars.length*.7;
     for(const t of R.trades)(t.i<cut?tune:unseen).push(t);
     const u=R.trades.filter(t=>t.i>=cut),m=u.reduce((s,t)=>s*(1+t.ret),1)-1,bh=bars[bars.length-1].c/bars[Math.floor(cut)].c-1;
     hold.push({s:f.replace('.json',''),m,bh});
