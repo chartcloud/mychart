@@ -55,9 +55,18 @@ for(const tfn of folders){
     ['WX M + ADX 20 + 20-candle low sell',Object.assign({},SPOT.BEST,{adx:20,dx:20})],
     ['Y buy bottoms, sell tops (RSI 70 / 20 high)',Object.assign({},SPOT.DEFAULT,{mr:1,brk:0,pull:0})],
     ['Z Y + only above 200 average',Object.assign({},SPOT.DEFAULT,{mr:1,brk:0,pull:0,reg:1})]];
+  /* cross-market gates. breadth = share of coins above their 200 average at that time. rs = this coin's 90-day gain ranks in the top third of all coins */
+  const PP=ALL.map(b=>SPOT.replay(b,SPOT.BEST).P),IDX=ALL.map(b=>{const m=new Map();b.forEach((r,i)=>m.set(r.t,i));return m}),LB=Math.round(90*86400/tf);
+  const breadth=t=>{let a=0,n=0;ALL.forEach((b,c)=>{const i=IDX[c].get(t);if(i!=null&&i>=200){n++;if(b[i].c>PP[c].E200[i])a++}});return n>=10?a/n:1};
+  const rsOK=c=>t=>{const i=IDX[c].get(t);if(i==null||i<LB)return false;const me=ALL[c][i].c/ALL[c][i-LB].c;let hi=0,n=0;ALL.forEach((b,k)=>{const j=IDX[k].get(t);if(j!=null&&j>=LB){n++;if(b[j].c/b[j-LB].c>me)hi++}});return n<6||hi<n/3};
+  const gate=(o,br,rs)=>c=>Object.assign({},o,{btc:t=>(!br||breadth(t)>.5)&&(!rs||rsOK(c)(t))});
+  VAR.push(['AA M + only when over half of coins above 200 avg',gate(SPOT.BEST,1,0)],
+    ['AB M + only top-third coins by 90-day gain',gate(SPOT.BEST,0,1)],
+    ['AC M + both',gate(SPOT.BEST,1,1)],
+    ['AD W (skip chop) + both',gate(Object.assign({},SPOT.BEST,{adx:20}),1,1)]);
   console.log('  -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0)');
   for(const [nm,o] of VAR){const U=[];let pos=0;
-    for(const bars of ALL){const cut=bars.length*.7,tr=SPOT.replay(bars,o).trades.filter(t=>t.i>=cut);U.push(...tr);if(tr.reduce((x,t)=>x*(1+t.ret),1)>1)pos++}
+    for(let ci=0;ci<ALL.length;ci++){const bars=ALL[ci],cut=bars.length*.7,tr=SPOT.replay(bars,typeof o==='function'?o(ci):o).trades.filter(t=>t.i>=cut);U.push(...tr);if(tr.reduce((x,t)=>x*(1+t.ret),1)>1)pos++}
     const st=SPOT.stats(U);console.log('  '+nm.padEnd(50),String(st.n||0).padStart(5),(st.n?st.win.toFixed(0):'-').padStart(4)+'%',(st.n?st.ret.toFixed(2):'-').padStart(7)+'%',pos+'/'+ALL.length)}
   out[tf]=Object.assign({built:new Date().toISOString().slice(0,10),tf,markets:files.length},s);
 }
