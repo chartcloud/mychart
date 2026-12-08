@@ -34,111 +34,127 @@
   Made money (above 0%) on unseen data in 12 of 28 markets  <- the fairer test
   Result: UNPROVEN
   -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0) | same rules on the tuning 70%
-  A original rules (before my changes)                 234   30%    1.38% 10/28    tuning 20.43%
-  B original + bottom buys                             347   30%   -0.59% 7/28    tuning 16.52%
-  C current (bottoms + wide stop + delayed trail)      286   36%   -0.29% 10/28    tuning 21.51%
-  D current without bottom buys                        170   39%    2.08% 14/28    tuning 24.84%
-  E current, trail 4 ATR                               252   31%   -1.45% 6/28    tuning 28.65%
-  F current, stop 2 to 4 ATR                           290   35%   -0.65% 8/28    tuning 20.47%
-  G current, no delay on trail                         339   31%   -0.64% 7/28    tuning 16.87%
-  H no bottoms, stop 2 to 4 ATR, trail 4               160   33%   -0.06% 10/28    tuning 33.19%
-  I D + only above 200 average                         127   39%    2.70% 10/28    tuning 21.49%
-  J C + only above 200 average                         128   38%    2.49% 10/28    tuning 21.86%
-  K D + sell under 50 average                          309   23%    1.35% 14/28    tuning 16.34%
-  L D + breakouts need volume                          170   38%    2.13% 13/28    tuning 24.58%
-  M D + 200 average + sell under 50                    203   28%    2.95% 15/28    tuning 14.58%
-  N D + 200 avg + 50 sell + volume                     201   27%    2.94% 15/28    tuning 14.15%
-  O M + sell needs 2 closes under 50                   181   31%    2.62% 12/28    tuning 15.83%
-  P M + wait 10 candles after a sell                   178   28%    3.07% 12/28    tuning 15.90%
-  Q M + no buy far above 20 average                    188   26%   -0.47% 10/28    tuning 14.61%
-  R M + buy lows                                       335   35%    0.44% 8/28    tuning 13.54%
-  S M + all four fixes                                 271   32%   -2.88% 5/28    tuning 15.52%
-  T M + buy the dip only                               197   25%   -0.48% 12/28    tuning 14.01%
-  U M + sell half at 4 ATR profit                      203   29%    0.89% 12/28    tuning 9.97%
-  V M + dip only + sell half                           197   25%   -1.61% 11/28    tuning 9.59%
-  W M + skip chop (ADX over 20)                        152   31%    3.06% 12/28    tuning 15.84%
-  X M + sell on 20-candle low (no 50 sell)             159   33%    2.30% 9/28    tuning 18.01%
-  WX M + ADX 20 + 20-candle low sell                   134   35%    2.50% 10/28    tuning 18.89%
-  Y buy bottoms, sell tops (RSI 70 / 20 high)          138   42%   -3.96% 4/28    tuning -1.81%
-  Z Y + only above 200 average                           3   67%   -1.27% 2/28    tuning -0.14%
-  AA M + only when over half of coins above 200 avg    157   22%   -0.04% 8/28    tuning 17.28%
-  AB M + only top-third coins by 90-day gain           142   29%    1.14% 12/28    tuning 14.90%
-  AC M + both                                           93   18%   -4.06% 6/28    tuning 19.33%
-  AD W (skip chop) + both                               70   21%   -4.22% 5/28    tuning 18.55%
-  AE W + bigger timeframe up                            77   29%    1.10% 5/28    tuning 16.99%
-  AF W + ADX over 25                                   115   30%    1.58% 10/28    tuning 16.77%
-  AG W + bigger timeframe + ADX 25                      57   26%    1.60% 5/28    tuning 14.75%
-  AH W + bigger timeframe + 20-candle low sell          70   31%   -0.15% 4/28    tuning 23.79%
+  A original rules (before my changes)                 234   30%    1.38% 10/28    tuning 20.43% 
+  B original + bottom buys                             347   30%   -0.59% 7/28    tuning 16.52% 
+  C current (bottoms + wide stop + delayed trail)      286   36%   -0.29% 10/28    tuning 21.51% 
+  D current without bottom buys                        170   39%    2.08% 14/28    tuning 24.84% 
+  E current, trail 4 ATR                               252   31%   -1.45% 6/28    tuning 28.65% 
+  F current, stop 2 to 4 ATR                           290   35%   -0.65% 8/28    tuning 20.47% 
+  G current, no delay on trail                         339   31%   -0.64% 7/28    tuning 16.87% 
+  H no bottoms, stop 2 to 4 ATR, trail 4               160   33%   -0.06% 10/28    tuning 33.19% 
+  I D + only above 200 average                         127   39%    2.70% 10/28    tuning 21.49% 
+  J C + only above 200 average                         128   38%    2.49% 10/28    tuning 21.86% 
+  K D + sell under 50 average                          309   23%    1.35% 14/28    tuning 16.34% 
+  L D + breakouts need volume                          170   38%    2.13% 13/28    tuning 24.58% 
+  M D + 200 average + sell under 50                    203   28%    2.95% 15/28    tuning 14.58% 
+  N D + 200 avg + 50 sell + volume                     201   27%    2.94% 15/28    tuning 14.15% 
+  O M + sell needs 2 closes under 50                   181   31%    2.62% 12/28    tuning 15.83% 
+  P M + wait 10 candles after a sell                   178   28%    3.07% 12/28    tuning 15.90% 
+  Q M + no buy far above 20 average                    188   26%   -0.47% 10/28    tuning 14.61% 
+  R M + buy lows                                       335   35%    0.44% 8/28    tuning 13.54% 
+  S M + all four fixes                                 271   32%   -2.88% 5/28    tuning 15.52% 
+  T M + buy the dip only                               197   25%   -0.48% 12/28    tuning 14.01% 
+  U M + sell half at 4 ATR profit                      203   29%    0.89% 12/28    tuning 9.97% 
+  V M + dip only + sell half                           197   25%   -1.61% 11/28    tuning 9.59% 
+  W M + skip chop (ADX over 20)                        152   31%    3.06% 12/28    tuning 15.84% 
+  X M + sell on 20-candle low (no 50 sell)             159   33%    2.30% 9/28    tuning 18.01% 
+  WX M + ADX 20 + 20-candle low sell                   134   35%    2.50% 10/28    tuning 18.89% 
+  Y buy bottoms, sell tops (RSI 70 / 20 high)          138   42%   -3.96% 4/28    tuning -1.81% 
+  Z Y + only above 200 average                           3   67%   -1.27% 2/28    tuning -0.14% 
+  AA M + only when over half of coins above 200 avg    157   22%   -0.04% 8/28    tuning 17.28% 
+  AB M + only top-third coins by 90-day gain           142   29%    1.14% 12/28    tuning 14.90% 
+  AC M + both                                           93   18%   -4.06% 6/28    tuning 19.33% 
+  AD W (skip chop) + both                               70   21%   -4.22% 5/28    tuning 18.55% 
+  AE W + bigger timeframe up                            77   29%    1.10% 5/28    tuning 16.99% 
+  AF W + ADX over 25                                   115   30%    1.58% 10/28    tuning 16.77% 
+  AG W + bigger timeframe + ADX 25                      57   26%    1.60% 5/28    tuning 14.75% 
+  AH W + bigger timeframe + 20-candle low sell          70   31%   -0.15% 4/28    tuning 23.79% 
+  AI W + 200 average rising                            121   31%    1.94% 9/28    tuning 15.25% 
+  AJ W + price above its level 60 days ago             149   31%    3.04% 11/28    tuning 15.96% 
+  AK W + RSI between 50 and 75                         148   30%    1.59% 9/28    tuning 16.02% 
+  AL W + ADX rising                                    111   36%    5.33% 11/28    tuning 18.72%   << beats W
+  AM W + stop to buy price after 3 ATR profit          153   31%    2.96% 12/28    tuning 15.47% 
+  AN W + skip volatility spikes (1.5x normal)          148   31%    3.24% 12/28    tuning 16.54%   << beats W
+  AO W + 200 rising + ADX rising                        79   38%    4.88% 12/28    tuning 18.09%   << beats W
+  AP W + 200 rising + RSI 50 to 75                     119   29%    0.12% 8/28    tuning 15.63% 
 
 == 4h (28 markets)
-  ADAUSDT   unseen trades 10   system -13% vs buy&hold -85%
-  APEUSDT   unseen trades 9    system -20% vs buy&hold -93%
-  ATOMUSDT  unseen trades 9    system -27% vs buy&hold -78%
-  AVAXUSDT  unseen trades 10   system -5% vs buy&hold -81%
-  AXSUSDT   unseen trades 9    system 7% vs buy&hold -79%
-  BCHUSDT   unseen trades 13   system -44% vs buy&hold -69%
-  BNBUSDT   unseen trades 15   system -12% vs buy&hold -52%
-  BTCUSDT   unseen trades 14   system -18% vs buy&hold -59%
-  DOGEUSDT  unseen trades 9    system -11% vs buy&hold -82%
-  DOTUSDT   unseen trades 11   system -17% vs buy&hold -88%
-  EOSUSDT   unseen trades 11   system 50% vs buy&hold -21%
-  ETCUSDT   unseen trades 5    system 3% vs buy&hold -78%
-  ETHUSDT   unseen trades 16   system -14% vs buy&hold -69%
-  FILUSDT   unseen trades 9    system -33% vs buy&hold -84%
-  FTTUSDT   unseen trades 17   system -38% vs buy&hold -82%
-  GALAUSDT  unseen trades 4    system 1% vs buy&hold -93%
-  ICPUSDT   unseen trades 12   system -48% vs buy&hold -67%
-  LINKUSDT  unseen trades 11   system 13% vs buy&hold -69%
-  LTCUSDT   unseen trades 10   system -19% vs buy&hold -69%
-  LUNCUSDT  unseen trades 8    system 24% vs buy&hold -35%
-  MANAUSDT  unseen trades 12   system -25% vs buy&hold -85%
-  NEARUSDT  unseen trades 16   system 63% vs buy&hold 9%
-  SANDUSDT  unseen trades 6    system 6% vs buy&hold -91%
-  SOLUSDT   unseen trades 11   system -7% vs buy&hold -75%
-  TRXUSDT   unseen trades 17   system 7% vs buy&hold -23%
-  UNIUSDT   unseen trades 14   system 36% vs buy&hold -59%
-  XLMUSDT   unseen trades 7    system -22% vs buy&hold -69%
-  XRPUSDT   unseen trades 8    system -17% vs buy&hold -74%
-  tuning (70%)   trades 1006 · winners 32% · average 1.55% per trade after fees (0.24 R)
-  UNSEEN (30%)   trades 303 · winners 21% · average -0.38% per trade after fees (-0.06 R)
+  ADAUSDT   unseen trades 19   system -20% vs buy&hold -85%
+  APEUSDT   unseen trades 21   system -6% vs buy&hold -93%
+  ATOMUSDT  unseen trades 20   system -24% vs buy&hold -78%
+  AVAXUSDT  unseen trades 17   system -7% vs buy&hold -81%
+  AXSUSDT   unseen trades 20   system 12% vs buy&hold -79%
+  BCHUSDT   unseen trades 27   system -41% vs buy&hold -69%
+  BNBUSDT   unseen trades 23   system -19% vs buy&hold -52%
+  BTCUSDT   unseen trades 23   system 6% vs buy&hold -59%
+  DOGEUSDT  unseen trades 16   system 10% vs buy&hold -82%
+  DOTUSDT   unseen trades 23   system -50% vs buy&hold -88%
+  EOSUSDT   unseen trades 26   system 57% vs buy&hold -21%
+  ETCUSDT   unseen trades 16   system -25% vs buy&hold -78%
+  ETHUSDT   unseen trades 23   system -13% vs buy&hold -69%
+  FILUSDT   unseen trades 21   system -28% vs buy&hold -84%
+  FTTUSDT   unseen trades 30   system -58% vs buy&hold -82%
+  GALAUSDT  unseen trades 14   system -27% vs buy&hold -93%
+  ICPUSDT   unseen trades 27   system -5% vs buy&hold -67%
+  LINKUSDT  unseen trades 22   system -12% vs buy&hold -69%
+  LTCUSDT   unseen trades 23   system -28% vs buy&hold -69%
+  LUNCUSDT  unseen trades 19   system 73% vs buy&hold -35%
+  MANAUSDT  unseen trades 26   system -44% vs buy&hold -85%
+  NEARUSDT  unseen trades 28   system 19% vs buy&hold 9%
+  SANDUSDT  unseen trades 21   system -29% vs buy&hold -91%
+  SOLUSDT   unseen trades 22   system 4% vs buy&hold -75%
+  TRXUSDT   unseen trades 26   system -1% vs buy&hold -23%
+  UNIUSDT   unseen trades 24   system 32% vs buy&hold -59%
+  XLMUSDT   unseen trades 16   system -39% vs buy&hold -69%
+  XRPUSDT   unseen trades 21   system -13% vs buy&hold -74%
+  tuning (70%)   trades 1655 · winners 33% · average 1.37% per trade after fees (0.19 R)
+  UNSEEN (30%)   trades 614 · winners 25% · average -0.26% per trade after fees (-0.04 R)
   Beat buy-and-hold on unseen data in 28 of 28 markets (the unseen part was mostly a crash, so this alone proves little)
-  Made money (above 0%) on unseen data in 10 of 28 markets  <- the fairer test
+  Made money (above 0%) on unseen data in 8 of 28 markets  <- the fairer test
   Result: UNPROVEN
   -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0) | same rules on the tuning 70%
-  A original rules (before my changes)                 881   25%   -0.97% 4/28    tuning 1.25%
-  B original + bottom buys                            1417   26%   -1.11% 4/28    tuning 1.29%
-  C current (bottoms + wide stop + delayed trail)     1143   32%   -1.57% 2/28    tuning 1.56%
-  D current without bottom buys                        664   33%   -1.95% 4/28    tuning 1.57%
-  E current, trail 4 ATR                              1015   28%   -1.66% 2/28    tuning 2.21%
-  F current, stop 2 to 4 ATR                          1176   32%   -1.54% 2/28    tuning 1.56%
-  G current, no delay on trail                        1388   27%   -1.16% 4/28    tuning 1.34%
-  H no bottoms, stop 2 to 4 ATR, trail 4               590   28%   -1.69% 4/28    tuning 2.31%
-  I D + only above 200 average                         477   37%   -1.15% 3/28    tuning 1.71%
-  J C + only above 200 average                         497   36%   -1.13% 3/28    tuning 1.72%
-  K D + sell under 50 average                         1195   20%   -0.69% 3/28    tuning 0.87%
-  L D + breakouts need volume                          655   33%   -1.78% 4/28    tuning 1.59%
-  M D + 200 average + sell under 50                    857   22%   -0.51% 4/28    tuning 0.95%
-  N D + 200 avg + 50 sell + volume                     850   22%   -0.57% 5/28    tuning 0.97%
-  O M + sell needs 2 closes under 50                   749   25%   -0.50% 6/28    tuning 1.23%
-  P M + wait 10 candles after a sell                   720   22%   -0.70% 3/28    tuning 1.09%
-  Q M + no buy far above 20 average                    786   19%   -0.85% 5/28    tuning 0.86%
-  R M + buy lows                                      1495   33%   -0.62% 5/28    tuning 0.96%
-  S M + all four fixes                                1107   32%   -0.97% 3/28    tuning 1.21%
-  T M + buy the dip only                               810   20%   -0.71% 5/28    tuning 0.87%
-  U M + sell half at 4 ATR profit                      857   23%   -0.49% 5/28    tuning 0.64%
-  V M + dip only + sell half                           810   21%   -0.69% 2/28    tuning 0.55%
-  W M + skip chop (ADX over 20)                        614   25%   -0.26% 8/28    tuning 1.37%
-  X M + sell on 20-candle low (no 50 sell)             630   30%   -0.62% 7/28    tuning 1.41%
-  WX M + ADX 20 + 20-candle low sell                   523   31%   -0.53% 6/28    tuning 1.84%
-  Y buy bottoms, sell tops (RSI 70 / 20 high)          690   44%   -1.05% 6/28    tuning 0.88%
-  Z Y + only above 200 average                          35   51%    0.10% 12/28    tuning 0.53%
-  AA M + only when over half of coins above 200 avg    613   25%   -0.05% 9/28    tuning 1.16%
-  AB M + only top-third coins by 90-day gain           404   21%   -0.85% 7/28    tuning 0.84%
-  AC M + both                                          241   24%   -0.14% 8/28    tuning 1.04%
-  AD W (skip chop) + both                              177   28%    0.14% 8/28    tuning 1.55%
-  AE W + bigger timeframe up                           303   21%   -0.38% 10/28    tuning 1.55%
-  AF W + ADX over 25                                   452   27%   -0.15% 8/28    tuning 1.47%
-  AG W + bigger timeframe + ADX 25                     222   23%   -0.54% 7/28    tuning 1.62%
-  AH W + bigger timeframe + 20-candle low sell         264   26%   -0.91% 7/28    tuning 2.08%
+  A original rules (before my changes)                 881   25%   -0.97% 4/28    tuning 1.25% 
+  B original + bottom buys                            1417   26%   -1.11% 4/28    tuning 1.29% 
+  C current (bottoms + wide stop + delayed trail)     1143   32%   -1.57% 2/28    tuning 1.56% 
+  D current without bottom buys                        664   33%   -1.95% 4/28    tuning 1.57% 
+  E current, trail 4 ATR                              1015   28%   -1.66% 2/28    tuning 2.21% 
+  F current, stop 2 to 4 ATR                          1176   32%   -1.54% 2/28    tuning 1.56% 
+  G current, no delay on trail                        1388   27%   -1.16% 4/28    tuning 1.34% 
+  H no bottoms, stop 2 to 4 ATR, trail 4               590   28%   -1.69% 4/28    tuning 2.31% 
+  I D + only above 200 average                         477   37%   -1.15% 3/28    tuning 1.71% 
+  J C + only above 200 average                         497   36%   -1.13% 3/28    tuning 1.72% 
+  K D + sell under 50 average                         1195   20%   -0.69% 3/28    tuning 0.87% 
+  L D + breakouts need volume                          655   33%   -1.78% 4/28    tuning 1.59% 
+  M D + 200 average + sell under 50                    857   22%   -0.51% 4/28    tuning 0.95% 
+  N D + 200 avg + 50 sell + volume                     850   22%   -0.57% 5/28    tuning 0.97% 
+  O M + sell needs 2 closes under 50                   749   25%   -0.50% 6/28    tuning 1.23% 
+  P M + wait 10 candles after a sell                   720   22%   -0.70% 3/28    tuning 1.09% 
+  Q M + no buy far above 20 average                    786   19%   -0.85% 5/28    tuning 0.86% 
+  R M + buy lows                                      1495   33%   -0.62% 5/28    tuning 0.96% 
+  S M + all four fixes                                1107   32%   -0.97% 3/28    tuning 1.21% 
+  T M + buy the dip only                               810   20%   -0.71% 5/28    tuning 0.87% 
+  U M + sell half at 4 ATR profit                      857   23%   -0.49% 5/28    tuning 0.64% 
+  V M + dip only + sell half                           810   21%   -0.69% 2/28    tuning 0.55% 
+  W M + skip chop (ADX over 20)                        614   25%   -0.26% 8/28    tuning 1.37% 
+  X M + sell on 20-candle low (no 50 sell)             630   30%   -0.62% 7/28    tuning 1.41% 
+  WX M + ADX 20 + 20-candle low sell                   523   31%   -0.53% 6/28    tuning 1.84% 
+  Y buy bottoms, sell tops (RSI 70 / 20 high)          690   44%   -1.05% 6/28    tuning 0.88% 
+  Z Y + only above 200 average                          35   51%    0.10% 12/28    tuning 0.53% 
+  AA M + only when over half of coins above 200 avg    613   25%   -0.05% 9/28    tuning 1.16% 
+  AB M + only top-third coins by 90-day gain           404   21%   -0.85% 7/28    tuning 0.84% 
+  AC M + both                                          241   24%   -0.14% 8/28    tuning 1.04% 
+  AD W (skip chop) + both                              177   28%    0.14% 8/28    tuning 1.55% 
+  AE W + bigger timeframe up                           303   21%   -0.38% 10/28    tuning 1.55% 
+  AF W + ADX over 25                                   452   27%   -0.15% 8/28    tuning 1.47% 
+  AG W + bigger timeframe + ADX 25                     222   23%   -0.54% 7/28    tuning 1.62% 
+  AH W + bigger timeframe + 20-candle low sell         264   26%   -0.91% 7/28    tuning 2.08% 
+  AI W + 200 average rising                            506   23%   -0.61% 8/28    tuning 1.50% 
+  AJ W + price above its level 60 days ago             394   25%   -0.01% 11/28    tuning 1.52%   << beats W
+  AK W + RSI between 50 and 75                         585   23%   -0.52% 7/28    tuning 1.25% 
+  AL W + ADX rising                                    458   28%   -0.36% 9/28    tuning 1.42% 
+  AM W + stop to buy price after 3 ATR profit          617   25%   -0.26% 8/28    tuning 1.37% 
+  AN W + skip volatility spikes (1.5x normal)          578   25%   -0.35% 8/28    tuning 1.24% 
+  AO W + 200 rising + ADX rising                       330   25%   -0.66% 8/28    tuning 1.41% 
+  AP W + 200 rising + RSI 50 to 75                     494   22%   -0.70% 9/28    tuning 1.21% 
 
 Wrote js/26-spot-results.js  (upload it with the other files)
