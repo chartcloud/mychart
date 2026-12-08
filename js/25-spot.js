@@ -101,8 +101,10 @@ function mrBuyAt(b,P,i,opt){
   let stop=Math.min(low-.5*a,x.c-1.5*a);stop=Math.max(stop,x.c-4.5*a);
   return stop<x.c?{kind:'bottom',stop}:null;
 }
-/* the rules the app uses. The bigger-timeframe filter (htf) is kept as a TEST option only: on unseen 4h data it made things slightly worse (-0.38% vs -0.26% per trade), so it is off. */
-const optFor=b=>LIVE;
+/* the rules the app uses, picked from the backtest (each beat the old rules on BOTH the tuning and the unseen part):
+   1d and up: + ADX rising (ar)  -> unseen 5.33% vs 3.06% per trade;  4h: + price above its level 60 days ago (mom) -> unseen -0.01% vs -0.26%.
+   Under 4h nothing is proven, so those keep the old rules. The bigger-timeframe filter (htf) stays a test option only: it made 4h worse. */
+const optFor=b=>{const tf=tfOf(b);return tf>=864e5?Object.assign({},LIVE,{ar:1}):tf>=144e5?Object.assign({},LIVE,{mom:60}):LIVE};
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
 const VARIANTS=[['Trend rider: pullbacks + breakouts',DEFAULT],['Pullbacks only',{trail:1,pull:1}],['Breakouts only',{trail:1,brk:1}],['Only when Bitcoin is rising',Object.assign({btc:1},DEFAULT)]];
 function replay(bars,opt,cache){
@@ -146,6 +148,8 @@ function signal(bars){
   /* same gates the buy test uses, so the screen never promises a buy the rules would skip */
   if(opt.reg&&(n<200||cur<=P.E200[n]))blk.push('reg');
   if(opt.adx&&!(n>=28&&P.ADX[n]>opt.adx))blk.push('chop');
+  if(opt.mom){const nb=Math.round(opt.mom*864e5/P.TF);if(!(n>=nb&&cur>bars[n-nb].c))blk.push('mom')}
+  if(opt.ar&&!(n>=5&&P.ADX[n]>P.ADX[n-5]))blk.push('ar')
   if(opt.htf&&!P.HU[n])blk.push('htf');
   const hard=up&&blk.some(x=>x!=='htf'),weak=up&&!hard&&blk.length>0;
   return Object.assign(base,c0,{state:'wait',blk,hard,weak,adx:P.ADX[n],big:bigName(bigMs(tfOf(bars))),buyAt:up?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});

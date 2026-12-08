@@ -75,7 +75,7 @@ function words(g){
   if(g.state==='buy')return['Buy',`Buy near ${pr(g.entry)}${ago}. Sell all if a ${tf} candle closes below ${pr(g.stop)}. The stop moves up as price rises.`];
   if(g.state==='hold')return['Hold',`Stay in. Sell all if a ${tf} candle closes below ${pr(g.stop)}. No new buy here.`];
   if(g.state==='exit')return['Sell',`The stop was broken${ago}. If you hold, sell. Wait for the next buy in an uptrend.`];
-  if(g.hard){const why=g.blk.includes('reg')?'Price is under its 200-candle average, so the tested rules do not buy here.':`The market is moving sideways (ADX ${g.adx.toFixed(0)}), so the tested rules do not buy here.`;return['Uptrend, but stay out',why]}
+  if(g.hard){const k=g.blk[0],why=({reg:'Price is under its 200-candle average',mom:'Price is under its level 60 days ago',ar:'The trend is getting weaker (ADX falling)'})[k]||`The market is moving sideways (ADX ${g.adx.toFixed(0)})`;return['Uptrend, but stay out',why+', so the tested rules do not buy here.']}
   if(g.weak)return['Weak: against the '+esc(g.big)+' trend',`The ${tf} chart is up but the ${esc(g.big)} chart is not. The tested rules skip this. If you still take it: `+(g.buyAt!=null?`dip to ${pr(g.buyAt)}`:'')+(g.trigger!=null?`${g.buyAt!=null?', or ':''}a close above ${pr(g.trigger)}`:'')+'.'];
   if(g.up)return['Uptrend: wait for a buy',(g.buyAt!=null?`Buy on a dip to ${pr(g.buyAt)}`:'Price is on its average')+(g.trigger!=null?`, or after a ${tf} candle closes above ${pr(g.trigger)}.`:'.')+(g.ext?' Price is far above its average now, so do not chase.':'')];
   if(g.cur<g.ema50)return['Downtrend: stay out',`Do not buy. Wait until a ${tf} candle closes above ${pr(g.ema50)} and the trend turns up.`];
@@ -89,7 +89,7 @@ function panel(){
   const base=S.sym.replace(/(USDT|USDC|FDUSD|BUSD|USD|EUR|GBP|BTC|ETH)$/,'')||'units';
   const rw=[];
   if(g.entry)rw.push(['Bought at',pr(g.entry),''],['Sell if price closes below',pr(g.stop),RED],['Now',pc((g.cur/g.entry-1)*100),g.cur>=g.entry?GREEN:RED]);
-  else if(g.hard)rw.push(['Blocked by',g.blk.includes('reg')?'price under 200 avg':'sideways market','']);
+  else if(g.hard)rw.push(['Blocked by',({reg:'price under 200 avg',mom:'under its 60-day level',ar:'trend weakening'})[g.blk[0]]||'sideways market','']);
   else if(g.up){const c=g.weak?'':GREEN,w=g.weak?'Weak: ':'';if(g.buyAt!=null)rw.push([w+'Buy on a dip to',pr(g.buyAt),c]);if(g.trigger!=null)rw.push([w+'Or buy above',pr(g.trigger),c])}
   else rw.push(['Buy only above',pr(g.ema50),'']);
   rw.push(['Trend',g.up?'up':g.trend<0?'down':'sideways','']);
