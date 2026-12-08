@@ -72,7 +72,7 @@ function buyAt(b,P,i,opt){
   if(opt.s200&&!(i>=20&&P.E200[i]>P.E200[i-20]))return null;
   if(opt.mom){const nb=Math.round(opt.mom*864e5/P.TF);if(!(i>=nb&&b[i].c>b[i-nb].c))return null}
   if(opt.rb&&!(P.R[i]>=50&&P.R[i]<=75))return null;
-  if(opt.ar&&!(i>=5&&P.ADX[i]>P.ADX[i-5]))return null;
+  if(opt.ar){const k=opt.ar>1?opt.ar:5;if(!(i>=k&&P.ADX[i]>P.ADX[i-k]))return null}
   if(opt.vx&&i>=100){let s=0;for(let k=i-100;k<i;k++)s+=P.A[k]/b[k].c;if(P.A[i]/b[i].c>opt.vx*s/100)return null}
   if(opt.htf&&!P.HU[i])return null;   /* htf: the next bigger timeframe must be in an uptrend too (stops buys inside a bigger fall or sideways chop) */
   if(!upAt(b,P,i)){
@@ -149,7 +149,7 @@ function signal(bars){
   if(opt.reg&&(n<200||cur<=P.E200[n]))blk.push('reg');
   if(opt.adx&&!(n>=28&&P.ADX[n]>opt.adx))blk.push('chop');
   if(opt.mom){const nb=Math.round(opt.mom*864e5/P.TF);if(!(n>=nb&&cur>bars[n-nb].c))blk.push('mom')}
-  if(opt.ar&&!(n>=5&&P.ADX[n]>P.ADX[n-5]))blk.push('ar')
+  if(opt.ar){const k=opt.ar>1?opt.ar:5;if(!(n>=k&&P.ADX[n]>P.ADX[n-k]))blk.push('ar')}
   if(opt.htf&&!P.HU[n])blk.push('htf');
   const hard=up&&blk.some(x=>x!=='htf'),weak=up&&!hard&&blk.length>0;
   return Object.assign(base,c0,{state:'wait',blk,hard,weak,adx:P.ADX[n],big:bigName(bigMs(tfOf(bars))),buyAt:up?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});

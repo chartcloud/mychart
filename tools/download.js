@@ -5,15 +5,17 @@
           node tools/spot-backtest.js   (buy at bottoms / sell at tops, writes js/26-spot-results.js) */
 const fs=require('fs'),path=require('path');
 const SYMS='BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT LTC TRX ATOM UNI NEAR BCH ETC XLM GALA SAND MANA APE LUNC FTT AXS ICP FIL EOS'.split(' ').map(s=>s+'USDT');
+const EXTRA='ALGO VET THETA XTZ EGLD HBAR AAVE GRT CRV SNX RUNE ZEC DASH NEO IOTA ENJ CHZ 1INCH COMP SUSHI BAT ZIL KAVA QTUM'.split(' ').map(s=>s+'USDT');   /* coins that are NEVER used to tune the rules: a fair exam for them (saved in tools/data-extra) */
 const WANT={'30m':20000,'1h':15000,'4h':9000,'1d':4000,'1w':700};          /* candles per coin (about 1.7 y, 4 y, 11 y, 13 y at most) */
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
 const NARG=process.argv.find(x=>x.startsWith('--n=')),SYMS_USE=NARG?SYMS.slice(0,+NARG.split('=')[1]):SYMS;   /* --n=14 : only the first 14 coins */
 const ivs=process.argv.slice(2).filter(x=>WANT[x]);const list=ivs.length?ivs:Object.keys(WANT);
 async function get(p){let err;for(const h of HOSTS){try{const r=await fetch(h+p);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
 (async()=>{
-  for(const iv of list){
-    const dir=path.join(__dirname,'data',iv);fs.mkdirSync(dir,{recursive:true});
-    for(const sym of SYMS_USE){
+  for(const iv of list)for(const [dn,SL] of [['data',SYMS_USE],['data-extra',EXTRA]]){
+    if(dn==='data-extra'&&!(iv==='1d'||iv==='4h'))continue;
+    const dir=path.join(__dirname,dn,iv);fs.mkdirSync(dir,{recursive:true});
+    for(const sym of SL){
       let out=[],end=Date.now();
       try{
         while(out.length<WANT[iv]){
