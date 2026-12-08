@@ -7,7 +7,6 @@
    NOW OFF (kept as option bot:1): BUY AT A BOTTOM (also allowed in a downtrend, strict): RSI was 30 or lower in the last 6 candles, the last 6 candles made the lowest low of
      the last 30, and a green candle closed above the previous candle's high with RSI turning up, no more than 2.5 ATR above that low.
    SELL: a stop under the last 10 candles' low (2.5 to 6 ATR under the buy). Once price is 2 ATR above the buy it trails 3 ATR behind the highest close. It never moves down.
-   Also: on timeframes under 1d a buy also needs the next bigger timeframe (4h, or 1d for 4h) in an uptrend (htf), built from the same candles.
    Also: buys only while price is above its 200-candle average (reg), and sells when a candle closes under the 50 average (xe). Never buys in a downtrend. After a stop it waits 3 candles, then may buy again if the uptrend is still on. */
 const SPOT=(function(){
 const DEFAULT={trail:1,pull:1,brk:1,bot:1},   /* the old rules, kept so tools/spot-backtest.js can compare against them */
@@ -33,7 +32,7 @@ function prep(b){
     let vs=0,vn=0;for(let k=Math.max(0,i-20);k<i;k++){vs+=b[k].v||0;vn++}VA[i]=vn?vs/vn:0;   /* average volume of the 20 candles BEFORE this one */
     let h=-Infinity;for(let k=Math.max(0,i-BRK);k<i;k++)if(b[k].h>h)h=b[k].h;HH[i]=h;   /* highest high of the 20 candles BEFORE this one */
   }
-  return{A,R,E20,E50,E200,VA,HH,ADX,HU:htfUp(b)};
+  return{A,R,E20,E50,E200,VA,HH,ADX,HU:htfUp(b),TF:tfOf(b)};
 }
 /* candle length in ms (middle of the last gaps) */
 function tfOf(b){const d=[];for(let i=Math.max(1,b.length-60);i<b.length;i++)d.push(b[i].t-b[i-1].t);d.sort((x,y)=>x-y);return d[d.length>>1]||864e5}
@@ -69,6 +68,12 @@ function buyAt(b,P,i,opt){
   if(opt.ext&&b[i].c-P.E20[i]>opt.ext*P.A[i])return null;
   if(opt.adx&&!(i>=28&&P.ADX[i]>opt.adx))return null;   /* adx: no buy while the market is just chopping sideways (ADX at or under this) */
   if(opt.reg&&(i<200||b[i].c<=P.E200[i]))return null;   /* reg: only buy while price is above its 200-candle average (big-picture uptrend) */
+  /* test options, all off in the app: s200 = the 200 average itself must be rising; mom = price above its price N days ago; rb = RSI between 50 and 75 (strong, not overheated); ar = ADX rising (trend getting stronger); vx = skip when volatility (ATR/price) is vx times above its 100-candle normal (panic bounces) */
+  if(opt.s200&&!(i>=20&&P.E200[i]>P.E200[i-20]))return null;
+  if(opt.mom){const nb=Math.round(opt.mom*864e5/P.TF);if(!(i>=nb&&b[i].c>b[i-nb].c))return null}
+  if(opt.rb&&!(P.R[i]>=50&&P.R[i]<=75))return null;
+  if(opt.ar&&!(i>=5&&P.ADX[i]>P.ADX[i-5]))return null;
+  if(opt.vx&&i>=100){let s=0;for(let k=i-100;k<i;k++)s+=P.A[k]/b[k].c;if(P.A[i]/b[i].c>opt.vx*s/100)return null}
   if(opt.htf&&!P.HU[i])return null;   /* htf: the next bigger timeframe must be in an uptrend too (stops buys inside a bigger fall or sideways chop) */
   if(!upAt(b,P,i)){
     if(!opt.bot||!bottomAt(b,P,i))return null;
@@ -96,8 +101,8 @@ function mrBuyAt(b,P,i,opt){
   let stop=Math.min(low-.5*a,x.c-1.5*a);stop=Math.max(stop,x.c-4.5*a);
   return stop<x.c?{kind:'bottom',stop}:null;
 }
-/* the rules the app uses for these candles: LIVE, plus the bigger-timeframe filter on anything under 1d (1d itself is unchanged) */
-const optFor=b=>tfOf(b)<864e5?Object.assign({},LIVE,{htf:1}):LIVE;
+/* the rules the app uses. The bigger-timeframe filter (htf) is kept as a TEST option only: on unseen 4h data it made things slightly worse (-0.38% vs -0.26% per trade), so it is off. */
+const optFor=b=>LIVE;
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
 const VARIANTS=[['Trend rider: pullbacks + breakouts',DEFAULT],['Pullbacks only',{trail:1,pull:1}],['Breakouts only',{trail:1,brk:1}],['Only when Bitcoin is rising',Object.assign({btc:1},DEFAULT)]];
 function replay(bars,opt,cache){
@@ -106,6 +111,7 @@ function replay(bars,opt,cache){
     const b=bars[i];
     if(T){
       T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-(opt.tr||TRAIL)*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
+      if(opt.be&&T.hc>=T.entry+opt.be*T.a0)T.stop=Math.max(T.stop,T.entry*1.003);   /* be: once price is this many ATR in profit, the stop moves up to the buy price (plus fees) so a winner cannot turn into a loser */
       if(b.c>P.E50[i])T.armed=1;
       T.under=b.c<P.E50[i]?(T.under||0)+1:0;
       const xe=!opt.dx&&!opt.mr&&opt.xe&&T.under>=(opt.x2?2:1)&&(!opt.low||T.kind!=='bottom'||T.armed);   /* x2: needs 2 closes under the 50 average. A low buy starts under it, so it waits until price has been above */
