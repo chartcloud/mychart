@@ -56,10 +56,12 @@ function draw(g){
   const lv=[g.cur];
   if(g.stop!=null&&g.entry){ray(g.stop,RED,0);lab('Stop',g.stop,RED);lv.push(g.stop)}
   if(g.state==='wait'&&g.up){
-    if(g.buyAt!=null){ray(g.buyAt,GREEN,1);lab('Buy on dip',g.buyAt,GREEN);lv.push(g.buyAt)}
-    if(g.trigger!=null){ray(g.trigger,GREEN,0);lab('Buy above',g.trigger,GREEN);lv.push(g.trigger)}
+    const gc=g.weak?GREY:GREEN,wk=g.weak?'Weak: ':'';
+    if(!g.hard){
+    if(g.buyAt!=null){ray(g.buyAt,gc,1);lab(wk+'Buy on dip',g.buyAt,gc);lv.push(g.buyAt)}
+    if(g.trigger!=null){ray(g.trigger,gc,0);lab(wk+'Buy above',g.trigger,gc);lv.push(g.trigger)}}
   }
-  if(g.state==='wait'&&!g.up)lab('Stay out',g.ema50,GREY);
+  if(g.state==='wait'&&(!g.up||g.hard))lab('Stay out',g.ema50,GREY);
   (g.trades||[]).slice(-10).forEach(t=>{add(Object.assign(newD('text',[{t:t.t0,p:t.entry}]),{c:GREEN,s:'Buy'}));add(Object.assign(newD('text',[{t:t.t1,p:t.xp}]),{c:RED,s:'Sell'}))});
   if(g.entry&&g.at!=null&&(g.state==='buy'||g.state==='hold')&&!(g.trades||[]).some(t=>t.t0===g.at))add(Object.assign(newD('text',[{t:g.at,p:g.entry}]),{c:GREEN,s:'Buy'}));
   extra={lo:Math.min(...lv),hi:Math.max(...lv)};
@@ -73,6 +75,8 @@ function words(g){
   if(g.state==='buy')return['Buy',`Buy near ${pr(g.entry)}${ago}. Sell all if a ${tf} candle closes below ${pr(g.stop)}. The stop moves up as price rises.`];
   if(g.state==='hold')return['Hold',`Stay in. Sell all if a ${tf} candle closes below ${pr(g.stop)}. No new buy here.`];
   if(g.state==='exit')return['Sell',`The stop was broken${ago}. If you hold, sell. Wait for the next buy in an uptrend.`];
+  if(g.hard){const why=g.blk.includes('reg')?'Price is under its 200-candle average, so the tested rules do not buy here.':`The market is moving sideways (ADX ${g.adx.toFixed(0)}), so the tested rules do not buy here.`;return['Uptrend, but stay out',why]}
+  if(g.weak)return['Weak: against the '+esc(g.big)+' trend',`The ${tf} chart is up but the ${esc(g.big)} chart is not. The tested rules skip this. If you still take it: `+(g.buyAt!=null?`dip to ${pr(g.buyAt)}`:'')+(g.trigger!=null?`${g.buyAt!=null?', or ':''}a close above ${pr(g.trigger)}`:'')+'.'];
   if(g.up)return['Uptrend: wait for a buy',(g.buyAt!=null?`Buy on a dip to ${pr(g.buyAt)}`:'Price is on its average')+(g.trigger!=null?`, or after a ${tf} candle closes above ${pr(g.trigger)}.`:'.')+(g.ext?' Price is far above its average now, so do not chase.':'')];
   if(g.cur<g.ema50)return['Downtrend: stay out',`Do not buy. Wait until a ${tf} candle closes above ${pr(g.ema50)} and the trend turns up.`];
   return['No clear uptrend: stay out',`Wait until price stays above ${pr(g.ema50)} and the average turns up.`];
@@ -81,15 +85,19 @@ const pc=x=>(x>=0?'+':'')+x.toFixed(1)+'%';
 /* the panel */
 function panel(){
   const g=P.g;let [name,col]=STATE[g.state];const [h,t]=words(g);
-  if(g.state==='wait'){name=g.up?'Wait':'Stay out';col=g.up?GREY:RED}
+  if(g.state==='wait'){name=g.hard?'Stay out':g.weak?'Weak':g.up?'Wait':'Stay out';col=g.hard||!g.up?RED:GREY}
   const base=S.sym.replace(/(USDT|USDC|FDUSD|BUSD|USD|EUR|GBP|BTC|ETH)$/,'')||'units';
   const rw=[];
   if(g.entry)rw.push(['Bought at',pr(g.entry),''],['Sell if price closes below',pr(g.stop),RED],['Now',pc((g.cur/g.entry-1)*100),g.cur>=g.entry?GREEN:RED]);
-  else if(g.up){if(g.buyAt!=null)rw.push(['Buy on a dip to',pr(g.buyAt),GREEN]);if(g.trigger!=null)rw.push(['Or buy above',pr(g.trigger),GREEN])}
+  else if(g.hard)rw.push(['Blocked by',g.blk.includes('reg')?'price under 200 avg':'sideways market','']);
+  else if(g.up){const c=g.weak?'':GREEN,w=g.weak?'Weak: ':'';if(g.buyAt!=null)rw.push([w+'Buy on a dip to',pr(g.buyAt),c]);if(g.trigger!=null)rw.push([w+'Or buy above',pr(g.trigger),c])}
   else rw.push(['Buy only above',pr(g.ema50),'']);
   rw.push(['Trend',g.up?'up':g.trend<0?'down':'sideways','']);
   const grid=`<div class="g">${rw.map(r=>`<span>${r[0]}</span><b${r[2]?` style="color:${r[2]}"`:''}>${r[1]}</b>`).join('')}</div>`;
   const s=SPOT.stats(g.trades||[]),hist=s.n?`<div class="n">On this chart's history: <b>${s.n}</b> trades, <b>${s.win.toFixed(0)}%</b> won, <b>${pc(s.ret)}</b> average per trade after fees.</div>`:'';
+  /* what the tests say about THIS timeframe (js/26-spot-results.js) */
+  const R=(window.SPOT_RESULTS||{})[Math.round(IV/1000)],ok=R&&R.n>=30&&R.low>0;
+  const proof=`<div class="n" style="margin-top:6px">${!R?'<b style="color:'+RED+'">Not tested</b> on this timeframe yet. Treat the signals as a guess.':ok?'<b style="color:'+GREEN+'">Tested</b> on '+R.markets+' markets: '+R.n+' trades, '+pc(R.ret)+' per trade after fees.':'<b style="color:'+RED+'">Not proven</b> here: '+R.n+' unseen trades across '+R.markets+' markets averaged '+pc(R.ret)+' per trade after fees.'}</div>`;
   const size=g.state==='buy'&&g.stop<g.entry;
   let ex='';
   if(P.size&&size){
@@ -97,7 +105,7 @@ function panel(){
     ex=`<div class="ex"><div class="in">My money <input id="pa" type="number" min="0" value="${A}"> Risk % <input id="pk" type="number" min="0" step="0.1" value="${R}"></div><div id="po"></div></div>`;
   }
   pp.innerHTML=`<div class="h"><i style="background:${col}"></i><b>${name}</b><span>${esc(S.sym)} · ${esc(S.tf)}</span><span class="sp"></span><button class="x" data-a="x" title="Close">✕</button></div>`+
-    `<div class="s">${h}<small>${t}</small></div>`+grid+hist+ex+
+    `<div class="s">${h}<small>${t}</small></div>`+grid+hist+proof+ex+
     (size?`<div class="r3"><button data-a="size" class="${P.size?'on':''}">Size</button></div>`:'');
   if(P.size&&size){
     const calc=()=>{const A=+$('#pa').value,R=+$('#pk').value,E=g.entry,d=E-g.stop+SPOT.FEE*(E+g.stop),o=$('#po');

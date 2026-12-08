@@ -7,6 +7,7 @@
    NOW OFF (kept as option bot:1): BUY AT A BOTTOM (also allowed in a downtrend, strict): RSI was 30 or lower in the last 6 candles, the last 6 candles made the lowest low of
      the last 30, and a green candle closed above the previous candle's high with RSI turning up, no more than 2.5 ATR above that low.
    SELL: a stop under the last 10 candles' low (2.5 to 6 ATR under the buy). Once price is 2 ATR above the buy it trails 3 ATR behind the highest close. It never moves down.
+   Also: on timeframes under 1d a buy also needs the next bigger timeframe (4h, or 1d for 4h) in an uptrend (htf), built from the same candles.
    Also: buys only while price is above its 200-candle average (reg), and sells when a candle closes under the 50 average (xe). Never buys in a downtrend. After a stop it waits 3 candles, then may buy again if the uptrend is still on. */
 const SPOT=(function(){
 const DEFAULT={trail:1,pull:1,brk:1,bot:1},   /* the old rules, kept so tools/spot-backtest.js can compare against them */
@@ -32,7 +33,25 @@ function prep(b){
     let vs=0,vn=0;for(let k=Math.max(0,i-20);k<i;k++){vs+=b[k].v||0;vn++}VA[i]=vn?vs/vn:0;   /* average volume of the 20 candles BEFORE this one */
     let h=-Infinity;for(let k=Math.max(0,i-BRK);k<i;k++)if(b[k].h>h)h=b[k].h;HH[i]=h;   /* highest high of the 20 candles BEFORE this one */
   }
-  return{A,R,E20,E50,E200,VA,HH,ADX};
+  return{A,R,E20,E50,E200,VA,HH,ADX,HU:htfUp(b)};
+}
+/* candle length in ms (middle of the last gaps) */
+function tfOf(b){const d=[];for(let i=Math.max(1,b.length-60);i<b.length;i++)d.push(b[i].t-b[i-1].t);d.sort((x,y)=>x-y);return d[d.length>>1]||864e5}
+/* next bigger timeframe: 30m/1h -> 4h, 4h -> 1d, 1d -> 1w */
+const bigMs=tf=>tf<144e5?144e5:tf<864e5?864e5:6048e5,bigName=ms=>ms===144e5?'4h':ms===864e5?'1d':'1w';
+/* HU[i] = true when the LAST CLOSED bigger-timeframe candle (before candle i) is in an uptrend: close over its 50 average, 20 over 50, 50 rising. Looks back only, so no peeking. */
+function htfUp(b){
+  const n=b.length,U=new Array(n).fill(false);if(n<2)return U;
+  const W=bigMs(tfOf(b)),C=[],e20=[],e50=[];let cur=null,up=false;
+  const close=()=>{const c=cur.c,k=C.length;C.push(c);e20.push(k?e20[k-1]+(c-e20[k-1])*2/21:c);e50.push(k?e50[k-1]+(c-e50[k-1])*2/51:c);
+    up=k>=60&&c>e50[k]&&e20[k]>e50[k]&&e50[k]>e50[k-10]};
+  for(let i=0;i<n;i++){
+    const k=Math.floor(b[i].t/W);
+    if(cur&&cur.k!==k){close();cur=null}
+    if(!cur)cur={k,c:b[i].c};else cur.c=b[i].c;
+    U[i]=up;   /* up = state of the last bigger candle that closed BEFORE this candle's bucket */
+  }
+  return U;
 }
 const upAt=(b,P,i)=>i>=10&&b[i].c>P.E50[i]&&P.E20[i]>P.E50[i]&&P.E50[i]>P.E50[i-10];
 /* buy test for candle i: returns {kind,stop} or null */
@@ -50,6 +69,7 @@ function buyAt(b,P,i,opt){
   if(opt.ext&&b[i].c-P.E20[i]>opt.ext*P.A[i])return null;
   if(opt.adx&&!(i>=28&&P.ADX[i]>opt.adx))return null;   /* adx: no buy while the market is just chopping sideways (ADX at or under this) */
   if(opt.reg&&(i<200||b[i].c<=P.E200[i]))return null;   /* reg: only buy while price is above its 200-candle average (big-picture uptrend) */
+  if(opt.htf&&!P.HU[i])return null;   /* htf: the next bigger timeframe must be in an uptrend too (stops buys inside a bigger fall or sideways chop) */
   if(!upAt(b,P,i)){
     if(!opt.bot||!bottomAt(b,P,i))return null;
     const x=b[i],a=P.A[i];let low=Infinity;for(let k=i-5;k<=i;k++)if(b[k].l<low)low=b[k].l;
@@ -76,6 +96,8 @@ function mrBuyAt(b,P,i,opt){
   let stop=Math.min(low-.5*a,x.c-1.5*a);stop=Math.max(stop,x.c-4.5*a);
   return stop<x.c?{kind:'bottom',stop}:null;
 }
+/* the rules the app uses for these candles: LIVE, plus the bigger-timeframe filter on anything under 1d (1d itself is unchanged) */
+const optFor=b=>tfOf(b)<864e5?Object.assign({},LIVE,{htf:1}):LIVE;
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
 const VARIANTS=[['Trend rider: pullbacks + breakouts',DEFAULT],['Pullbacks only',{trail:1,pull:1}],['Breakouts only',{trail:1,brk:1}],['Only when Bitcoin is rising',Object.assign({btc:1},DEFAULT)]];
 function replay(bars,opt,cache){
@@ -106,7 +128,7 @@ function replay(bars,opt,cache){
 }
 /* one state for the screen */
 function signal(bars){
-  const r=replay(bars,SPOT_OPT.o),n=bars.length-1,P=r.P,b=bars[n],cur=b.c,a=P.A[n],T=r.open,D=r.done,base={trades:r.trades,tops:[]};
+  const opt=optFor(bars),r=replay(bars,opt),n=bars.length-1,P=r.P,b=bars[n],cur=b.c,a=P.A[n],T=r.open,D=r.done,base={trades:r.trades,tops:[]};
   const lo=Math.max(0,n-LOOK);let H=-Infinity,L=Infinity;for(let k=lo;k<=n;k++){if(bars[k].h>H)H=bars[k].h;if(bars[k].l<L)L=bars[k].l}
   const up=upAt(bars,P,n),c0={cur,rsi:P.R[n],atr:a,hi:H,lo:L,up,trend:up?1:cur<P.E50[n]?-1:0,ema20:P.E20[n],ema50:P.E50[n],brk:P.HH[n]};
   const lv=t=>({entry:t.entry,stop:t.stop,top:t.top,at:t.t0,i:t.i,kind:t.kind,hc:t.hc});
@@ -114,8 +136,13 @@ function signal(bars){
   if(D&&n-D.end<FRESH)return Object.assign(base,c0,lv(D),{state:'exit',age:n-D.end,xp:D.xp});
   if(T)return Object.assign(base,c0,lv(T),{state:'hold'});
   /* waiting: say exactly what would trigger a buy */
-  const ext=cur-P.E20[n]>4*a;
-  return Object.assign(base,c0,{state:'wait',buyAt:up?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});
+  const ext=cur-P.E20[n]>4*a,blk=[];
+  /* same gates the buy test uses, so the screen never promises a buy the rules would skip */
+  if(opt.reg&&(n<200||cur<=P.E200[n]))blk.push('reg');
+  if(opt.adx&&!(n>=28&&P.ADX[n]>opt.adx))blk.push('chop');
+  if(opt.htf&&!P.HU[n])blk.push('htf');
+  const hard=up&&blk.some(x=>x!=='htf'),weak=up&&!hard&&blk.length>0;
+  return Object.assign(base,c0,{state:'wait',blk,hard,weak,adx:P.ADX[n],big:bigName(bigMs(tfOf(bars))),buyAt:up?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});
 }
 /* "proven" only when unseen trades made money by more than luck would explain */
 function stats(trades){
@@ -128,6 +155,6 @@ function stats(trades){
 }
 /* biggest fall of the money after a peak, trading one coin with all the money (trades in time order) */
 function drawdown(trades){let e=1,pk=1,dd=0;for(const t of trades){e*=1+t.ret;if(e>pk)pk=e;const d=(pk-e)/pk;if(d>dd)dd=d}return dd}
-return{signal,replay,stats,drawdown,FEE,WARM,MINB,MINS,VARIANTS,DEFAULT,BEST,LIVE};
+return{signal,replay,stats,drawdown,optFor,FEE,WARM,MINB,MINS,VARIANTS,DEFAULT,BEST,LIVE};
 })();
 if(typeof module!=='undefined')module.exports=SPOT;
