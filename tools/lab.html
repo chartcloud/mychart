@@ -107,6 +107,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 <nav class="dock"><div class="in">
   <button id="btnAdd">+ Add</button>
   <button id="btnOpt">+ Pro option</button>
+  <button id="btnDelSel">Delete ticked</button>
+  <button id="btnDelAll">Delete all mine</button>
   <button id="btnCopy">Copy checked</button>
   <button id="btnStop" disabled>Stop</button>
   <button class="p" id="btnRun">▶ Run</button>
@@ -619,6 +621,19 @@ function openDlg(id){
   editing=id;const t=id?customs.find(c=>c.id===id):null;
   $('dlgTitle').textContent=t?'Edit test':'Add test';$('dName').value=t?t.name:'';$('dCode').value=t?t.src:TEMPLATE;$('dErr').textContent='';$('dlg').showModal();
 }
+$('btnDelSel').onclick=()=>{
+  const ids=customs.filter(c=>!off[c.id]).map(c=>c.id);
+  if(!ids.length){alert('No ticked tests of yours. Tick the ones to delete first (built-in tests 1 to 9 are never deleted).');return}
+  if(!confirm('Delete '+ids.length+' ticked test(s) of yours?'))return;
+  customs=customs.filter(c=>!ids.includes(c.id));ids.forEach(i=>{delete results[i];delete off[i]});
+  LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
+};
+$('btnDelAll').onclick=()=>{
+  if(!customs.length){alert('You have no tests of your own.');return}
+  if(!confirm('Delete all '+customs.length+' tests you added? Built-in tests 1 to 9 stay.'))return;
+  customs.forEach(c=>{delete results[c.id];delete off[c.id]});customs=[];
+  LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
+};
 $('btnOpt').onclick=()=>{
   const x=prompt('Pro rule options on top of Pro. Several tests at once: separate them with a semicolon.\nExample:  tr:4, be:1 ; tr:4, be:1.5 ; ext:2');
   if(!x||!x.trim())return;

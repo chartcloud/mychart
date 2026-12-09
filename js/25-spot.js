@@ -102,9 +102,10 @@ function mrBuyAt(b,P,i,opt){
   return stop<x.c?{kind:'bottom',stop}:null;
 }
 /* the rules the app uses, picked from the backtest (each beat the old rules on BOTH the tuning and the unseen part):
-   1d and up: + ADX rising (ar)  -> unseen 5.33% vs 3.06% per trade;  4h: + price above its level 60 days ago (mom) -> unseen -0.01% vs -0.26%.
+   1d and up: + ADX rising (ar)  -> unseen 5.33% vs 3.06% per trade;  4h: + price above its level 60 days ago (mom) -> unseen -0.01% vs -0.26%;
+   4h now also: stop 4 ATR (tr), stop to buy price after 1 ATR profit (be), sell on 2 closes under the 50 average (x2), no buy in a volatility spike (vx 1.25), ADX rising (ar): lab, 4h unseen +1.83% vs -0.24% per trade, extra coins +2.21% vs +0.73%.
    Under 4h nothing is proven, so those keep the old rules. The bigger-timeframe filter (htf) stays a test option only: it made 4h worse. */
-const optFor=b=>{const tf=tfOf(b);return tf>=864e5?Object.assign({},LIVE,{ar:1}):tf>=144e5?Object.assign({},LIVE,{mom:60}):LIVE};
+const optFor=b=>{const tf=tfOf(b);return tf>=864e5?Object.assign({},LIVE,{ar:1}):tf>=144e5?Object.assign({},LIVE,{mom:60,tr:4,be:1,x2:1,vx:1.25,ar:1}):LIVE};
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
 const VARIANTS=[['Trend rider: pullbacks + breakouts',DEFAULT],['Pullbacks only',{trail:1,pull:1}],['Breakouts only',{trail:1,brk:1}],['Only when Bitcoin is rising',Object.assign({btc:1},DEFAULT)]];
 function replay(bars,opt,cache){
@@ -151,6 +152,7 @@ function signal(bars){
   if(opt.mom){const nb=Math.round(opt.mom*864e5/P.TF);if(!(n>=nb&&cur>bars[n-nb].c))blk.push('mom')}
   if(opt.ar){const k=opt.ar>1?opt.ar:5;if(!(n>=k&&P.ADX[n]>P.ADX[n-k]))blk.push('ar')}
   if(opt.htf&&!P.HU[n])blk.push('htf');
+  if(opt.vx&&n>=100){let s=0;for(let k=n-100;k<n;k++)s+=P.A[k]/bars[k].c;if(P.A[n]/cur>opt.vx*s/100)blk.push('vx')}
   const hard=up&&blk.some(x=>x!=='htf'),weak=up&&!hard&&blk.length>0;
   return Object.assign(base,c0,{state:'wait',blk,hard,weak,adx:P.ADX[n],big:bigName(bigMs(tfOf(bars))),buyAt:up?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});
 }
