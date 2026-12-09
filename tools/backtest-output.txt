@@ -131,38 +131,38 @@
   If the tuned line beats the current rules AND its luck chance is low, the most-chosen settings are worth using. If not, there is nothing better to find with these ideas.
 
 == 4h (28 markets)
-  ADAUSDT   unseen trades 12   system -12% vs buy&hold -86%
-  APEUSDT   unseen trades 14   system 21% vs buy&hold -93%
-  ATOMUSDT  unseen trades 10   system -24% vs buy&hold -78%
-  AVAXUSDT  unseen trades 14   system 2% vs buy&hold -81%
-  AXSUSDT   unseen trades 13   system 8% vs buy&hold -80%
-  BCHUSDT   unseen trades 20   system -29% vs buy&hold -69%
-  BNBUSDT   unseen trades 18   system -16% vs buy&hold -52%
-  BTCUSDT   unseen trades 17   system 7% vs buy&hold -59%
-  DOGEUSDT  unseen trades 13   system -12% vs buy&hold -83%
-  DOTUSDT   unseen trades 11   system -17% vs buy&hold -88%
-  EOSUSDT   unseen trades 17   system 21% vs buy&hold -21%
-  ETCUSDT   unseen trades 8    system -4% vs buy&hold -78%
-  ETHUSDT   unseen trades 14   system -1% vs buy&hold -69%
-  FILUSDT   unseen trades 14   system -45% vs buy&hold -85%
-  FTTUSDT   unseen trades 21   system -30% vs buy&hold -82%
-  GALAUSDT  unseen trades 7    system -12% vs buy&hold -93%
-  ICPUSDT   unseen trades 16   system 6% vs buy&hold -68%
-  LINKUSDT  unseen trades 14   system 6% vs buy&hold -70%
-  LTCUSDT   unseen trades 13   system -11% vs buy&hold -70%
-  LUNCUSDT  unseen trades 7    system 80% vs buy&hold -37%
-  MANAUSDT  unseen trades 13   system -16% vs buy&hold -86%
-  NEARUSDT  unseen trades 21   system 9% vs buy&hold 8%
-  SANDUSDT  unseen trades 11   system -25% vs buy&hold -91%
-  SOLUSDT   unseen trades 16   system 11% vs buy&hold -75%
-  TRXUSDT   unseen trades 20   system -3% vs buy&hold -23%
-  UNIUSDT   unseen trades 14   system 25% vs buy&hold -59%
-  XLMUSDT   unseen trades 11   system -35% vs buy&hold -69%
-  XRPUSDT   unseen trades 12   system -24% vs buy&hold -74%
-  tuning (70%)   trades 1228 · winners 32% · average 1.50% per trade after fees (0.21 R)
-  UNSEEN (30%)   trades 391 · winners 25% · average 0.03% per trade after fees (-0.00 R)
+  ADAUSDT   unseen trades 11   system -16% vs buy&hold -86%
+  APEUSDT   unseen trades 8    system -25% vs buy&hold -93%
+  ATOMUSDT  unseen trades 11   system -35% vs buy&hold -78%
+  AVAXUSDT  unseen trades 7    system 28% vs buy&hold -81%
+  AXSUSDT   unseen trades 4    system -10% vs buy&hold -79%
+  BCHUSDT   unseen trades 9    system -10% vs buy&hold -69%
+  BNBUSDT   unseen trades 11   system 1% vs buy&hold -52%
+  BTCUSDT   unseen trades 13   system -11% vs buy&hold -59%
+  DOGEUSDT  unseen trades 8    system -7% vs buy&hold -82%
+  DOTUSDT   unseen trades 8    system -14% vs buy&hold -88%
+  EOSUSDT   unseen trades 8    system 19% vs buy&hold -21%
+  ETCUSDT   unseen trades 5    system 2% vs buy&hold -78%
+  ETHUSDT   unseen trades 7    system -5% vs buy&hold -69%
+  FILUSDT   unseen trades 8    system -32% vs buy&hold -84%
+  FTTUSDT   unseen trades 6    system -11% vs buy&hold -82%
+  GALAUSDT  unseen trades 6    system -16% vs buy&hold -93%
+  ICPUSDT   unseen trades 9    system -37% vs buy&hold -67%
+  LINKUSDT  unseen trades 10   system 2% vs buy&hold -70%
+  LTCUSDT   unseen trades 9    system -7% vs buy&hold -70%
+  LUNCUSDT  unseen trades 4    system 105% vs buy&hold -35%
+  MANAUSDT  unseen trades 5    system 20% vs buy&hold -85%
+  NEARUSDT  unseen trades 15   system 75% vs buy&hold 6%
+  SANDUSDT  unseen trades 3    system 28% vs buy&hold -91%
+  SOLUSDT   unseen trades 10   system 11% vs buy&hold -75%
+  TRXUSDT   unseen trades 13   system 9% vs buy&hold -23%
+  UNIUSDT   unseen trades 9    system 44% vs buy&hold -59%
+  XLMUSDT   unseen trades 6    system -4% vs buy&hold -68%
+  XRPUSDT   unseen trades 6    system -10% vs buy&hold -74%
+  tuning (70%)   trades 832 · winners 27% · average 1.54% per trade after fees (0.22 R)
+  UNSEEN (30%)   trades 229 · winners 28% · average 0.60% per trade after fees (0.07 R)
   Beat buy-and-hold on unseen data in 28 of 28 markets (the unseen part was mostly a crash, so this alone proves little)
-  Made money (above 0%) on unseen data in 11 of 28 markets  <- the fairer test
+  Made money (above 0%) on unseen data in 12 of 28 markets  <- the fairer test
   Result: UNPROVEN
   -- variants (unseen 30%)  trades | winners | avg per trade | markets beating hold-nothing(>0) | same rules on the tuning 70%
   A original rules (before my changes)                 878   25%   -0.96% 4/28    tuning 1.24% 
@@ -194,8 +194,8 @@
   Z Y + only above 200 average                          35   51%    0.10% 12/28    tuning 0.53% 
   AA M + only when over half of coins above 200 avg    610   25%   -0.03% 9/28    tuning 1.15% 
   AB M + only top-third coins by 90-day gain           404   21%   -0.85% 7/28    tuning 0.83% 
-  AC M + both                                          241   24%   -0.14% 8/28    tuning 1.04% 
-  AD W (skip chop) + both                              177   28%    0.14% 8/28    tuning 1.55% 
+  AC M + both                                          241   24%   -0.14% 8/28    tuning 1.03% 
+  AD W (skip chop) + both                              177   28%    0.14% 8/28    tuning 1.54% 
   AE W + bigger timeframe up                           300   22%   -0.33% 10/28    tuning 1.53% 
   AF W + ADX over 25                                   449   27%   -0.11% 8/28    tuning 1.45% 
   AG W + bigger timeframe + ADX 25                     219   23%   -0.47% 7/28    tuning 1.59% 
@@ -206,54 +206,54 @@
   AL W + ADX rising                                    458   28%   -0.36% 9/28    tuning 1.42% 
   AM W + stop to buy price after 3 ATR profit          614   25%   -0.23% 8/28    tuning 1.35% 
   AN W + skip volatility spikes (1.5x normal)          575   25%   -0.32% 8/28    tuning 1.23% 
-  AO W + 200 rising + ADX rising                       330   25%   -0.66% 8/28    tuning 1.41% 
+  AO W + 200 rising + ADX rising                       330   25%   -0.66% 8/28    tuning 1.42% 
   AP W + 200 rising + RSI 50 to 75                     491   22%   -0.68% 9/28    tuning 1.20% 
 
   ===== PROOF TEST (4h) =====
   1) Year by year, all 28 coins, whole history (a real edge should not live in one year only):
-     2021   current:     7 trades   43% won  -0.26% per trade   | old:     9 trades   33% won  +0.06% per trade
-     2022   current:    16 trades   25% won  -1.46% per trade   | old:    48 trades   23% won  -2.06% per trade
-     2023   current:   449 trades   35% won  +1.42% per trade   | old:   588 trades   34% won  +1.63% per trade
-     2024   current:   455 trades   35% won  +3.97% per trade   | old:   624 trades   34% won  +2.96% per trade
-     2025   current:   389 trades   23% won  -1.85% per trade   | old:   523 trades   25% won  -1.18% per trade
-     2026   current:   303 trades   27% won  +0.49% per trade   | old:   477 trades   29% won  +0.05% per trade
+     2021   current:     7 trades    0% won  -5.66% per trade   | old:     9 trades   33% won  +0.06% per trade
+     2022   current:    13 trades   23% won  +0.14% per trade   | old:    48 trades   23% won  -2.06% per trade
+     2023   current:   291 trades   27% won  +1.97% per trade   | old:   588 trades   34% won  +1.63% per trade
+     2024   current:   290 trades   31% won  +4.38% per trade   | old:   624 trades   34% won  +2.96% per trade
+     2025   current:   271 trades   21% won  -2.07% per trade   | old:   523 trades   25% won  -1.18% per trade
+     2026   current:   189 trades   30% won  +0.94% per trade   | old:   477 trades   29% won  +0.05% per trade
   2) 24 coins never used for tuning, whole history is unseen:
-     current rules       1303 trades   31% won  +1.44% per trade   profitable coins 16/24
+     current rules        834 trades   24% won  +2.54% per trade   profitable coins 18/24
      old rules           1914 trades   30% won  +1.04% per trade   profitable coins 15/24
-     only above 200 avg  3764 trades   13% won  +0.78% per trade   (the simple rule to beat)
-     simple rule on the 28 coins, unseen 30%:  1292 trades   12% won  -0.31% per trade
+     only above 200 avg  3763 trades   13% won  +0.78% per trade   (the simple rule to beat)
+     simple rule on the 28 coins, unseen 30%:  1287 trades   12% won  -0.31% per trade
 
   ===== NEW IDEAS on top of the current rules (4h) =====
   idea                                          | 28 coins unseen 30%               | tuning 70% | extra coins (all unseen)
-  current rules (reference)                      |  391 trades   0.03%  11/28 |    1.50% |  1303 trades   1.44% 16/24 
-  + ADX rising and 60-day level                  |  277 trades  -0.17%  10/28 |    1.39% |   976 trades   1.90% 17/24 
-  ADX rising over 3 candles                      |  279 trades   0.28%  13/28 |    1.42% |   986 trades   1.92% 17/24 
-  ADX rising over 10 candles                     |  280 trades  -0.27%  12/28 |    1.47% |   947 trades   1.92% 17/24 
-  30-day level instead of 60                     |  522 trades  -0.35%   8/28 |    1.69% |  1573 trades   1.26% 15/24 
-  90-day level instead of 60                     |  323 trades  -0.66%   5/28 |    1.72% |  1116 trades   1.70% 15/24 
-  + skip volatility spikes                       |  361 trades   0.17%  11/28 |    1.28% |  1229 trades   1.33% 12/24 
-  + 200 average rising                           |  362 trades  -0.17%  12/28 |    1.70% |  1200 trades   1.60% 14/24 
-  + stop to buy price after 3 ATR                |  393 trades   0.02%  11/28 |    1.49% |  1308 trades   1.44% 16/24 
-  + wait 10 candles after a sell                 |  336 trades  -0.13%   9/28 |    1.61% |  1135 trades   1.64% 17/24 
-  ADX over 15 instead of 20                      |  494 trades  -0.31%   7/28 |    1.14% |  1628 trades   1.16% 14/24 
-  ADX over 25 instead of 20                      |  292 trades  -0.08%   9/28 |    1.59% |   938 trades   1.88% 16/24 
-  + sell on 20-candle low                        |  336 trades  -0.20%   7/28 |    1.85% |  1112 trades   1.41% 13/24 
+  current rules (reference)                      |  229 trades   0.60%  12/28 |    1.54% |   834 trades   2.54% 18/24 
+  + ADX rising and 60-day level                  |  229 trades   0.60%  12/28 |    1.54% |   834 trades   2.54% 18/24 
+  ADX rising over 3 candles                      |  231 trades   0.76%  11/28 |    1.62% |   860 trades   2.41% 17/24 
+  ADX rising over 10 candles                     |  231 trades   0.45%  11/28 |    1.34% |   840 trades   1.94% 16/24 
+  30-day level instead of 60                     |  316 trades  -0.06%   9/28 |    1.82% |   998 trades   1.96% 15/24 
+  90-day level instead of 60                     |  182 trades   0.45%   9/28 |    2.25% |   719 trades   2.83% 16/24 
+  + skip volatility spikes                       |  248 trades   0.54%  13/28 |    1.31% |   925 trades   2.79% 16/24 
+  + 200 average rising                           |  194 trades   0.35%  13/28 |    1.67% |   739 trades   2.76% 18/24 
+  + stop to buy price after 3 ATR                |  210 trades   0.62%  12/28 |    2.01% |   751 trades   3.10% 18/24   << robust
+  + wait 10 candles after a sell                 |  222 trades   0.56%  12/28 |    1.60% |   804 trades   2.64% 19/24 
+  ADX over 15 instead of 20                      |  296 trades   0.06%  12/28 |    1.21% |  1024 trades   1.79% 12/24 
+  ADX over 25 instead of 20                      |  187 trades   0.75%  10/28 |    2.03% |   624 trades   3.25% 20/24   << robust
+  + sell on 20-candle low                        |  221 trades   0.77%  13/28 |    1.62% |   804 trades   1.99% 16/24 
 
   ===== WALK-FORWARD (4h): settings chosen by the computer from the PAST only, graded on the NEXT period =====
   52 coins (28 main + 24 extra), 54 setting combinations, test windows of 6 months
   period       chosen settings                           train avg | test trades  test avg | current rules | old rules
-  2023-04      ADX>20 trail4                             +0.73% |    369        -1.47% |   -0.98% (148) |   -1.24% (380)
-  2023-10      ADX>20 trail3                             -0.21% |    727        +2.97% |   +2.28% (688) |   +2.97% (727)
-  2024-04      ADX>20 30d-level trail4                   +1.57% |    325        -1.13% |   -1.61% (179) |   -0.67% (439)
-  2024-10      ADX>20 30d-level trail4                   +1.02% |    291       +13.91% |   +7.94% (377) |   +6.14% (447)
-  2025-04      ADX>25 rising3 60d-level trail4           +4.18% |    294        -1.27% |   -1.42% (558) |   -0.22% (708)
-  2025-10      ADX>25 rising3 30d-level trail4           +3.14% |    146        -1.26% |   -0.47% (119) |   -1.69% (353)
-  2026-04      ADX>25 rising3 30d-level trail4           +2.73% |    335        +0.69% |   +1.17% (464) |   +0.90% (625)
-  2026-10      ADX>25 rising3 60d-level trail4           +2.48% |      7        -7.91% |   -6.25% (17) |   -5.53% (23)
+  2023-04      ADX>20 trail4                             +0.73% |    369        -1.47% |   -2.04% (93) |   -1.24% (380)
+  2023-10      ADX>20 trail3                             -0.21% |    727        +2.97% |   +2.59% (426) |   +2.97% (727)
+  2024-04      ADX>20 30d-level trail4                   +1.57% |    325        -1.13% |   -1.69% (134) |   -0.67% (439)
+  2024-10      ADX>20 30d-level trail4                   +1.02% |    291       +13.91% |  +12.64% (252) |   +6.14% (447)
+  2025-04      ADX>25 rising3 60d-level trail4           +4.18% |    294        -1.27% |   -1.45% (365) |   -0.22% (708)
+  2025-10      ADX>25 rising3 30d-level trail4           +3.14% |    146        -1.26% |   +0.30% (75) |   -1.69% (353)
+  2026-04      ADX>25 rising3 30d-level trail4           +2.73% |    335        +0.69% |   +1.86% (290) |   +0.90% (625)
+  2026-10      ADX>25 rising3 60d-level trail4           +2.48% |      7        -7.91% |   -8.19% (5) |   -5.53% (23)
 
   TOTAL over all test periods (the only numbers that count):
   computer-tuned (walk-forward)       2494 trades     +1.97% per trade   after extra slippage   +1.87%   chance it is luck: 15%
-  current rules in the app            2550 trades     +1.45% per trade   after extra slippage   +1.35%   chance it is luck: 17%
+  current rules in the app            1640 trades     +2.36% per trade   after extra slippage   +2.26%   chance it is luck: 16%
   old rules                           3702 trades     +1.03% per trade   after extra slippage   +0.93%   chance it is luck: 18%
   simple: above 200 average           7280 trades     +0.69% per trade   after extra slippage   +0.59%   chance it is luck: 20%
   Settings chosen most often: ADX>20 30d-level trail4 (2x) ; ADX>25 rising3 60d-level trail4 (2x) ; ADX>25 rising3 30d-level trail4 (2x)
@@ -282,25 +282,25 @@ Wrote js/26-spot-results.js  (upload it with the other files)
 
   == COMMON WINDOW, all small coins | 6h | from 2023-01-20 | 51 small coins
   step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  B risk 1% per trade                   1.08x       +2%         -56%     0.20      39%     1144   23%   34% / 37%
-  C B + BTC over 200 avg                1.26x       +6%         -55%     0.31      33%      951   24%   30% / 30%
-  D C + coin stronger than BTC          0.63x      -11%         -54%    -0.28      26%      807   22%   72% / 79%
-  E C + max 10 trades, plain order      1.18x       +4%         -45%     0.25      31%      836   24%   32% / 32%
-  F C + max 10, strongest first         1.15x       +4%         -46%     0.23      31%      834   24%   33% / 34%
-  G C + half size if coins weak         1.29x       +7%         -53%     0.33      28%     1144   26%   29% / 28%
-  hold the same coins equally           0.47x      -18%         -85%     0.03
+  B risk 1% per trade                   1.80x      +16%         -45%     0.60      33%      761   20%   17% / 12%
+  C B + BTC over 200 avg                1.34x       +8%         -45%     0.39      28%      657   19%   27% / 21%
+  D C + coin stronger than BTC          0.69x       -9%         -50%    -0.27      20%      545   19%   72% / 75%
+  E C + max 10 trades, plain order      1.43x      +10%         -36%     0.46      27%      591   20%   25% / 17%
+  F C + max 10, strongest first         1.49x      +11%         -36%     0.49      27%      592   19%   23% / 15%
+  G C + half size if coins weak         1.58x      +13%         -47%     0.53      24%      791   21%   22% / 15%
+  hold the same coins equally           0.45x      -18%         -85%     0.03
   same coins only while BTC over 200    0.92x       -2%         -70%     0.19
 
   == COMMON WINDOW, all small coins | 4h | from 2023-01-20 | 51 small coins
   step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  B risk 1% per trade                   0.99x       -0%         -42%     0.13      40%     1457   26%   38% / 39%
-  C B + BTC over 200 avg                1.32x       +8%         -39%     0.34      34%     1179   27%   26% / 23%
-  D C + coin stronger than BTC          0.89x       -3%         -44%     0.02      27%      988   26%   48% / 51%
-  E C + max 10 trades, plain order      1.12x       +3%         -39%     0.20      33%     1104   26%   33% / 34%
-  F C + max 10, strongest first         1.30x       +7%         -40%     0.32      33%     1107   26%   26% / 23%
-  G C + half size if coins weak         1.47x      +10%         -42%     0.43      29%     1488   28%   23% / 19%
+  B risk 1% per trade                   1.52x      +11%         -52%     0.48      32%      982   20%   26% / 24%
+  C B + BTC over 200 avg                1.66x      +14%         -44%     0.56      28%      830   21%   24% / 21%
+  D C + coin stronger than BTC          1.17x       +4%         -33%     0.28      22%      681   20%   31% / 32%
+  E C + max 10 trades, plain order      1.17x       +4%         -40%     0.28      27%      776   21%   32% / 31%
+  F C + max 10, strongest first         1.19x       +5%         -40%     0.30      27%      788   20%   30% / 30%
+  G C + half size if coins weak         1.35x       +8%         -39%     0.41      25%     1004   22%   28% / 27%
   hold the same coins equally           0.47x      -18%         -85%     0.03
-  same coins only while BTC over 200    0.62x      -12%         -80%    -0.01
+  same coins only while BTC over 200    0.62x      -11%         -80%    -0.01
 
   == WHOLE HISTORY, all small coins | 1d | from 2018-03-05 | 51 small coins
   step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
@@ -315,12 +315,12 @@ Wrote js/26-spot-results.js  (upload it with the other files)
 
   == WHOLE HISTORY, all small coins | 6h | from 2022-05-15 | 51 small coins
   step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  B risk 1% per trade                   1.09x       +2%         -56%     0.23      37%     1272   23%   33% / 31%
-  C B + BTC over 200 avg                1.33x       +6%         -55%     0.35      31%     1019   24%   28% / 24%
-  D C + coin stronger than BTC          0.69x       -8%         -54%    -0.15      25%      880   23%   64% / 66%
-  E C + max 10 trades, plain order      1.29x       +6%         -45%     0.33      29%      895   24%   28% / 22%
-  F C + max 10, strongest first         1.23x       +5%         -46%     0.30      29%      895   24%   30% / 24%
-  G C + half size if coins weak         1.30x       +6%         -53%     0.34      27%     1228   26%   29% / 24%
+  B risk 1% per trade                   1.77x      +13%         -45%     0.54      32%      873   20%   19% / 11%
+  C B + BTC over 200 avg                1.41x       +8%         -45%     0.39      27%      728   20%   26% / 17%
+  D C + coin stronger than BTC          0.71x       -7%         -50%    -0.18      20%      621   19%   66% / 67%
+  E C + max 10 trades, plain order      1.56x      +10%         -36%     0.48      25%      652   21%   21% / 12%
+  F C + max 10, strongest first         1.63x      +11%         -36%     0.51      25%      652   20%   20% / 10%
+  G C + half size if coins weak         1.63x      +11%         -47%     0.50      23%      869   22%   22% / 13%
   hold the same coins equally           0.32x      -22%         -85%    -0.01
   same coins only while BTC over 200    0.72x       -7%         -70%     0.12
 
@@ -337,23 +337,23 @@ Wrote js/26-spot-results.js  (upload it with the other files)
 
   == ONLY THE 24 EXTRA COINS (never used to tune) | 6h | from 2023-01-20 | 24 small coins
   step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  B risk 1% per trade                   1.62x      +13%         -49%     0.50      23%      749   25%   22% / 13%
-  C B + BTC over 200 avg                1.72x      +15%         -51%     0.55      20%      649   26%   20% / 12%
-  D C + coin stronger than BTC          0.53x      -15%         -59%    -0.70      11%      446   20%   98% / 95%
-  E C + max 10 trades, plain order      1.77x      +16%         -45%     0.60      18%      566   25%   18% / 10%
-  F C + max 10, strongest first         1.83x      +17%         -47%     0.63      18%      567   25%   17% / 9%
-  G C + half size if coins weak         1.40x       +9%         -48%     0.41      18%      724   27%   26% / 19%
-  hold the same coins equally           0.36x      -23%         -86%    -0.03
-  same coins only while BTC over 200    0.70x       -9%         -76%     0.09
+  B risk 1% per trade                   2.65x      +28%         -45%     0.91      19%      487   19%   7% / 3%
+  C B + BTC over 200 avg                1.91x      +18%         -47%     0.68      17%      436   19%   15% / 8%
+  D C + coin stronger than BTC          0.78x       -6%         -46%    -0.26       9%      299   17%   78% / 72%
+  E C + max 10 trades, plain order      1.83x      +17%         -45%     0.66      16%      405   19%   16% / 8%
+  F C + max 10, strongest first         1.87x      +18%         -44%     0.68      16%      402   20%   15% / 8%
+  G C + half size if coins weak         1.45x      +10%         -42%     0.49      14%      481   21%   23% / 17%
+  hold the same coins equally           0.35x      -24%         -86%    -0.03
+  same coins only while BTC over 200    0.69x       -9%         -76%     0.09
 
   == ONLY THE 24 EXTRA COINS (never used to tune) | 4h | from 2023-01-20 | 24 small coins
   step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  B risk 1% per trade                   1.12x       +3%         -50%     0.24      24%     1017   27%   35% / 27%
-  C B + BTC over 200 avg                1.17x       +4%         -50%     0.26      21%      875   28%   33% / 26%
-  D C + coin stronger than BTC          0.84x       -4%         -44%    -0.08      13%      577   27%   62% / 61%
-  E C + max 10 trades, plain order      1.02x       +0%         -47%     0.14      20%      794   27%   41% / 36%
-  F C + max 10, strongest first         1.07x       +2%         -46%     0.18      20%      792   27%   38% / 32%
-  G C + half size if coins weak         1.12x       +3%         -47%     0.23      18%      975   29%   36% / 34%
+  B risk 1% per trade                   1.74x      +15%         -41%     0.61      20%      685   19%   17% / 11%
+  C B + BTC over 200 avg                1.62x      +13%         -42%     0.56      18%      612   19%   20% / 12%
+  D C + coin stronger than BTC          0.75x       -7%         -41%    -0.28      10%      393   17%   76% / 71%
+  E C + max 10 trades, plain order      1.61x      +13%         -37%     0.56      17%      576   18%   20% / 12%
+  F C + max 10, strongest first         1.30x       +7%         -36%     0.38      17%      578   18%   27% / 19%
+  G C + half size if coins weak         1.20x       +5%         -42%     0.30      15%      669   20%   33% / 29%
   hold the same coins equally           0.36x      -23%         -86%    -0.03
   same coins only while BTC over 200    0.47x      -18%         -84%    -0.11
 
@@ -370,31 +370,121 @@ Wrote js/26-spot-results.js  (upload it with the other files)
   6h             2022   2023   2024   2025   2026
   hold coins     -51%  +103%   +39%   -54%   -49%
   coins>BTC200   -35%  +106%    -2%   -47%    +3%
-  step B         -15%    +6%   +77%   -35%    +6%
-  step C         -12%   +14%   +80%   -40%   +23%
-  step D         -10%   +10%    -8%   -38%   +23%
-  step E          -8%   +16%   +59%   -34%   +15%
-  step F         -10%   +16%   +57%   -34%   +13%
-  step G         -15%   +13%   +76%   -39%   +27%
+  step B         -23%   +24%   +54%    -2%   +22%
+  step C         -17%   +31%   +53%   -31%   +22%
+  step D         -16%   +22%   -13%   -26%    +8%
+  step E         -13%   +30%   +46%   -21%   +21%
+  step F         -14%   +29%   +53%   -21%   +21%
+  step G         -19%   +24%   +95%   -29%   +17%
   4h             2023   2024   2025   2026
   hold coins     +44%   +39%   -54%   -49%
-  coins>BTC200   +59%   -28%   -43%    -4%
-  step B         -12%   +35%   -19%    +2%
-  step C          -7%   +47%   -24%   +28%
-  step D          -4%   +10%   -32%   +26%
-  step E          -2%   +22%   -25%   +25%
-  step F          -7%   +51%   -28%   +28%
-  step G          -2%   +79%   -31%   +22%
+  coins>BTC200   +60%   -28%   -43%    -4%
+  step B         -27%   +50%    +5%   +33%
+  step C         -16%   +59%    -9%   +38%
+  step D          +6%    +7%   -16%   +23%
+  step E         -15%   +15%   -10%   +33%
+  step F         -17%   +19%   -10%   +35%
+  step G         -15%   +50%   -13%   +22%
 
   == NEW IDEAS vs step C (common window): "yes" = higher Sharpe AND not a deeper worst fall
   1d:  D no  (Sharpe 0.58, fall -37%)   |   E no  (Sharpe 0.82, fall -24%)   |   F yes (Sharpe 0.90, fall -23%)   |   G no  (Sharpe 0.74, fall -36%)   [C: Sharpe 0.83, fall -33%]
-  6h:  D no  (Sharpe -0.28, fall -54%)   |   E no  (Sharpe 0.25, fall -45%)   |   F no  (Sharpe 0.23, fall -46%)   |   G yes (Sharpe 0.33, fall -53%)   [C: Sharpe 0.31, fall -55%]
-  4h:  D no  (Sharpe 0.02, fall -44%)   |   E no  (Sharpe 0.20, fall -39%)   |   F no  (Sharpe 0.32, fall -40%)   |   G no  (Sharpe 0.43, fall -42%)   [C: Sharpe 0.34, fall -39%]
+  6h:  D no  (Sharpe -0.27, fall -50%)   |   E yes (Sharpe 0.46, fall -36%)   |   F yes (Sharpe 0.49, fall -36%)   |   G no  (Sharpe 0.53, fall -47%)   [C: Sharpe 0.39, fall -45%]
+  4h:  D no  (Sharpe 0.28, fall -33%)   |   E no  (Sharpe 0.28, fall -40%)   |   F no  (Sharpe 0.30, fall -40%)   |   G no  (Sharpe 0.41, fall -39%)   [C: Sharpe 0.56, fall -44%]
 
   == VERDICT (common window, best step by Sharpe vs holding the same coins and vs the simple BTC-200 rule)
   1d: best = step F, Sharpe 0.90 (hold coins 0.03, BTC-200 rule 0.08), worst fall -23% (hold coins -85%)  => WORTH PAPER TRADING (still not proven)
-  6h: best = step G, Sharpe 0.33 (hold coins 0.03, BTC-200 rule 0.19), worst fall -53% (hold coins -85%)  => better than both, but it could be luck (chance 28%)
-  4h: best = step G, Sharpe 0.43 (hold coins 0.03, BTC-200 rule -0.01), worst fall -42% (hold coins -85%)  => better than both, but it could be luck (chance 19%)
+  6h: best = step B, Sharpe 0.60 (hold coins 0.03, BTC-200 rule 0.19), worst fall -45% (hold coins -85%)  => better than both, but it could be luck (chance 12%)
+  4h: best = step C, Sharpe 0.56 (hold coins 0.03, BTC-200 rule -0.01), worst fall -44% (hold coins -85%)  => better than both, but it could be luck (chance 21%)
+
+
+  ===== IDEAS ON TOP OF STEP F (1d): trend agreement (H), channel stop (I), liquidity (J) =====
+  check: my copy of the exit rules gives the same sell candle as the app on 790 of 790 trades
+
+  == COMMON WINDOW, all small coins | 1d | from 2023-01-20
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  F  (reference)                        1.87x      +18%         -23%     0.90      18%      191   35%   6% / 1%
+  H  F + size by trend agreement        2.13x      +21%         -30%     0.89      23%      191   35%   6% / 1%
+  I  F + channel-middle stop            1.79x      +16%         -20%     0.96      14%      218   41%   6% / 1%
+  J0 F + realistic slippage (control)   1.85x      +17%         -23%     0.89      18%      191   35%   6% / 1%
+  J  J0 + only $2M+ coins               1.87x      +17%         -23%     0.90      18%      183   36%   6% / 1%
+  K  H + I + J together                 2.14x      +22%         -26%     1.00      19%      210   40%   4% / 1%
+  hold the same coins equally           0.43x      -19%         -85%     0.03
+  same coins only while BTC over 200    0.60x      -12%         -68%     0.08
+
+  == WHOLE HISTORY, all small coins | 1d | from 2018-03-05
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  F  (reference)                       12.48x      +33%         -29%     1.30      15%      338   38%   0% / 2%
+  H  F + size by trend agreement       24.63x      +44%         -35%     1.33      20%      338   38%   0% / 2%
+  I  F + channel-middle stop            3.87x      +17%         -24%     1.02      11%      411   46%   0% / 6%
+  J0 F + realistic slippage (control)  12.20x      +33%         -29%     1.29      15%      338   38%   0% / 2%
+  J  J0 + only $2M+ coins              11.40x      +32%         -29%     1.27      15%      319   39%   0% / 3%
+  K  H + I + J together                 5.70x      +22%         -31%     1.05      14%      387   46%   0% / 5%
+  hold the same coins equally           1.19x       +2%         -90%     0.46
+  same coins only while BTC over 200    4.77x      +20%         -69%     0.60
+
+  == ONLY THE 24 EXTRA COINS (never used to tune) | 1d | from 2023-01-20
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  F  (reference)                        1.42x       +9%         -21%     0.62       9%      120   36%   11% / 5%
+  H  F + size by trend agreement        1.63x      +13%         -28%     0.68      11%      120   36%   10% / 5%
+  I  F + channel-middle stop            1.56x      +12%         -18%     0.86       7%      126   45%   5% / 2%
+  J0 F + realistic slippage (control)   1.39x       +9%         -21%     0.60       9%      120   36%   12% / 6%
+  J  J0 + only $2M+ coins               1.45x      +10%         -21%     0.67       8%      103   37%   9% / 4%
+  K  H + I + J together                 1.82x      +17%         -21%     0.93       8%      109   43%   4% / 1%
+  hold the same coins equally           0.34x      -25%         -86%    -0.02
+  same coins only while BTC over 200    0.49x      -17%         -75%     0.03
+
+  == VERDICT for each idea ("yes" = higher Sharpe AND not a deeper worst fall than its reference, in ALL THREE windows above)
+   H  F + size by trend agreement        vs F  no    (Sharpe 0.89 vs 0.90 | 1.33 vs 1.30 | 0.68 vs 0.62)
+   I  F + channel-middle stop            vs F  mixed   (Sharpe 0.96 vs 0.90 | 1.02 vs 1.30 | 0.86 vs 0.62)
+   J0 F + realistic slippage (control)   vs F  no    (Sharpe 0.89 vs 0.90 | 1.29 vs 1.30 | 0.60 vs 0.62)
+   J  J0 + only $2M+ coins               vs J0 mixed   (Sharpe 0.90 vs 0.89 | 1.27 vs 1.29 | 0.67 vs 0.60)
+   K  H + I + J together                 vs J0 mixed   (Sharpe 1.00 vs 0.89 | 1.05 vs 1.29 | 0.93 vs 0.60)
+  Same warnings as above: still-listed coins only, same data used for many comparisons, slippage tiers are my assumption. "yes" means worth paper trading, not proven.
+
+
+  ===== IDEAS ON TOP OF STEP G (4h): trend agreement (H), channel stop (I), liquidity (J) =====
+  check: my copy of the exit rules gives the same sell candle as the app on 233 of 1895 trades   <-- NOT the same, read idea I with care
+
+  == COMMON WINDOW, all small coins | 4h | from 2023-01-20
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  G  (reference)                        1.35x       +8%         -39%     0.41      25%     1004   22%   28% / 27%
+  H  G + size by trend agreement        1.33x       +8%         -46%     0.39      27%      887   22%   28% / 28%
+  I  G + channel-middle stop            1.37x       +8%         -36%     0.42      22%      997   29%   26% / 24%
+  J0 G + realistic slippage (control)   1.18x       +4%         -43%     0.29      25%     1004   21%   34% / 36%
+  J  J0 + only $2M+ coins               1.26x       +6%         -38%     0.35      23%      944   21%   31% / 34%
+  K  H + I + J together                 1.10x       +3%         -41%     0.23      23%      822   28%   35% / 37%
+  hold the same coins equally           0.47x      -18%         -85%     0.03
+  same coins only while BTC over 200    0.62x      -11%         -80%    -0.01
+
+  == WHOLE HISTORY, all small coins | 4h | from 2023-01-20
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  G  (reference)                        1.35x       +8%         -39%     0.41      25%     1004   22%   28% / 27%
+  H  G + size by trend agreement        1.33x       +8%         -46%     0.39      27%      887   22%   28% / 28%
+  I  G + channel-middle stop            1.37x       +8%         -36%     0.42      22%      997   29%   26% / 24%
+  J0 G + realistic slippage (control)   1.18x       +4%         -43%     0.29      25%     1004   21%   34% / 36%
+  J  J0 + only $2M+ coins               1.26x       +6%         -38%     0.35      23%      944   21%   31% / 34%
+  K  H + I + J together                 1.10x       +3%         -41%     0.23      23%      822   28%   35% / 37%
+  hold the same coins equally           0.47x      -18%         -85%     0.03
+  same coins only while BTC over 200    0.62x      -11%         -80%    -0.01
+
+  == ONLY THE 24 EXTRA COINS (never used to tune) | 4h | from 2023-01-20
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  G  (reference)                        1.20x       +5%         -42%     0.30      15%      669   20%   33% / 29%
+  H  G + size by trend agreement        1.08x       +2%         -45%     0.21      16%      623   19%   39% / 36%
+  I  G + channel-middle stop            0.92x       -2%         -43%     0.03      13%      639   29%   49% / 48%
+  J0 G + realistic slippage (control)   0.99x       -0%         -46%     0.12      15%      669   19%   44% / 44%
+  J  J0 + only $2M+ coins               0.93x       -2%         -40%     0.03      11%      521   17%   50% / 50%
+  K  H + I + J together                 0.62x      -11%         -44%    -0.43      11%      462   26%   79% / 78%
+  hold the same coins equally           0.36x      -23%         -86%    -0.03
+  same coins only while BTC over 200    0.47x      -18%         -84%    -0.11
+
+  == VERDICT for each idea ("yes" = higher Sharpe AND not a deeper worst fall than its reference, in ALL THREE windows above)
+   H  G + size by trend agreement        vs G  no    (Sharpe 0.39 vs 0.41 | 0.39 vs 0.41 | 0.21 vs 0.30)
+   I  G + channel-middle stop            vs G  mixed   (Sharpe 0.42 vs 0.41 | 0.42 vs 0.41 | 0.03 vs 0.30)
+   J0 G + realistic slippage (control)   vs G  no    (Sharpe 0.29 vs 0.41 | 0.29 vs 0.41 | 0.12 vs 0.30)
+   J  J0 + only $2M+ coins               vs J0 mixed   (Sharpe 0.35 vs 0.29 | 0.35 vs 0.29 | 0.03 vs 0.12)
+   K  H + I + J together                 vs J0 no    (Sharpe 0.23 vs 0.29 | 0.23 vs 0.29 | -0.43 vs 0.12)
+  Same warnings as above: still-listed coins only, same data used for many comparisons, slippage tiers are my assumption. "yes" means worth paper trading, not proven.
   Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.
 
 
@@ -403,31 +493,31 @@ Wrote js/26-spot-results.js  (upload it with the other files)
   avg = average per trade after fees and slippage. "late 30%" = the newest 30% of each coin. luck = chance the average is not above 0 (low is good).
 
   entry                          exit                           | all coins: trades  win   avg      R    luck | first 70%   late 30% | 24 extra coins
-  Z control: no drop needed      X1 in steps (1/3, 1/3, trail)  |            7844   59%   -0.77%  -0.17  100% |   -0.65%     -0.95% |  3816 trades -0.84%
-  Z control: no drop needed      X2 all at 20 average           |            8273   62%   -0.58%  -0.15  100% |   -0.49%     -0.71% |  4023 trades -0.63%
-  Z control: no drop needed      X3 all at swing high           |            6994   32%   -0.92%  -0.19   99% |   -0.64%     -1.50% |  3407 trades -0.93%
-  Z control: no drop needed      X4 trailing stop only          |            7309   30%   -1.00%  -0.18  100% |   -0.76%     -1.33% |  3573 trades -1.05%
-  Z control: no drop needed      X5 hold 7 days (control)       |            6805   30%   -0.84%  -0.17   96% |   -0.33%     -1.53% |  3317 trades -0.90%
-  C drop 1.5 ATR                 X1 in steps (1/3, 1/3, trail)  |            6364   59%   -0.76%  -0.16  100% |   -0.62%     -0.92% |  3110 trades -0.84%
-  C drop 1.5 ATR                 X2 all at 20 average           |            6537   61%   -0.52%  -0.14  100% |   -0.41%     -0.64% |  3202 trades -0.59%
-  C drop 1.5 ATR                 X3 all at swing high           |            5846   33%   -0.95%  -0.19  100% |   -0.78%     -1.43% |  2859 trades -0.90%
-  C drop 1.5 ATR                 X4 trailing stop only          |            6145   31%   -0.97%  -0.17  100% |   -0.76%     -1.25% |  3008 trades -1.02%
-  C drop 1.5 ATR                 X5 hold 7 days (control)       |            5778   31%   -0.76%  -0.15   96% |   -0.36%     -1.42% |  2823 trades -0.77%
-  B drop 2.5 ATR                 X1 in steps (1/3, 1/3, trail)  |            2660   56%   -0.70%  -0.17   98% |   -0.20%     -1.11% |  1287 trades -0.95%
-  B drop 2.5 ATR                 X2 all at 20 average           |            2669   56%   -0.27%  -0.13   80% |    0.10%     -0.58% |  1293 trades -0.45%
-  B drop 2.5 ATR                 X3 all at swing high           |            2598   36%   -0.85%  -0.21   95% |   -0.27%     -1.59% |  1257 trades -1.07%
-  B drop 2.5 ATR                 X4 trailing stop only          |            2667   33%   -1.09%  -0.20  100% |   -0.58%     -1.43% |  1294 trades -1.46%
-  B drop 2.5 ATR                 X5 hold 7 days (control)       |            2583   34%   -0.97%  -0.21   96% |   -0.43%     -1.59% |  1248 trades -1.21%
-  A drop 2.5 ATR + volume 2x     X1 in steps (1/3, 1/3, trail)  |            2202   58%   -0.53%  -0.13   95% |    0.13%     -1.25% |  1044 trades -0.84%
-  A drop 2.5 ATR + volume 2x     X2 all at 20 average           |            2206   59%   -0.08%  -0.10   61% |    0.40%     -0.66% |  1047 trades -0.25%
-  A drop 2.5 ATR + volume 2x     X3 all at swing high           |            2156   39%   -0.60%  -0.15   87% |    0.26%     -1.86% |  1020 trades -0.92%
-  A drop 2.5 ATR + volume 2x     X4 trailing stop only          |            2212   36%   -0.87%  -0.15   99% |   -0.12%     -1.62% |  1051 trades -1.31%
-  A drop 2.5 ATR + volume 2x     X5 hold 7 days (control)       |            2142   37%   -0.77%  -0.16   91% |    0.03%     -1.93% |  1014 trades -1.12%
-  D  A + Bitcoin over 200 avg    X1 in steps (1/3, 1/3, trail)  |            1103   60%   -0.76%  -0.14   94% |   -0.31%     -1.42% |   552 trades -0.99%
-  D  A + Bitcoin over 200 avg    X2 all at 20 average           |            1106   60%   -0.16%  -0.09   61% |    0.01%     -0.40% |   555 trades -0.20%
-  D  A + Bitcoin over 200 avg    X3 all at swing high           |            1081   35%   -1.37%  -0.22   96% |   -0.81%     -3.40% |   540 trades -1.51%
-  D  A + Bitcoin over 200 avg    X4 trailing stop only          |            1113   33%   -1.34%  -0.19   99% |   -0.78%     -2.47% |   556 trades -1.63%
-  D  A + Bitcoin over 200 avg    X5 hold 7 days (control)       |            1069   34%   -1.50%  -0.24   96% |   -1.23%     -2.58% |   536 trades -1.65%
+  Z control: no drop needed      X1 in steps (1/3, 1/3, trail)  |            7845   59%   -0.78%  -0.17  100% |   -0.65%     -0.96% |  3816 trades -0.85%
+  Z control: no drop needed      X2 all at 20 average           |            8274   62%   -0.58%  -0.15  100% |   -0.49%     -0.72% |  4023 trades -0.64%
+  Z control: no drop needed      X3 all at swing high           |            6995   32%   -0.93%  -0.19   99% |   -0.64%     -1.51% |  3407 trades -0.94%
+  Z control: no drop needed      X4 trailing stop only          |            7310   30%   -1.00%  -0.18  100% |   -0.76%     -1.35% |  3573 trades -1.05%
+  Z control: no drop needed      X5 hold 7 days (control)       |            6806   30%   -0.84%  -0.17   96% |   -0.34%     -1.55% |  3317 trades -0.90%
+  C drop 1.5 ATR                 X1 in steps (1/3, 1/3, trail)  |            6365   59%   -0.77%  -0.16  100% |   -0.62%     -0.94% |  3110 trades -0.85%
+  C drop 1.5 ATR                 X2 all at 20 average           |            6538   61%   -0.52%  -0.14  100% |   -0.41%     -0.65% |  3202 trades -0.60%
+  C drop 1.5 ATR                 X3 all at swing high           |            5847   32%   -0.96%  -0.19  100% |   -0.78%     -1.45% |  2859 trades -0.90%
+  C drop 1.5 ATR                 X4 trailing stop only          |            6146   31%   -0.97%  -0.17  100% |   -0.76%     -1.27% |  3008 trades -1.03%
+  C drop 1.5 ATR                 X5 hold 7 days (control)       |            5779   31%   -0.77%  -0.15   96% |   -0.36%     -1.44% |  2823 trades -0.78%
+  B drop 2.5 ATR                 X1 in steps (1/3, 1/3, trail)  |            2660   55%   -0.71%  -0.17   99% |   -0.20%     -1.13% |  1287 trades -0.96%
+  B drop 2.5 ATR                 X2 all at 20 average           |            2669   56%   -0.28%  -0.13   81% |    0.10%     -0.60% |  1293 trades -0.45%
+  B drop 2.5 ATR                 X3 all at swing high           |            2598   35%   -0.86%  -0.21   95% |   -0.27%     -1.63% |  1257 trades -1.08%
+  B drop 2.5 ATR                 X4 trailing stop only          |            2667   33%   -1.11%  -0.20  100% |   -0.58%     -1.47% |  1294 trades -1.48%
+  B drop 2.5 ATR                 X5 hold 7 days (control)       |            2583   34%   -0.98%  -0.21   96% |   -0.43%     -1.63% |  1248 trades -1.22%
+  A drop 2.5 ATR + volume 2x     X1 in steps (1/3, 1/3, trail)  |            2202   58%   -0.55%  -0.13   96% |    0.13%     -1.29% |  1044 trades -0.85%
+  A drop 2.5 ATR + volume 2x     X2 all at 20 average           |            2206   59%   -0.09%  -0.10   62% |    0.40%     -0.69% |  1047 trades -0.26%
+  A drop 2.5 ATR + volume 2x     X3 all at swing high           |            2156   38%   -0.62%  -0.15   88% |    0.26%     -1.91% |  1020 trades -0.93%
+  A drop 2.5 ATR + volume 2x     X4 trailing stop only          |            2212   35%   -0.89%  -0.15   99% |   -0.12%     -1.66% |  1051 trades -1.32%
+  A drop 2.5 ATR + volume 2x     X5 hold 7 days (control)       |            2142   37%   -0.79%  -0.16   92% |    0.03%     -1.97% |  1014 trades -1.13%
+  D  A + Bitcoin over 200 avg    X1 in steps (1/3, 1/3, trail)  |            1102   60%   -0.75%  -0.14   94% |   -0.31%     -1.42% |   551 trades -0.98%
+  D  A + Bitcoin over 200 avg    X2 all at 20 average           |            1105   60%   -0.15%  -0.09   61% |    0.01%     -0.40% |   554 trades -0.19%
+  D  A + Bitcoin over 200 avg    X3 all at swing high           |            1080   35%   -1.37%  -0.22   96% |   -0.81%     -3.40% |   539 trades -1.51%
+  D  A + Bitcoin over 200 avg    X4 trailing stop only          |            1112   33%   -1.34%  -0.19   99% |   -0.78%     -2.47% |   555 trades -1.63%
+  D  A + Bitcoin over 200 avg    X5 hold 7 days (control)       |            1068   34%   -1.50%  -0.24   96% |   -1.23%     -2.58% |   535 trades -1.65%
 
   What happens after a confirmed bottom (A, in steps, 2202 trades):
    reached the 20 average: 54%   reached the swing high: 8%   stopped out: 80%   ended by the 7-day limit: 19%
@@ -435,11 +525,11 @@ Wrote js/26-spot-results.js  (upload it with the other files)
 
   Year by year (A, in steps  |  Z control, in steps):
    2021   A:    7 trades   -0.50%   |   Z:    25 trades   -1.30%
-   2022   A:  142 trades   -1.62%   |   Z:   432 trades   -1.76%
+   2022   A:  142 trades   -1.62%   |   Z:   433 trades   -1.76%
    2023   A:  324 trades   -0.73%   |   Z:  1564 trades   -0.45%
    2024   A:  611 trades    0.26%   |   Z:  1926 trades   -0.51%
    2025   A:  619 trades   -0.22%   |   Z:  2102 trades   -0.75%
-   2026   A:  499 trades   -1.47%   |   Z:  1795 trades   -1.12%
+   2026   A:  499 trades   -1.52%   |   Z:  1795 trades   -1.13%
 
   == VERDICT (fixed rule: late 30% > 0, extra coins > 0, luck <= 10%, and at least +0.5% better than control Z with the same exit)
    none passed: buying confirmed bottoms did not beat the control in a way that holds on new data. (Still a per-trade test, not an account simulation.)
