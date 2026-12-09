@@ -636,12 +636,12 @@ $('btnDelAll').onclick=()=>{
   LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
 };
 $('btnOpt').onclick=()=>{
-  const x=prompt('Pro rule options on top of Pro. Several tests at once: separate them with a semicolon.\nExample:  tr:4, be:1 ; tr:4, be:1.5 ; ext:2');
+  const x=prompt('Pro rule options on top of Pro. Several tests at once: separate them with a semicolon.\nExample:  tr:4, be:1 ; tr:4, be:1.5 ; ext:2\nAdd d1:1 to test on daily candles (made from the 4h data).');
   if(!x||!x.trim())return;
   const lines=x.split(';').map(v=>v.trim()).filter(Boolean),made=[];
   for(const line of lines){
     let o;try{o=new Function('return ({'+line+'})')()}catch(e){alert('Could not read: '+line+'\n'+e.message);return}
-    const ov=JSON.stringify(o),src='function(H,D,log){\n  if(!H.SPOT)throw new Error("Could not load the app rules (js/25-spot.js). Open Lab from the app site.");\n  const S=H.SPOT,ov='+ov+';\n  const go=(list,base)=>{const T=[];let k=0;for(const c of list){const b=c.bars,cache={},o=S.optFor(b);const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,ov),cache);for(const t of A.trades)T.push({g:"ctl",t:t.t0,r:t.ret});for(const t of B.trades)T.push({g:"sig",t:t.t0,r:t.ret});H.progress(base+0.5*(++k/list.length))}return T};\n  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:["CONTROL = the rules the Pro button uses now"]});\n}';
+    const ov=JSON.stringify(o),src='function(H,D,log){\n  if(!H.SPOT)throw new Error("Could not load the app rules (js/25-spot.js). Open Lab from the app site.");\n  const S=H.SPOT,ov='+ov+';\n  const dd=ov.d1;delete ov.d1;const DAY=r=>{const m=new Map();for(const x of r){const d=Math.floor(x.t/864e5),a=m.get(d);if(!a)m.set(d,{t:d*864e5,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0,tb:x.tb||0,n:1});else{if(x.h>a.h)a.h=x.h;if(x.l<a.l)a.l=x.l;a.c=x.c;a.v+=x.v||0;a.tb+=x.tb||0;a.n++}}return[...m.values()].filter(x=>x.n===6)};\n  const go=(list,base)=>{const T=[];let k=0;for(const c of list){const b=dd?DAY(c.bars):c.bars,cache={},o=S.optFor(b);const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,ov),cache);for(const t of A.trades)T.push({g:"ctl",t:t.t0,r:t.ret});for(const t of B.trades)T.push({g:"sig",t:t.t0,r:t.ret});H.progress(base+0.5*(++k/list.length))}return T};\n  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:["CONTROL = the rules the Pro button uses now"]});\n}';
     made.push({id:'u'+Date.now().toString(36)+made.length,name:'Pro + '+line,src,desc:'Pro rules plus: '+line+'. Control = Pro as it is now.'});
   }
   customs.push(...made);LS.set('lab:custom',customs);render();
