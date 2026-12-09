@@ -105,7 +105,10 @@ function mrBuyAt(b,P,i,opt){
    1d and up: + ADX rising (ar)  -> unseen 5.33% vs 3.06% per trade;  4h: + price above its level 60 days ago (mom) -> unseen -0.01% vs -0.26%;
    4h now also: stop 4 ATR (tr), stop to buy price after 1 ATR profit (be), sell on 2 closes under the 50 average (x2), no buy in a volatility spike (vx 1.25), ADX rising (ar): lab, 4h unseen +1.83% vs -0.24% per trade, extra coins +2.21% vs +0.73%.
    Under 4h nothing is proven, so those keep the old rules. The bigger-timeframe filter (htf) stays a test option only: it made 4h worse. */
-const optFor=b=>{const tf=tfOf(b);return tf>=864e5?Object.assign({},LIVE,{ar:1}):tf>=144e5?Object.assign({},LIVE,{mom:60,tr:4,be:1,x2:1,vx:1.25,ar:1}):LIVE};
+/* 4h now uses the final code B (Lab, 121 coins, 4 years, after fees, best on top 20 coins by volume): adx:31, pull:0, xe:0, tr:9, be:4, smax:1.1, ext:3.25, mom:90, vol:1, ts:10, ar:6, cool:6.
+   So there are no dip buys on 4h, only breakouts with 30% more volume. */
+const B4={adx:31,pull:0,xe:0,tr:9,be:4,smax:1.1,ext:3.25,mom:90,vol:1,ts:10,ar:6,cool:6};
+const optFor=b=>{const tf=tfOf(b);return tf>=864e5?Object.assign({},LIVE,{ar:1}):tf>=144e5?Object.assign({},LIVE,{mom:60,tr:4,be:1,x2:1,vx:1.25,ar:1},B4):LIVE};
 /* options: trail (always on), pull / brk = which buys are allowed, btc = function(time)->true when Bitcoin is in an uptrend */
 const VARIANTS=[['Trend rider: pullbacks + breakouts',DEFAULT],['Pullbacks only',{trail:1,pull:1}],['Breakouts only',{trail:1,brk:1}],['Only when Bitcoin is rising',Object.assign({btc:1},DEFAULT)]];
 function replay(bars,opt,cache){
@@ -153,7 +156,7 @@ function signal(bars){
   if(D&&n-D.end<FRESH)return Object.assign(base,c0,lv(D),{state:'exit',age:n-D.end,xp:D.xp});
   if(T)return Object.assign(base,c0,lv(T),{state:'hold'});
   /* waiting: say exactly what would trigger a buy */
-  const ext=cur-P.E20[n]>4*a,blk=[];
+  const ext=cur-P.E20[n]>(opt.ext||4)*a,blk=[];
   /* same gates the buy test uses, so the screen never promises a buy the rules would skip */
   if(opt.reg&&(n<200||cur<=P.E200[n]))blk.push('reg');
   if(opt.adx&&!(n>=28&&P.ADX[n]>opt.adx))blk.push('chop');
@@ -162,7 +165,7 @@ function signal(bars){
   if(opt.htf&&!P.HU[n])blk.push('htf');
   if(opt.vx&&n>=100){let s=0;for(let k=n-100;k<n;k++)s+=P.A[k]/bars[k].c;if(P.A[n]/cur>opt.vx*s/100)blk.push('vx')}
   const hard=up&&blk.some(x=>x!=='htf'),weak=up&&!hard&&blk.length>0;
-  return Object.assign(base,c0,{state:'wait',blk,hard,weak,adx:P.ADX[n],big:bigName(bigMs(tfOf(bars))),buyAt:up?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});
+  return Object.assign(base,c0,{state:'wait',blk,hard,weak,adx:P.ADX[n],big:bigName(bigMs(tfOf(bars))),buyAt:up&&opt.pull!==0?(cur>P.E20[n]?P.E20[n]:null):null,trigger:up&&!ext?P.HH[n]:null,ext});
 }
 /* "proven" only when unseen trades made money by more than luck would explain */
 function stats(trades){
