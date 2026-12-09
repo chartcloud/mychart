@@ -351,7 +351,7 @@ function workerMain(){
   }
   function part(label,a){
     const s=a.filter(t=>t.g==='sig'),w=a.filter(t=>t.g==='ctl');
-    const st=l=>({n:l.length,avg:avg(l.map(t=>t.r)),won:l.length?l.filter(t=>t.r>0).length/l.length:0});
+    const st=l=>{const o=l.slice().sort((x,y)=>x.t-y.t);let c=0,pk=0,dd=0,w=0;for(const t of o){c+=t.r;if(c>pk)pk=c;if(pk-c>dd)dd=pk-c;if(t.r<w)w=t.r}return{n:l.length,avg:avg(l.map(t=>t.r)),won:l.length?l.filter(t=>t.r>0).length/l.length:0,worst:w,dd}};   /* worst = biggest single loss; dd = worst drop in a row, adding up trades in time order (1 = losing one whole trade stake) */
     let n=0,win=0;
     for(const m of new Set(s.map(t=>mon(t.t)))){const p=s.filter(t=>mon(t.t)===m),q=w.filter(t=>mon(t.t)===m);if(q.length){const ap=avg(p.map(t=>t.r)),aq=avg(q.map(t=>t.r));if(p.length===q.length&&Math.abs(ap-aq)<1e-12)continue;n++;if(ap>aq)win++}}
     const S=st(s),C=st(w),why=[];
@@ -664,6 +664,7 @@ function report(list){
     L.push('','== '+t.name+' ==');
     if(r.err){L.push('error: '+r.err);continue}
     for(const p of r.res.parts)L.push('  '+p.label+': SIGNAL '+p.sig.n+' trades '+pc(p.sig.avg)+' | CONTROL '+p.ctl.n+' '+pc(p.ctl.avg)+' | months '+p.win+'/'+p.months+(p.ok?' ok':' no ('+p.why.join(', ')+')'));
+    for(const p of r.res.parts)L.push('  risk '+p.label+': worst trade SIGNAL '+pc(p.sig.worst)+' CONTROL '+pc(p.ctl.worst)+' | worst drop in a row SIGNAL '+(p.sig.dd*100).toFixed(0)+'% CONTROL '+(p.ctl.dd*100).toFixed(0)+'%');
     if(r.logs&&r.logs.length)L.push('  log: '+r.logs.join(' | '));
     L.push('  -> '+(r.res.pass?'PASS':'no')+(r.res.notes&&r.res.notes.length?' | '+r.res.notes.join(' | '):''));
   }
