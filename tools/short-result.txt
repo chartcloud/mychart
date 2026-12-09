@@ -1,89 +1,34 @@
-  ===== IDEAS ON TOP OF STEP F (1d): trend agreement (H), channel stop (I), liquidity (J) =====
-  check: my copy of the exit rules gives the same sell candle as the app on 790 of 790 trades
+===== FIB + cRSI TEST (4h) | FBB 249/2.75, cRSI 20 10 10 | after costs =====
+new part starts 2025-10-29 | columns: trades, average per trade
+where the bottom was     OLD 70%        NEW 30%        EXTRA coins    verdict
+CONTROL (no signal)       5950  -0.65%   2221  -0.95%   7283  -0.76%  
+ALL cRSI signals          4134  -0.48%   1774  -1.11%   5231  -0.63%  no
+under -0.764               707  -0.42%    453  -0.85%   1102  -0.60%  no
+-0.764 to -0.382          1214  -0.80%    657  -1.39%   1751  -1.04%  no
+-0.382 to basis           1109  -0.52%    413  -1.18%   1280  -0.48%  no
+basis to +0.382            819  +0.05%    198  -0.68%    831  +0.24%  no
++0.382 to +0.764           274  -0.67%     49  -2.11%    257  -1.21%  no
+above +0.764                11  +2.09%      4 +12.27%     10  -8.16%  no
 
-  == COMMON WINDOW, all small coins | 1d | from 2023-01-20
-  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  F  (reference)                        1.87x      +18%         -23%     0.90      18%      191   35%   6% / 1%
-  H  F + size by trend agreement        2.13x      +21%         -30%     0.89      23%      191   35%   6% / 1%
-  I  F + channel-middle stop            1.79x      +16%         -20%     0.96      14%      218   41%   6% / 1%
-  J0 F + realistic slippage (control)   1.85x      +17%         -23%     0.89      18%      191   35%   6% / 1%
-  J  J0 + only $2M+ coins               1.87x      +17%         -23%     0.90      18%      183   36%   6% / 1%
-  K  H + I + J together                 2.14x      +22%         -26%     1.00      19%      210   40%   4% / 1%
-  hold the same coins equally           0.43x      -19%         -85%     0.03
-  same coins only while BTC over 200    0.60x      -12%         -68%     0.08
+HOW FAR IT ROSE (all coins; rise = highest price before the sell)
+zone               trades  stopped  won  middle rise  days to high  highest band
+under -0.764         2262     41%    41%     +3.48%        1.0        -0.56
+-0.764 to -0.382     3622     52%    37%     +3.27%        0.8        -0.27
+-0.382 to basis      2802     55%    37%     +3.66%        1.0        0.14
+basis to +0.382      1848     54%    39%     +4.26%        1.0        0.53
++0.382 to +0.764      580     65%    31%     +4.31%        0.8        0.84
+above +0.764           25     64%    32%     +6.86%        0.8        1.06
 
-  == WHOLE HISTORY, all small coins | 1d | from 2018-03-05
-  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  F  (reference)                       12.48x      +33%         -29%     1.30      15%      338   38%   0% / 2%
-  H  F + size by trend agreement       24.63x      +44%         -35%     1.33      20%      338   38%   0% / 2%
-  I  F + channel-middle stop            3.87x      +17%         -24%     1.02      11%      411   46%   0% / 6%
-  J0 F + realistic slippage (control)  12.20x      +33%         -29%     1.29      15%      338   38%   0% / 2%
-  J  J0 + only $2M+ coins              11.40x      +32%         -29%     1.27      15%      319   39%   0% / 3%
-  K  H + I + J together                 5.70x      +22%         -31%     1.05      14%      387   46%   0% / 5%
-  hold the same coins equally           1.19x       +2%         -90%     0.46
-  same coins only while BTC over 200    4.77x      +20%         -69%     0.60
-
-  == ONLY THE 24 EXTRA COINS (never used to tune) | 1d | from 2023-01-20
-  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  F  (reference)                        1.42x       +9%         -21%     0.62       9%      120   36%   11% / 5%
-  H  F + size by trend agreement        1.63x      +13%         -28%     0.68      11%      120   36%   10% / 5%
-  I  F + channel-middle stop            1.56x      +12%         -18%     0.86       7%      126   45%   5% / 2%
-  J0 F + realistic slippage (control)   1.39x       +9%         -21%     0.60       9%      120   36%   12% / 6%
-  J  J0 + only $2M+ coins               1.45x      +10%         -21%     0.67       8%      103   37%   9% / 4%
-  K  H + I + J together                 1.82x      +17%         -21%     0.93       8%      109   43%   4% / 1%
-  hold the same coins equally           0.34x      -25%         -86%    -0.02
-  same coins only while BTC over 200    0.49x      -17%         -75%     0.03
-
-  == VERDICT for each idea ("yes" = higher Sharpe AND not a deeper worst fall than its reference, in ALL THREE windows above)
-   H  F + size by trend agreement        vs F  no    (Sharpe 0.89 vs 0.90 | 1.33 vs 1.30 | 0.68 vs 0.62)
-   I  F + channel-middle stop            vs F  mixed   (Sharpe 0.96 vs 0.90 | 1.02 vs 1.30 | 0.86 vs 0.62)
-   J0 F + realistic slippage (control)   vs F  no    (Sharpe 0.89 vs 0.90 | 1.29 vs 1.30 | 0.60 vs 0.62)
-   J  J0 + only $2M+ coins               vs J0 mixed   (Sharpe 0.90 vs 0.89 | 1.27 vs 1.29 | 0.67 vs 0.60)
-   K  H + I + J together                 vs J0 mixed   (Sharpe 1.00 vs 0.89 | 1.05 vs 1.29 | 0.93 vs 0.60)
-  Same warnings as above: still-listed coins only, same data used for many comparisons, slippage tiers are my assumption. "yes" means worth paper trading, not proven.
-
-
-  ===== IDEAS ON TOP OF STEP G (4h): trend agreement (H), channel stop (I), liquidity (J) =====
-  check: my copy of the exit rules gives the same sell candle as the app on 2922 of 2922 trades
-
-  == COMMON WINDOW, all small coins | 4h | from 2023-01-20
-  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  G  (reference)                        1.47x      +10%         -42%     0.43      29%     1488   28%   23% / 19%
-  H  G + size by trend agreement        1.50x      +11%         -44%     0.43      32%     1293   28%   23% / 19%
-  I  G + channel-middle stop            1.44x      +10%         -43%     0.42      29%     1500   29%   24% / 20%
-  J0 G + realistic slippage (control)   1.21x       +5%         -46%     0.28      29%     1487   28%   31% / 31%
-  J  J0 + only $2M+ coins               1.18x       +4%         -45%     0.25      28%     1363   28%   32% / 32%
-  K  H + I + J together                 1.27x       +6%         -47%     0.31      30%     1196   28%   28% / 27%
-  hold the same coins equally           0.47x      -18%         -85%     0.03
-  same coins only while BTC over 200    0.62x      -12%         -80%    -0.01
-
-  == WHOLE HISTORY, all small coins | 4h | from 2023-01-20
-  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  G  (reference)                        1.47x      +10%         -42%     0.43      29%     1488   28%   23% / 19%
-  H  G + size by trend agreement        1.50x      +11%         -44%     0.43      32%     1293   28%   23% / 19%
-  I  G + channel-middle stop            1.44x      +10%         -43%     0.42      29%     1500   29%   24% / 20%
-  J0 G + realistic slippage (control)   1.21x       +5%         -46%     0.28      29%     1487   28%   31% / 31%
-  J  J0 + only $2M+ coins               1.18x       +4%         -45%     0.25      28%     1363   28%   32% / 32%
-  K  H + I + J together                 1.27x       +6%         -47%     0.31      30%     1196   28%   28% / 27%
-  hold the same coins equally           0.47x      -18%         -85%     0.03
-  same coins only while BTC over 200    0.62x      -12%         -80%    -0.01
-
-  == ONLY THE 24 EXTRA COINS (never used to tune) | 4h | from 2023-01-20
-  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
-  G  (reference)                        1.12x       +3%         -47%     0.23      18%      975   29%   36% / 34%
-  H  G + size by trend agreement        0.95x       -1%         -51%     0.10      19%      906   28%   44% / 44%
-  I  G + channel-middle stop            1.01x       +0%         -48%     0.14      18%      980   29%   41% / 42%
-  J0 G + realistic slippage (control)   0.85x       -4%         -52%     0.00      18%      976   27%   51% / 55%
-  J  J0 + only $2M+ coins               0.85x       -4%         -46%    -0.05      13%      743   27%   57% / 59%
-  K  H + I + J together                 0.75x       -7%         -48%    -0.14      15%      693   27%   64% / 65%
-  hold the same coins equally           0.36x      -23%         -86%    -0.03
-  same coins only while BTC over 200    0.47x      -18%         -84%    -0.11
-
-  == VERDICT for each idea ("yes" = higher Sharpe AND not a deeper worst fall than its reference, in ALL THREE windows above)
-   H  G + size by trend agreement        vs G  no    (Sharpe 0.43 vs 0.43 | 0.43 vs 0.43 | 0.10 vs 0.23)
-   I  G + channel-middle stop            vs G  no    (Sharpe 0.42 vs 0.43 | 0.42 vs 0.43 | 0.14 vs 0.23)
-   J0 G + realistic slippage (control)   vs G  no    (Sharpe 0.28 vs 0.43 | 0.28 vs 0.43 | 0.00 vs 0.23)
-   J  J0 + only $2M+ coins               vs J0 no    (Sharpe 0.25 vs 0.28 | 0.25 vs 0.28 | -0.05 vs 0.00)
-   K  H + I + J together                 vs J0 no    (Sharpe 0.31 vs 0.28 | 0.31 vs 0.28 | -0.14 vs 0.00)
-  Same warnings as above: still-listed coins only, same data used for many comparisons, slippage tiers are my assumption. "yes" means worth paper trading, not proven.
-  Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.
+DOES A COIN REPEAT ITS HISTORY? best 10 coins in the OLD part, then the same coins in the NEW part
+  TRXUSDT    old  +0.46% (147)   new  -0.36% (63)
+  BATUSDT    old  +0.20% (153)   new  -0.62% (61)
+  MANAUSDT   old  +0.16% (146)   new  -1.76% (77)
+  THETAUSDT  old  +0.14% (154)   new  -1.09% (67)
+  ALGOUSDT   old  +0.13% (147)   new  -1.33% (65)
+  SANDUSDT   old  +0.12% (143)   new  -0.48% (74)
+  XLMUSDT    old  +0.08% (161)   new  -1.53% (74)
+  BNBUSDT    old  +0.02% (144)   new  -0.39% (60)
+  SOLUSDT    old  +0.01% (146)   new  -1.29% (64)
+  FILUSDT    old  -0.01% (143)   new  -0.71% (64)
+  best 10 in NEW: -0.95% | all 50 coins in NEW: -1.11% | best 10 still positive: 0/10
+PASS = positive and better than control in all three columns. Many rows tried, still-listed coins only: PASS means paper trade, not proven.
