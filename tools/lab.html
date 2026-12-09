@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mychart Lab</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f1623;--mut:#6b7488;--line:#e3e8f2;--acc:#4f46e5;--acc2:#7c3aed;--ok:#0f9d58;--okb:#e3f6ec;--bad:#d93025;--badb:#fdeceb;--warn:#b26a00;--warnb:#fff3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f1a;--card:#141a2a;--ink:#eef1f8;--mut:#93a0ba;--line:#243049;--acc:#7c83ff;--acc2:#a78bfa;--ok:#38d27c;--okb:#10301f;--bad:#ff6b61;--badb:#3a1716;--warn:#f5b04a;--warnb:#3a2a0e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 14px 60px}
+h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 0;min-width:90px}
+label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+select,textarea,input[type=text]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:8px 10px}
+textarea{min-height:240px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+button{font:inherit;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+button:active{transform:scale(.98)}
+button.p{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0}
+button.s{min-height:38px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
+.msg{font-size:13px;color:var(--mut);margin-top:8px;min-height:18px;word-break:break-word}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--line);color:var(--mut)}
+.pill.ok{background:var(--okb);color:var(--ok)}.pill.no{background:var(--badb);color:var(--bad)}.pill.run{background:var(--warnb);color:var(--warn)}
+.t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.t b{font-size:17px}.t small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.t input{width:22px;height:22px;margin-top:3px;accent-color:var(--acc)}
+.res{margin-top:12px;font-size:14px}
+.part{display:grid;grid-template-columns:78px 1fr 1fr 64px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.part .l{font-weight:700;font-size:13px}
+.part .h{color:var(--mut);font-size:11px;display:block}
+.part .v{font-variant-numeric:tabular-nums}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.why{font-size:13px;color:var(--mut);margin:2px 0 6px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:13px}
+pre{white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);padding:10px;border-radius:10px;max-height:280px;overflow:auto;margin:8px 0 0}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
+dialog{border:0;border-radius:20px;padding:16px;width:min(680px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.sp{height:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<a href="../index.html" style="color:var(--acc);font-weight:600;text-decoration:none;font-size:14px">← Back to chart</a>
+<h1>mychart Lab</h1>
+<p class="sub">Test trading ideas on real data. Runs on this device. No GitHub needed.</p>
+
+<section class="card">
+  <h2>1 · Data (4h candles)</h2>
+  <div id="dataStatus" class="msg" style="margin:0 0 10px;font-size:14px;color:var(--ink)">Checking saved data…</div>
+  <div class="row">
+    <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
+    <div class="grow"><label class="f">Extra coins</label><select id="selEx"><option>0</option><option>10</option><option selected>20</option><option>40</option></select></div>
+    <div class="grow"><label class="f">History</label><select id="selYears"><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option></select></div>
+  </div>
+  <div class="sp"></div>
+  <div class="row"><button class="p grow" id="btnDl">Download data</button></div>
+  <div class="bar" id="dlBar"><i></i></div>
+  <div class="msg" id="dlMsg"></div>
+</section>
+
+<section class="card">
+  <h2>2 · Tests</h2>
+  <div class="row">
+    <button class="p grow" id="btnRun">Run selected</button>
+    <button id="btnStop" disabled>Stop</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="s" id="btnAdd">+ Add test</button>
+    <button class="s" id="btnCopy">Copy all results</button>
+  </div>
+  <div class="msg" id="runMsg"></div>
+</section>
+
+<div id="list"></div>
+
+<p class="note">Only coins that still trade today are tested (survivorship). PASS means "worth paper trading", never "proven".</p>
+</div>
+
+<dialog id="dlg">
+  <h2 style="margin:0 0 10px;font-size:18px" id="dlgTitle">Add test</h2>
+  <label class="f">Name</label><input type="text" id="dName" placeholder="My idea">
+  <div class="sp"></div>
+  <label class="f">Code: <code>function(H,D,log){ ... return H.evalParts(mainTrades,extraTrades,D.cut,{}); }</code></label>
+  <textarea id="dCode" spellcheck="false"></textarea>
+  <div class="msg" id="dErr" style="color:var(--bad)"></div>
+  <div class="row" style="margin-top:8px"><button class="p grow" id="dSave">Save</button><button id="dCancel">Cancel</button></div>
+  <details><summary>Helpers you can use</summary><pre>D.btc, D.main[], D.ex[]  each {sym, bars:[{t,o,h,l,c}], A (ATR14), at (Map time->index)}
+D.cut  time where the NEW 30% starts
+H.trade(bars, A, i)  signal on candle i, buy next open, 3 ATR trail, 14d limit. Returns return or null
+H.evalParts(mainTrades, extraTrades, cut, meta)  trades = [{g:'sig'|'ctl', t, r}]
+H.STEP = 6 candles (1 day)   H.progress(0..1)   log('text')</pre></details>
+</dialog>
+
+<script>
+"use strict";
+/* ================= TESTS (each runs in its own worker) ================= */
+const T_CORR=function(H,D,log){
+  const btc=D.btc,bb=btc.bars,n=bb.length,STEP=H.STEP,W=84,MC=D.main;
+  const mr=new Array(n).fill(null);
+  for(let i=1;i<n;i++){let s=0,k=0;for(const c of MC){const j=c.at.get(bb[i].t);if(j>0&&c.at.has(bb[i-1].t)){s+=c.bars[j].c/c.bars[j-1].c-1;k++}}if(k>=5)mr[i]=s/k}
+  const cs=new Array(n).fill(null);
+  for(let i=W+1;i<n;i+=STEP){
+    let s=0,k=0;
+    for(const c of MC){
+      const j=c.at.get(bb[i].t);if(j==null||j<W+1)continue;
+      let sx=0,sy=0,sxx=0,syy=0,sxy=0,m=0,bad=false;
+      for(let q=0;q<W;q++){const y=mr[i-q],a=c.bars[j-q],p=c.bars[j-q-1];if(y==null||!a||!p||bb[i-q].t!==a.t){bad=true;break}const x=a.c/p.c-1;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;m++}
+      if(bad||m<W)continue;
+      const d=Math.sqrt((m*sxx-sx*sx)*(m*syy-sy*sy));if(d>0){s+=(m*sxy-sx*sy)/d;k++}
+    }
+    if(k>=5)cs[i]=s/k;
+    if(i%600<STEP)H.progress(i/n*0.7);
+  }
+  const idx=[];for(let i=0;i<n;i++)if(cs[i]!=null)idx.push(i);
+  const ev=[];let last=-1e9;
+  for(let p=180;p<idx.length;p++){
+    const i=idx[p];if(i-last<42)continue;
+    const hist=idx.slice(p-180,p).map(q=>cs[q]).sort((a,b)=>a-b),p90=hist[Math.floor(hist.length*0.9)],p50=hist[Math.floor(hist.length*0.5)];
+    let pk=-1,pi=-1;for(let q=p-5;q<=p;q++){if(cs[idx[q]]>pk){pk=cs[idx[q]];pi=idx[q]}}
+    if(pk<p90||cs[i]>pk-0.5*(pk-p50))continue;
+    let hi=0;for(let q=pi-41;q<=pi;q++)hi=Math.max(hi,bb[q].h);
+    if(bb[pi].c>hi*0.94)continue;
+    ev.push(i);last=i;
+  }
+  log('correlation events found: '+ev.length);
+  const set=new Set(ev);
+  const go=list=>{const T=[];for(let i=85;i<n;i+=STEP){for(const c of list){const j=c.at.get(bb[i].t);if(j==null||j<120)continue;const r=H.trade(c.bars,c.A,j);if(r==null)continue;T.push({g:'ctl',t:bb[i].t,r});if(set.has(i))T.push({g:'sig',t:bb[i].t,r})}}return T};
+  const TM=go(D.main);H.progress(0.85);const TX=go(D.ex);
+  return H.evalParts(TM,TX,D.cut,{notes:['correlation events: '+ev.length]});
+};
+const T_LAG=function(H,D,log){
+  const bb=D.btc.bars,n=bb.length,STEP=H.STEP;
+  const go=list=>{
+    const T=[];let last=-1e9;
+    for(let i=85;i<n;i+=STEP){
+      if(i<6||bb[i].c/bb[i-6].c-1<0.03||i-last<12)continue;last=i;
+      const rk=[];for(const c of list){const j=c.at.get(bb[i].t);if(j==null||j<120)continue;rk.push({c,j,v:c.bars[j].c/c.bars[j-6].c-1})}
+      if(rk.length<9)continue;rk.sort((a,b)=>a.v-b.v);const k=Math.floor(rk.length/3);
+      const put=(arr,g)=>arr.forEach(x=>{const r=H.trade(x.c.bars,x.c.A,x.j);if(r!=null)T.push({g,t:bb[i].t,r})});
+      put(rk.slice(0,k),'sig');put(rk.slice(-k),'ctl');
+    }
+    return T;
+  };
+  const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
+  return H.evalParts(TM,TX,D.cut,{});
+};
+const T_PAIN=function(H,D,log){
+  const bb=D.btc.bars,n=bb.length,STEP=H.STEP,calm=new Map();
+  for(let i=42;i<n;i++){let h=0,l=Infinity;for(let q=i-41;q<=i;q++){h=Math.max(h,bb[q].h);l=Math.min(l,bb[q].l)}calm.set(bb[i].t,(h-l)/bb[i].c<=0.10)}
+  const go=(list,base)=>{
+    const T=[];let k=0;
+    for(const c of list){
+      const b=c.bars,P=[];let lastSig=-1e9;
+      for(let j=1081;j<b.length;j+=STEP){
+        let hi=0,hq=0;for(let q=j-1080;q<=j;q++)if(b[q].h>=hi){hi=b[q].h;hq=q}
+        const pain=(1-b[j].c/hi)*((j-hq)/6);P.push(pain);
+        if(P.length<181||!calm.get(b[j].t))continue;
+        let lo=0;for(let z=P.length-181;z<P.length-1;z++)if(P[z]<pain)lo++;const rank=lo/180;
+        if(rank>=0.95&&j-lastSig>=42){const r=H.trade(b,c.A,j);if(r!=null)T.push({g:'sig',t:b[j].t,r});lastSig=j}
+        else if(rank<0.5){const r=H.trade(b,c.A,j);if(r!=null)T.push({g:'ctl',t:b[j].t,r})}
+      }
+      H.progress(base+0.5*(++k/list.length));
+    }
+    return T;
+  };
+  const TM=go(D.main,0),TX=go(D.ex,0.5);
+  return H.evalParts(TM,TX,D.cut,{});
+};
+const BUILTIN=[
+  {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
+  {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
+  {id:'pain',name:'3 · Coin pain',desc:'Coin is at its own worst pain level and BTC is calm.',fn:T_PAIN}
+].map(t=>({...t,src:String(t.fn),builtin:true}));
+
+/* ================= WORKER ================= */
+function workerMain(){
+  const COST=0.002,HOLD=84,STEP=6;
+  const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+  const mon=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()};
+  function atr(b,n){const o=[null];let a=null;for(let i=1;i<b.length;i++){const t=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a=a==null?t:a+(t-a)/n;o[i]=i>=n?a:null}return o}
+  function trade(b,A,i){
+    if(i+2>=b.length||!A[i])return null;
+    const buy=b[i+1].o;let stop=buy-3*A[i];
+    if(!(stop>0)||(buy-stop)/buy>0.25)return null;
+    let top=buy;
+    for(let q=i+1;q<b.length-1;q++){
+      if(b[q].l<=stop)return (Math.min(b[q].o,stop)*(1-COST))/(buy*(1+COST))-1;
+      if(q-i>=HOLD)return (b[q+1].o*(1-COST))/(buy*(1+COST))-1;
+      top=Math.max(top,b[q].h);stop=Math.max(stop,top-3*A[q]);
+    }
+    return null;
+  }
+  function part(label,a){
+    const s=a.filter(t=>t.g==='sig'),w=a.filter(t=>t.g==='ctl');
+    const st=l=>({n:l.length,avg:avg(l.map(t=>t.r)),won:l.length?l.filter(t=>t.r>0).length/l.length:0});
+    let n=0,win=0;
+    for(const m of new Set(s.map(t=>mon(t.t)))){const p=s.filter(t=>mon(t.t)===m),q=w.filter(t=>mon(t.t)===m);if(q.length){n++;if(avg(p.map(t=>t.r))>avg(q.map(t=>t.r)))win++}}
+    const S=st(s),C=st(w),why=[];
+    if(S.n<30)why.push('too few trades ('+S.n+')');
+    if(n<5)why.push('too few months ('+n+')');
+    if(S.n&&S.avg<=0)why.push('loses money');
+    if(S.n&&S.avg<=C.avg)why.push('does not beat control');
+    if(n>=5&&win<=n/2)why.push('wins too few months');
+    return {label,sig:S,ctl:C,win,months:n,ok:why.length===0,why};
+  }
+  const H={COST,HOLD,STEP,avg,mon,atr,trade,progress:p=>postMessage({type:'p',p}),
+    evalParts(TM,TX,cut,meta){
+      const parts=[part('OLD 70%',TM.filter(t=>t.t<cut)),part('NEW 30%',TM.filter(t=>t.t>=cut)),part('EXTRA',TX)];
+      return {parts,pass:parts.every(p=>p.ok),notes:(meta&&meta.notes)||[]};
+    }};
+  onmessage=e=>{
+    try{
+      const {src,data}=e.data;
+      const mk=l=>l.map(c=>{const f=c.buf,n=f.length/5,bars=new Array(n);for(let i=0;i<n;i++){const k=i*5;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
+      const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
+      D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
+      const fn=new Function('return ('+src+')')();
+      const res=fn(H,D,m=>postMessage({type:'log',m}));
+      postMessage({type:'done',res});
+    }catch(err){postMessage({type:'err',m:String(err&&err.message||err)})}
+  };
+}
+const WORKER_URL=URL.createObjectURL(new Blob(['('+workerMain.toString()+')()'],{type:'text/javascript'}));
+
+/* ================= STORAGE ================= */
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('mychart-lab',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function kvGet(k){const d=await db();return new Promise((ok,no)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function kvPut(k,v){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
+
+/* ================= DOWNLOAD ================= */
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const H4=144e5;
+async function api(path){
+  let err;
+  for(let a=0;a<6;a++){
+    try{
+      const r=await fetch(HOSTS[a%HOSTS.length]+path);
+      if(r.status===429||r.status===418){await sleep(3000*(a+1));continue}
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return await r.json();
+    }catch(e){err=e;await sleep(400*(a+1))}
+  }
+  throw err;
+}
+async function klines(sym,from){
+  const out=[],now=Date.now();let s=from;
+  for(;;){
+    const rows=await api('/api/v3/klines?symbol='+sym+'&interval=4h&limit=1000&startTime='+s);
+    for(const r of rows)if(r[6]<=now)out.push(r[0],+r[1],+r[2],+r[3],+r[4]);
+    if(rows.length<1000)break;
+    s=rows[rows.length-1][0]+1;
+  }
+  return out;
+}
+const BAD=/^(USDC|FDUSD|TUSD|USDP|BUSD|DAI|USDD|PAXG|XAUT|EUR|EURI|AEUR|GBP|TRY|BRL|USD1|RLUSD|BFUSD|UST|USTC|XUSD|USDE|PYUSD)$|(UP|DOWN|BULL|BEAR)$/;
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const it=items[i++];await fn(it)}}))}
+let busy=false;
+async function download(){
+  if(busy)return;busy=true;
+  const N=+$('selMain').value,M=+$('selEx').value,years=+$('selYears').value;
+  const bar=$('dlBar'),fill=bar.firstElementChild,msg=$('dlMsg');
+  $('btnDl').disabled=true;$('btnRun').disabled=true;bar.style.display='block';fill.style.width='2%';
+  try{
+    msg.textContent='Getting coin list…';
+    const tick=await api('/api/v3/ticker/24hr');
+    const rank=tick.filter(x=>x.symbol.endsWith('USDT')&&!BAD.test(x.symbol.slice(0,-4))&&+x.quoteVolume>0).sort((a,b)=>b.quoteVolume-a.quoteVolume).map(x=>x.symbol).filter(s=>s!=='BTCUSDT');
+    const syms=['BTCUSDT',...rank.slice(0,N+M)];
+    const start=Date.now()-years*365*864e5;let done=0,fail=0;
+    await pool(syms,4,async sym=>{
+      try{
+        const old=await kvGet('c:'+sym);
+        let buf;
+        if(old&&old.buf&&old.buf.length&&old.buf[0]<=start+7*864e5){
+          const last=old.buf[old.buf.length-5];
+          const add=await klines(sym,last+1);
+          buf=new Float64Array(old.buf.length+add.length);buf.set(old.buf);buf.set(add,old.buf.length);
+        }else buf=Float64Array.from(await klines(sym,start));
+        if(buf.length>=5*300)await kvPut('c:'+sym,{buf});else fail++;
+      }catch(e){fail++;msg.textContent='Skipped '+sym+': '+e.message}
+      done++;fill.style.width=Math.round(2+98*done/syms.length)+'%';
+      if(!fail)msg.textContent='Downloaded '+done+' of '+syms.length+' · '+sym;
+    });
+    await kvPut('meta',{rank:rank.slice(0,N+M),years,updated:Date.now()});
+    msg.textContent='Done'+(fail?' ('+fail+' coins skipped)':'')+'.';
+  }catch(e){msg.textContent='Download failed: '+e.message+'. Check the internet and try again.'}
+  bar.style.display='none';busy=false;$('btnDl').disabled=false;$('btnRun').disabled=false;
+  refreshStatus();
+}
+async function refreshStatus(){
+  const meta=await kvGet('meta'),el=$('dataStatus');
+  if(!meta){el.textContent='No data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
+  const b=await kvGet('c:BTCUSDT');
+  const last=b&&b.buf?new Date(b.buf[b.buf.length-5]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
+  el.textContent='Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+last;
+  $('btnDl').textContent='Update / change data';
+}
+
+/* ================= TEST LIST ================= */
+let customs=LS.get('lab:custom',[]),off=LS.get('lab:off',{}),results=LS.get('lab:res',{});
+const all=()=>[...BUILTIN,...customs.map(c=>({...c,custom:true}))];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
+const cls=v=>v>0?'pos':v<0?'neg':'';
+function resHTML(r){
+  if(!r)return '';
+  if(r.err)return '<div class="res neg">Error: '+esc(r.err)+'</div>';
+  let h='<div class="res">';
+  h+=r.res.parts.map(p=>'<div class="part"><div class="l">'+p.label+'<span class="h">'+(p.ok?'✓ ok':'✗')+'</span></div>'+
+    '<div class="v"><span class="h">Signal · '+p.sig.n+' trades</span><b class="'+cls(p.sig.avg)+'">'+pc(p.sig.avg)+'</b></div>'+
+    '<div class="v"><span class="h">Control · '+p.ctl.n+'</span><b class="'+cls(p.ctl.avg)+'">'+pc(p.ctl.avg)+'</b></div>'+
+    '<div class="v"><span class="h">Months</span><b>'+p.win+'/'+p.months+'</b></div></div>'+
+    (p.why.length?'<div class="why">'+esc(p.why.join(', '))+'</div>':'')).join('');
+  if(r.res.notes&&r.res.notes.length)h+='<div class="why">'+esc(r.res.notes.join(' · '))+'</div>';
+  h+='<div class="why">Ran in '+(r.sec).toFixed(1)+' s · '+new Date(r.at).toLocaleString()+'</div></div>';
+  return h;
+}
+function render(){
+  $('list').innerHTML=all().map(t=>{
+    const r=results[t.id],st=r?(r.err?'<span class="pill no">error</span>':r.res.pass?'<span class="pill ok">PASS</span>':'<span class="pill no">NO</span>'):'<span class="pill">not run</span>';
+    return '<section class="card" id="c-'+t.id+'"><div class="t"><div><b>'+esc(t.name)+'</b>'+(t.desc?'<small>'+esc(t.desc)+'</small>':'')+'</div>'+
+      '<div style="text-align:right"><input type="checkbox" data-id="'+t.id+'" '+(off[t.id]?'':'checked')+'><div style="margin-top:8px" class="st">'+st+'</div></div></div>'+
+      '<div class="bar" style="display:none"><i></i></div><div class="body">'+resHTML(r)+'</div>'+
+      '<details><summary>Code'+(t.custom?' · edit / delete':'')+'</summary>'+
+      (t.custom?'<div class="row" style="margin:8px 0"><button class="s" data-edit="'+t.id+'">Edit</button><button class="s" data-del="'+t.id+'">Delete</button></div>':'')+
+      '<pre>'+esc(t.src)+'</pre></details></section>';
+  }).join('');
+}
+$('list').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id){off[id]=!e.target.checked;LS.set('lab:off',off)}});
+$('list').addEventListener('click',e=>{
+  const ed=e.target.dataset.edit,dl=e.target.dataset.del;
+  if(ed)openDlg(ed);
+  if(dl&&confirm('Delete this test?')){customs=customs.filter(c=>c.id!==dl);LS.set('lab:custom',customs);delete results[dl];LS.set('lab:res',results);render()}
+});
+
+/* ================= RUN ================= */
+let workers=[],running=false;
+async function loadData(){
+  const meta=await kvGet('meta');if(!meta)throw new Error('Download data first');
+  const N=+$('selMain').value,M=+$('selEx').value;
+  const get=async s=>{const o=await kvGet('c:'+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
+  const btc=await get('BTCUSDT');if(!btc)throw new Error('No Bitcoin data');
+  const main=(await Promise.all(meta.rank.slice(0,N).map(get))).filter(Boolean);
+  const ex=(await Promise.all(meta.rank.slice(N,N+M).map(get))).filter(Boolean);
+  if(main.length<9)throw new Error('Need at least 9 main coins. Download more.');
+  return {btc,main,ex};
+}
+async function run(){
+  if(running||busy)return;
+  const tests=all().filter(t=>!off[t.id]);
+  if(!tests.length){$('runMsg').textContent='Tick at least one test.';return}
+  running=true;$('btnRun').disabled=true;$('btnStop').disabled=false;
+  const msg=$('runMsg');msg.textContent='Loading data…';
+  let data;
+  try{data=await loadData()}catch(e){msg.textContent=e.message;running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;return}
+  msg.textContent='Running '+tests.length+' test'+(tests.length>1?'s':'')+' in parallel…';
+  const t0=performance.now();
+  await Promise.all(tests.map(t=>new Promise(done=>{
+    const card=$('c-'+t.id),bar=card.querySelector('.bar'),fill=bar.firstElementChild,st=card.querySelector('.st');
+    bar.style.display='block';fill.style.width='3%';st.innerHTML='<span class="pill run">running</span>';
+    const w=new Worker(WORKER_URL);workers.push(w);const s0=performance.now();
+    const fin=(rec)=>{bar.style.display='none';if(rec){results[t.id]=rec;LS.set('lab:res',results)}try{w.terminate()}catch(e){}done()};
+    w.onmessage=e=>{
+      const m=e.data;
+      if(m.type==='p')fill.style.width=Math.max(3,Math.min(99,m.p*100))+'%';
+      else if(m.type==='done')fin({res:m.res,sec:(performance.now()-s0)/1000,at:Date.now()});
+      else if(m.type==='err')fin({err:m.m,at:Date.now(),sec:0});
+    };
+    w.onerror=e=>fin({err:e.message||'worker error',at:Date.now(),sec:0});
+    w.postMessage({src:t.src,data});
+  })));
+  workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;
+  msg.textContent='Finished in '+((performance.now()-t0)/1000).toFixed(1)+' s.';
+  render();
+}
+$('btnStop').onclick=()=>{workers.forEach(w=>w.terminate());workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;$('runMsg').textContent='Stopped.';render()};
+
+/* ================= ADD / EDIT ================= */
+let editing=null;
+const TEMPLATE='function(H,D,log){\n  const bb=D.btc.bars,T=[];\n  /* example: buy every coin every day (control) and, when BTC is up 3% in a day, mark it as signal */\n  const go=list=>{const out=[];for(let i=85;i<bb.length;i+=H.STEP){for(const c of list){const j=c.at.get(bb[i].t);if(j==null||j<120)continue;const r=H.trade(c.bars,c.A,j);if(r==null)continue;out.push({g:"ctl",t:bb[i].t,r});if(bb[i].c/bb[i-6].c>1.03)out.push({g:"sig",t:bb[i].t,r})}}return out};\n  return H.evalParts(go(D.main),go(D.ex),D.cut,{});\n}';
+function openDlg(id){
+  editing=id;const t=id?customs.find(c=>c.id===id):null;
+  $('dlgTitle').textContent=t?'Edit test':'Add test';$('dName').value=t?t.name:'';$('dCode').value=t?t.src:TEMPLATE;$('dErr').textContent='';$('dlg').showModal();
+}
+$('btnAdd').onclick=()=>openDlg(null);
+$('dCancel').onclick=()=>$('dlg').close();
+$('dSave').onclick=()=>{
+  const name=$('dName').value.trim()||'My test',src=$('dCode').value.trim();
+  try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){$('dErr').textContent='Code error: '+e.message;return}
+  if(editing){const c=customs.find(x=>x.id===editing);c.name=name;c.src=src;delete results[editing]}
+  else customs.push({id:'u'+Date.now().toString(36),name,src,desc:'Your own test'});
+  LS.set('lab:custom',customs);LS.set('lab:res',results);$('dlg').close();render();
+};
+
+/* ================= COPY ================= */
+$('btnCopy').onclick=async()=>{
+  const L=['LAB RESULTS | 4h | after costs | '+$('dataStatus').textContent];
+  for(const t of all()){
+    const r=results[t.id];if(!r)continue;
+    L.push('','== '+t.name+' ==');
+    if(r.err){L.push('error: '+r.err);continue}
+    for(const p of r.res.parts)L.push('  '+p.label+': SIGNAL '+p.sig.n+' trades '+pc(p.sig.avg)+' | CONTROL '+p.ctl.n+' '+pc(p.ctl.avg)+' | months '+p.win+'/'+p.months+(p.ok?' ok':' no ('+p.why.join(', ')+')'));
+    L.push('  -> '+(r.res.pass?'PASS':'no')+(r.res.notes&&r.res.notes.length?' | '+r.res.notes.join(' | '):''));
+  }
+  const txt=L.join('\n');
+  try{await navigator.clipboard.writeText(txt);$('runMsg').textContent='Copied. Paste it in the chat.'}
+  catch(e){$('dCode').value=txt;$('dlgTitle').textContent='Copy this text';editing=null;$('dlg').showModal()}
+};
+
+$('btnDl').onclick=download;$('btnRun').onclick=run;
+render();refreshStatus();
+</script>
+</body>
+</html>

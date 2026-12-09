@@ -13,8 +13,8 @@
 <script>window.LightweightCharts||document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>')</script>
 <script>window.LightweightCharts||document.write('<script src="lightweight-charts.standalone.production.js"><\/script>')</script>
 <link rel="preconnect" href="https://smwuzzpyqkoeetyflrte.supabase.co" crossorigin><link rel="preconnect" href="https://accounts.google.com"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612090228">
-<link rel="stylesheet" href="css/tablet.css?v=202612090228">
+<link rel="stylesheet" href="css/style.css?v=202612090237">
+<link rel="stylesheet" href="css/tablet.css?v=202612090237">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 </head>
@@ -33,6 +33,7 @@
   <button class="b" id="cfg" title="Indicators"><svg viewBox="0 0 28 28"><path d="M11 22c2 0 2.4-3 3-8s1.4-7 4-7M10 12h8M17 16l5 6M22 16l-5 6"/></svg><span class="lbl">Indicators</span></button>
   <button class="b" id="ewa" title="Auto Elliott count"><svg viewBox="0 0 28 28"><path d="M3 24L7 16L10 19L16 6L19 11L25 3"/></svg><span class="lbl">Elliott</span></button>
   <button class="b" id="pro" title="Elliott Pro: where to buy, sell and stop, checked against past tests"><svg viewBox="0 0 28 28"><path d="M14 3l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V6zM10 14l3 3 5-6"/></svg><span class="lbl">Pro</span></button>
+  <button class="b" id="lab" title="Test lab: test trading ideas on real data" onclick="window.open('tools/lab.html','_blank')"><svg viewBox="0 0 28 28"><path d="M11 4h6M12 4v7L6 22a2 2 0 0 0 1.8 3h12.4a2 2 0 0 0 1.8-3L16 11V4M9 18h10"/></svg><span class="lbl">Lab</span></button>
   <button class="b" id="cut" title="Cut chart: hide newer candles"><svg viewBox="0 0 28 28"><path d="M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8 17a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.5 9.5L23 21M10.5 18.5L23 7"/></svg><span class="lbl">Cut</span></button>
   <span class="sp"></span>
   <button class="b on" id="auto" title="Auto-fit price (double-click chart)">Auto</button>
@@ -69,32 +70,32 @@
   </aside>
   <aside id="drawer"></aside>
 </div>
-<script src="js/01-core.js?v=202612090228"></script>
-<script src="js/02-state.js?v=202612090228"></script>
-<script src="js/03-charts.js?v=202612090228"></script>
-<script src="js/04-data.js?v=202612090228"></script>
-<script src="js/05-indicator-math.js?v=202612090228"></script>
-<script src="js/06-render.js?v=202612090228"></script>
-<script src="js/07-load-live.js?v=202612090228"></script>
-<script src="js/08-legend.js?v=202612090228"></script>
-<script src="js/09-drawing-tools.js?v=202612090228"></script>
-<script src="js/10-canvas.js?v=202612090228"></script>
-<script src="js/11-interaction.js?v=202612090228"></script>
-<script src="js/12-selection-bar.js?v=202612090228"></script>
-<script src="js/13-side-toolbar.js?v=202612090228"></script>
-<script src="js/14-top-bar.js?v=202612090228"></script>
-<script src="js/15-watchlist.js?v=202612090228"></script>
-<script src="js/16-view-controls.js?v=202612090228"></script>
-<script src="js/17-indicators-panel.js?v=202612090228"></script>
-<script src="js/18-start.js?v=202612090228"></script>
-<script src="js/19-cloud-sync.js?v=202612090228"></script>
-<script src="js/20-dropdown.js?v=202612090228"></script>
-<script src="js/21-pro.js?v=202612090228"></script>
-<script src="js/23-calibration.js?v=202612090228"></script>
-<script src="js/22-elliott-auto.js?v=202612090228"></script>
-<script src="js/25-spot.js?v=202612090228"></script>
-<script src="js/26-spot-results.js?v=202612090228"></script>
-<script src="js/24-pro-link.js?v=202612090228"></script>
+<script src="js/01-core.js?v=202612090237"></script>
+<script src="js/02-state.js?v=202612090237"></script>
+<script src="js/03-charts.js?v=202612090237"></script>
+<script src="js/04-data.js?v=202612090237"></script>
+<script src="js/05-indicator-math.js?v=202612090237"></script>
+<script src="js/06-render.js?v=202612090237"></script>
+<script src="js/07-load-live.js?v=202612090237"></script>
+<script src="js/08-legend.js?v=202612090237"></script>
+<script src="js/09-drawing-tools.js?v=202612090237"></script>
+<script src="js/10-canvas.js?v=202612090237"></script>
+<script src="js/11-interaction.js?v=202612090237"></script>
+<script src="js/12-selection-bar.js?v=202612090237"></script>
+<script src="js/13-side-toolbar.js?v=202612090237"></script>
+<script src="js/14-top-bar.js?v=202612090237"></script>
+<script src="js/15-watchlist.js?v=202612090237"></script>
+<script src="js/16-view-controls.js?v=202612090237"></script>
+<script src="js/17-indicators-panel.js?v=202612090237"></script>
+<script src="js/18-start.js?v=202612090237"></script>
+<script src="js/19-cloud-sync.js?v=202612090237"></script>
+<script src="js/20-dropdown.js?v=202612090237"></script>
+<script src="js/21-pro.js?v=202612090237"></script>
+<script src="js/23-calibration.js?v=202612090237"></script>
+<script src="js/22-elliott-auto.js?v=202612090237"></script>
+<script src="js/25-spot.js?v=202612090237"></script>
+<script src="js/26-spot-results.js?v=202612090237"></script>
+<script src="js/24-pro-link.js?v=202612090237"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
