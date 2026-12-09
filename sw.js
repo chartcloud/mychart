@@ -1,6 +1,6 @@
 "use strict";
 /* Installable app: always take the newest files when online, keep a copy to open offline. Prices are never cached. */
-const NAME='chartview-v202612090128',LIB=['cdnjs.cloudflare.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
+const NAME='chartview-v202612090132',LIB=['cdnjs.cloudflare.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const c=await caches.open(NAME),html=await (await fetch('./',{cache:'no-cache'})).text();
   const own=[...html.matchAll(/(?:src|href)="((?:js|css|icons)\/[^"]+)"/g)].map(m=>m[1]);

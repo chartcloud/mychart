@@ -396,3 +396,51 @@ Wrote js/26-spot-results.js  (upload it with the other files)
   6h: best = step G, Sharpe 0.33 (hold coins 0.03, BTC-200 rule 0.19), worst fall -53% (hold coins -85%)  => better than both, but it could be luck (chance 28%)
   4h: best = step G, Sharpe 0.43 (hold coins 0.03, BTC-200 rule -0.01), worst fall -42% (hold coins -85%)  => better than both, but it could be luck (chance 19%)
   Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.
+
+
+################ BOUNCE TEST 4h (buy a confirmed bottom, sell the bounce in steps) ################
+  27 main coins + 24 extra coins (never used before). Nothing here was tuned: every rule was fixed before the run.
+  avg = average per trade after fees and slippage. "late 30%" = the newest 30% of each coin. luck = chance the average is not above 0 (low is good).
+
+  entry                          exit                           | all coins: trades  win   avg      R    luck | first 70%   late 30% | 24 extra coins
+  Z control: no drop needed      X1 in steps (1/3, 1/3, trail)  |            7844   59%   -0.77%  -0.17  100% |   -0.65%     -0.95% |  3816 trades -0.84%
+  Z control: no drop needed      X2 all at 20 average           |            8273   62%   -0.58%  -0.15  100% |   -0.49%     -0.71% |  4023 trades -0.63%
+  Z control: no drop needed      X3 all at swing high           |            6994   32%   -0.92%  -0.19   99% |   -0.64%     -1.50% |  3407 trades -0.93%
+  Z control: no drop needed      X4 trailing stop only          |            7309   30%   -1.00%  -0.18  100% |   -0.76%     -1.33% |  3573 trades -1.05%
+  Z control: no drop needed      X5 hold 7 days (control)       |            6805   30%   -0.84%  -0.17   96% |   -0.33%     -1.53% |  3317 trades -0.90%
+  C drop 1.5 ATR                 X1 in steps (1/3, 1/3, trail)  |            6364   59%   -0.76%  -0.16  100% |   -0.62%     -0.92% |  3110 trades -0.84%
+  C drop 1.5 ATR                 X2 all at 20 average           |            6537   61%   -0.52%  -0.14  100% |   -0.41%     -0.64% |  3202 trades -0.59%
+  C drop 1.5 ATR                 X3 all at swing high           |            5846   33%   -0.95%  -0.19  100% |   -0.78%     -1.43% |  2859 trades -0.90%
+  C drop 1.5 ATR                 X4 trailing stop only          |            6145   31%   -0.97%  -0.17  100% |   -0.76%     -1.25% |  3008 trades -1.02%
+  C drop 1.5 ATR                 X5 hold 7 days (control)       |            5778   31%   -0.76%  -0.15   96% |   -0.36%     -1.42% |  2823 trades -0.77%
+  B drop 2.5 ATR                 X1 in steps (1/3, 1/3, trail)  |            2660   56%   -0.70%  -0.17   98% |   -0.20%     -1.11% |  1287 trades -0.95%
+  B drop 2.5 ATR                 X2 all at 20 average           |            2669   56%   -0.27%  -0.13   80% |    0.10%     -0.58% |  1293 trades -0.45%
+  B drop 2.5 ATR                 X3 all at swing high           |            2598   36%   -0.85%  -0.21   95% |   -0.27%     -1.59% |  1257 trades -1.07%
+  B drop 2.5 ATR                 X4 trailing stop only          |            2667   33%   -1.09%  -0.20  100% |   -0.58%     -1.43% |  1294 trades -1.46%
+  B drop 2.5 ATR                 X5 hold 7 days (control)       |            2583   34%   -0.97%  -0.21   96% |   -0.43%     -1.59% |  1248 trades -1.21%
+  A drop 2.5 ATR + volume 2x     X1 in steps (1/3, 1/3, trail)  |            2202   58%   -0.53%  -0.13   95% |    0.13%     -1.25% |  1044 trades -0.84%
+  A drop 2.5 ATR + volume 2x     X2 all at 20 average           |            2206   59%   -0.08%  -0.10   61% |    0.40%     -0.66% |  1047 trades -0.25%
+  A drop 2.5 ATR + volume 2x     X3 all at swing high           |            2156   39%   -0.60%  -0.15   87% |    0.26%     -1.86% |  1020 trades -0.92%
+  A drop 2.5 ATR + volume 2x     X4 trailing stop only          |            2212   36%   -0.87%  -0.15   99% |   -0.12%     -1.62% |  1051 trades -1.31%
+  A drop 2.5 ATR + volume 2x     X5 hold 7 days (control)       |            2142   37%   -0.77%  -0.16   91% |    0.03%     -1.93% |  1014 trades -1.12%
+  D  A + Bitcoin over 200 avg    X1 in steps (1/3, 1/3, trail)  |            1103   60%   -0.76%  -0.14   94% |   -0.31%     -1.42% |   552 trades -0.99%
+  D  A + Bitcoin over 200 avg    X2 all at 20 average           |            1106   60%   -0.16%  -0.09   61% |    0.01%     -0.40% |   555 trades -0.20%
+  D  A + Bitcoin over 200 avg    X3 all at swing high           |            1081   35%   -1.37%  -0.22   96% |   -0.81%     -3.40% |   540 trades -1.51%
+  D  A + Bitcoin over 200 avg    X4 trailing stop only          |            1113   33%   -1.34%  -0.19   99% |   -0.78%     -2.47% |   556 trades -1.63%
+  D  A + Bitcoin over 200 avg    X5 hold 7 days (control)       |            1069   34%   -1.50%  -0.24   96% |   -1.23%     -2.58% |   536 trades -1.65%
+
+  What happens after a confirmed bottom (A, in steps, 2202 trades):
+   reached the 20 average: 54%   reached the swing high: 8%   stopped out: 80%   ended by the 7-day limit: 19%
+   best 10% of trades gain at least 7.39%, worst 10% lose -7.88%, middle trade 0.48%
+
+  Year by year (A, in steps  |  Z control, in steps):
+   2021   A:    7 trades   -0.50%   |   Z:    25 trades   -1.30%
+   2022   A:  142 trades   -1.62%   |   Z:   432 trades   -1.76%
+   2023   A:  324 trades   -0.73%   |   Z:  1564 trades   -0.45%
+   2024   A:  611 trades    0.26%   |   Z:  1926 trades   -0.51%
+   2025   A:  619 trades   -0.22%   |   Z:  2102 trades   -0.75%
+   2026   A:  499 trades   -1.47%   |   Z:  1795 trades   -1.12%
+
+  == VERDICT (fixed rule: late 30% > 0, extra coins > 0, luck <= 10%, and at least +0.5% better than control Z with the same exit)
+   none passed: buying confirmed bottoms did not beat the control in a way that holds on new data. (Still a per-trade test, not an account simulation.)
+   Note: coins are the ones still listed today (survivorship), and the same data was used for many comparisons above, so a pass means "paper trade it", not "proven".
