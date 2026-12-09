@@ -1,34 +1,20 @@
-===== FIB + cRSI TEST (4h) | FBB 249/2.75, cRSI 20 10 10 | after costs =====
-new part starts 2025-10-29 | columns: trades, average per trade
-where the bottom was     OLD 70%        NEW 30%        EXTRA coins    verdict
-CONTROL (no signal)       5950  -0.65%   2221  -0.95%   7283  -0.76%  
-ALL cRSI signals          4134  -0.48%   1774  -1.11%   5231  -0.63%  no
-under -0.764               707  -0.42%    453  -0.85%   1102  -0.60%  no
--0.764 to -0.382          1214  -0.80%    657  -1.39%   1751  -1.04%  no
--0.382 to basis           1109  -0.52%    413  -1.18%   1280  -0.48%  no
-basis to +0.382            819  +0.05%    198  -0.68%    831  +0.24%  no
-+0.382 to +0.764           274  -0.67%     49  -2.11%    257  -1.21%  no
-above +0.764                11  +2.09%      4 +12.27%     10  -8.16%  no
+===== STRONG-IN-FEAR TEST (4h) | after costs =====
+fear periods found: 86 | new part starts 2025-11-02
 
-HOW FAR IT ROSE (all coins; rise = highest price before the sell)
-zone               trades  stopped  won  middle rise  days to high  highest band
-under -0.764         2262     41%    41%     +3.48%        1.0        -0.56
--0.764 to -0.382     3622     52%    37%     +3.27%        0.8        -0.27
--0.382 to basis      2802     55%    37%     +3.66%        1.0        0.14
-basis to +0.382      1848     54%    39%     +4.26%        1.0        0.53
-+0.382 to +0.764      580     65%    31%     +4.31%        0.8        0.84
-above +0.764           25     64%    32%     +6.86%        0.8        1.06
+OLD 70%
+  STRONG   915 trades  -0.32%  won 34%
+  WEAK     542 trades  -0.19%  won 37%
+  periods where STRONG beat WEAK: 19 of 34
 
-DOES A COIN REPEAT ITS HISTORY? best 10 coins in the OLD part, then the same coins in the NEW part
-  TRXUSDT    old  +0.46% (147)   new  -0.36% (63)
-  BATUSDT    old  +0.20% (153)   new  -0.62% (61)
-  MANAUSDT   old  +0.16% (146)   new  -1.76% (77)
-  THETAUSDT  old  +0.14% (154)   new  -1.09% (67)
-  ALGOUSDT   old  +0.13% (147)   new  -1.33% (65)
-  SANDUSDT   old  +0.12% (143)   new  -0.48% (74)
-  XLMUSDT    old  +0.08% (161)   new  -1.53% (74)
-  BNBUSDT    old  +0.02% (144)   new  -0.39% (60)
-  SOLUSDT    old  +0.01% (146)   new  -1.29% (64)
-  FILUSDT    old  -0.01% (143)   new  -0.71% (64)
-  best 10 in NEW: -0.95% | all 50 coins in NEW: -1.11% | best 10 still positive: 0/10
-PASS = positive and better than control in all three columns. Many rows tried, still-listed coins only: PASS means paper trade, not proven.
+NEW 30%
+  STRONG   383 trades  -2.14%  won 23%
+  WEAK     255 trades  -1.51%  won 26%
+  periods where STRONG beat WEAK: 12 of 21
+
+EXTRA coins
+  STRONG  1127 trades  -1.47%  won 28%
+  WEAK     742 trades  -0.93%  won 34%
+  periods where STRONG beat WEAK: 26 of 54
+
+VERDICT: no  (PASS = STRONG makes money, beats WEAK, and wins most periods, in all three)
+Coins fall together, so the number of periods matters more than the number of trades. Still-listed coins only; PASS means paper trade, not proven.
