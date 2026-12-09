@@ -268,4 +268,5 @@ module.exports=async function(SPOT,log){
   }
   log('  Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.');
 };
-if(require.main===module)module.exports(require('../js/25-spot.js'),console.log).catch(e=>console.log('portfolio test failed:',e.message));
+if(require.main===module&&process.env.QUICK)require('./fib.js')(console.log);   /* the quick button now runs the Fib + cRSI test */
+else if(require.main===module)module.exports(require('../js/25-spot.js'),console.log).catch(e=>console.log('portfolio test failed:',e.message));
