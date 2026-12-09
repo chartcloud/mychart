@@ -106,6 +106,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 
 <nav class="dock"><div class="in">
   <button id="btnAdd">+ Add</button>
+  <button id="btnOpt">+ Pro option</button>
   <button id="btnCopy">Copy checked</button>
   <button id="btnStop" disabled>Stop</button>
   <button class="p" id="btnRun">▶ Run</button>
@@ -283,6 +284,38 @@ const T_BTCG=function(H,D,log){
   };
   return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
 };
+const T_EXT=function(H,D,log){
+  if(!H.SPOT)throw new Error('Could not load the app rules (js/25-spot.js). Open Lab from the app site.');
+  const S=H.SPOT;
+  const go=(list,base)=>{
+    const T=[];let k=0;
+    for(const c of list){
+      const b=c.bars,cache={},o=S.optFor(b);
+      const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,{ext:2}),cache);
+      for(const t of A.trades)T.push({g:'ctl',t:t.t0,r:t.ret});
+      for(const t of B.trades)T.push({g:'sig',t:t.t0,r:t.ret});
+      H.progress(base+0.5*(++k/list.length));
+    }
+    return T;
+  };
+  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
+};
+const T_TRL=function(H,D,log){
+  if(!H.SPOT)throw new Error('Could not load the app rules (js/25-spot.js). Open Lab from the app site.');
+  const S=H.SPOT;
+  const go=(list,base)=>{
+    const T=[];let k=0;
+    for(const c of list){
+      const b=c.bars,cache={},o=S.optFor(b);
+      const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,{tr:4}),cache);
+      for(const t of A.trades)T.push({g:'ctl',t:t.t0,r:t.ret});
+      for(const t of B.trades)T.push({g:'sig',t:t.t0,r:t.ret});
+      H.progress(base+0.5*(++k/list.length));
+    }
+    return T;
+  };
+  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
+};
 const BUILTIN=[
   {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
   {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
@@ -290,7 +323,9 @@ const BUILTIN=[
   {id:'fund',name:'4 · Funding extremes',desc:'Coin funding rate is in its lowest 10% of 180 days (crowd is betting down). Buy.',fn:T_FUND},
   {id:'fng',name:'5 · Extreme fear',desc:'Fear & Greed index is 20 or lower (yesterday value). Buy all coins.',fn:T_FNG},
   {id:'stb',name:'6 · Stablecoin inflow',desc:'Stablecoin supply grew fast over 30 days (top 30% of the last year). Buy all coins.',fn:T_STB},
-  {id:'btcg',name:'7 · Pro + BTC gate',desc:'The Pro button rules, but buy only while BTC is above its 200-day average. Control = Pro as it is now.',fn:T_BTCG}
+  {id:'btcg',name:'7 · Pro + BTC gate',desc:'The Pro button rules, but buy only while BTC is above its 200-day average. Control = Pro as it is now.',fn:T_BTCG},
+  {id:'ext',name:'8 · Pro + no extended buys',desc:'The Pro button rules, but no buy when price is more than 2 ATR above its 20 average (stops buying tops). Control = Pro as it is now.',fn:T_EXT},
+  {id:'trl',name:'9 · Pro + wider trailing stop',desc:'The Pro button rules, but the trailing stop sits 4 ATR below the high instead of 3 (fewer sells at the bottom). Control = Pro as it is now.',fn:T_TRL}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
 
 /* ================= WORKER ================= */
@@ -315,7 +350,7 @@ function workerMain(){
     const s=a.filter(t=>t.g==='sig'),w=a.filter(t=>t.g==='ctl');
     const st=l=>({n:l.length,avg:avg(l.map(t=>t.r)),won:l.length?l.filter(t=>t.r>0).length/l.length:0});
     let n=0,win=0;
-    for(const m of new Set(s.map(t=>mon(t.t)))){const p=s.filter(t=>mon(t.t)===m),q=w.filter(t=>mon(t.t)===m);if(q.length){n++;if(avg(p.map(t=>t.r))>avg(q.map(t=>t.r)))win++}}
+    for(const m of new Set(s.map(t=>mon(t.t)))){const p=s.filter(t=>mon(t.t)===m),q=w.filter(t=>mon(t.t)===m);if(q.length){const ap=avg(p.map(t=>t.r)),aq=avg(q.map(t=>t.r));if(p.length===q.length&&Math.abs(ap-aq)<1e-12)continue;n++;if(ap>aq)win++}}
     const S=st(s),C=st(w),why=[];
     if(S.n<30)why.push('too few trades ('+S.n+')');
     if(n<5)why.push('too few months ('+n+')');
@@ -584,6 +619,14 @@ function openDlg(id){
   editing=id;const t=id?customs.find(c=>c.id===id):null;
   $('dlgTitle').textContent=t?'Edit test':'Add test';$('dName').value=t?t.name:'';$('dCode').value=t?t.src:TEMPLATE;$('dErr').textContent='';$('dlg').showModal();
 }
+$('btnOpt').onclick=()=>{
+  const x=prompt('Pro rule options to test on top of Pro, for example:  ext:2   or   tr:4, be:1.5');
+  if(!x||!x.trim())return;
+  let o;try{o=new Function('return ({'+x+'})')()}catch(e){alert('Could not read the options: '+e.message);return}
+  const ov=JSON.stringify(o),src='function(H,D,log){\n  if(!H.SPOT)throw new Error("Could not load the app rules (js/25-spot.js). Open Lab from the app site.");\n  const S=H.SPOT,ov='+ov+';\n  const go=(list,base)=>{const T=[];let k=0;for(const c of list){const b=c.bars,cache={},o=S.optFor(b);const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,ov),cache);for(const t of A.trades)T.push({g:"ctl",t:t.t0,r:t.ret});for(const t of B.trades)T.push({g:"sig",t:t.t0,r:t.ret});H.progress(base+0.5*(++k/list.length))}return T};\n  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:["CONTROL = the rules the Pro button uses now"]});\n}';
+  customs.push({id:'u'+Date.now().toString(36),name:'Pro + '+x.trim(),src,desc:'Pro rules plus: '+x.trim()+'. Control = Pro as it is now.'});
+  LS.set('lab:custom',customs);render();
+};
 $('btnAdd').onclick=()=>openDlg(null);
 $('dCancel').onclick=()=>$('dlg').close();
 $('dSave').onclick=()=>{
