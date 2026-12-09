@@ -113,7 +113,7 @@ function replay(bars,opt,cache){
   for(let i=Math.min(WARM,n-1);i<n;i++){
     const b=bars[i];
     if(T){
-      T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-(opt.tr||TRAIL)*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
+      T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-((opt.tt&&T.hc>=T.entry+(opt.tb||6)*T.a0)?opt.tt:(opt.tr||TRAIL))*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
       if(opt.be&&T.hc>=T.entry+opt.be*T.a0)T.stop=Math.max(T.stop,T.entry*1.003);   /* be: once price is this many ATR in profit, the stop moves up to the buy price (plus fees) so a winner cannot turn into a loser */
       if(b.c>P.E50[i])T.armed=1;
       T.under=b.c<P.E50[i]?(T.under||0)+1:0;
@@ -121,8 +121,9 @@ function replay(bars,opt,cache){
       let dn=false;if(opt.dx){let L=Infinity;for(let k=Math.max(0,i-opt.dx);k<i;k++)if(bars[k].l<L)L=bars[k].l;dn=b.c<L}   /* dx: sell when a candle closes under the lowest low of the last N candles */
       const topx=opt.mr&&(P.R[i]>=70||b.c>=P.HH[i]);   /* mr: sell near a top: RSI 70+ or a new 20-candle high */
       if(opt.tp&&T.left===1&&!(b.c<T.stop||xe||dn||topx)&&b.c>=T.entry+opt.tp*T.a0){T.out+=.5*b.c;T.left=.5}   /* test option tp: sell half once price is this many ATR above the buy */
-      if(b.c<T.stop||xe||dn||topx){   /* xe: also sell when a candle closes under the 50 average */
-        T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':topx?'top':'trend';T.xp=b.c;T.t1=b.t;
+      const tsx=opt.ts&&i-T.i>=opt.ts&&T.hc<T.entry+(opt.tsp||1)*T.a0;   /* ts: time stop, sell if after this many candles price never got tsp (default 1) ATR above the buy */
+      if(b.c<T.stop||xe||dn||topx||tsx){   /* xe: also sell when a candle closes under the 50 average */
+        T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':topx?'top':tsx&&!xe?'time':'trend';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
         trades.push(T);done=T;T=null;cool=i+(opt.cool||COOL);
       }
