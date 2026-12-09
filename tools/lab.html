@@ -2,88 +2,112 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>mychart Lab</title>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#0f1623;--mut:#6b7488;--line:#e3e8f2;--acc:#4f46e5;--acc2:#7c3aed;--ok:#0f9d58;--okb:#e3f6ec;--bad:#d93025;--badb:#fdeceb;--warn:#b26a00;--warnb:#fff3dc}
-@media(prefers-color-scheme:dark){:root{--bg:#0b0f1a;--card:#141a2a;--ink:#eef1f8;--mut:#93a0ba;--line:#243049;--acc:#7c83ff;--acc2:#a78bfa;--ok:#38d27c;--okb:#10301f;--bad:#ff6b61;--badb:#3a1716;--warn:#f5b04a;--warnb:#3a2a0e}}
+:root{color-scheme:dark;--bg:#000;--card:#0b0b0c;--in:#141415;--ink:#ececee;--mut:#8c8c91;--line:rgba(255,255,255,.09);--acc:#fff;--ok:#089981;--okb:rgba(8,153,129,.14);--bad:#f23645;--badb:rgba(242,54,69,.14);--warn:#f5b04a;--warnb:rgba(245,176,74,.14);--glass:rgba(0,0,0,.82)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.app{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 14px 60px}
-h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .back{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;background:var(--in);border:1px solid var(--line);color:var(--acc);font-weight:700;font-size:14px;text-decoration:none}
+.top h1{margin:0;font-size:20px;letter-spacing:-.4px;color:#fff}
+.app{max-width:820px;margin:0 auto;padding:14px 14px 150px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:0 0 12px;}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.ch h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0}
+.mini{display:flex;gap:6px;flex-wrap:wrap}
+.dstat{font-size:15px;font-weight:600;margin:0 0 12px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grow{flex:1 1 0;min-width:90px}
 label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
-select,textarea,input[type=text]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:8px 10px}
+select,textarea,input[type=text]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--in);color:var(--ink);font:inherit;padding:8px 10px}
 textarea{min-height:240px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
-button{font:inherit;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
-button:active{transform:scale(.98)}
-button.p{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0}
-button.s{min-height:38px;padding:0 12px;font-size:14px}
-button:disabled{opacity:.45;cursor:default}
+button{font:inherit;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--in);color:var(--ink);font-weight:700;cursor:pointer}
+button:active{transform:scale(.97)}
+button.p{background:#fff;color:#000;border:0}
+button.s{min-height:38px;padding:0 14px;font-size:14px;border-radius:99px}
+button.dng{color:var(--bad)}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px;display:none}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
+.bar>i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 .msg{font-size:13px;color:var(--mut);margin-top:8px;min-height:18px;word-break:break-word}
-.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--line);color:var(--mut)}
+.pill{display:inline-block;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:800;background:var(--line);color:var(--mut)}
 .pill.ok{background:var(--okb);color:var(--ok)}.pill.no{background:var(--badb);color:var(--bad)}.pill.run{background:var(--warnb);color:var(--warn)}
-.t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.t b{font-size:17px}.t small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
-.t input{width:22px;height:22px;margin-top:3px;accent-color:var(--acc)}
-.res{margin-top:12px;font-size:14px}
+.sum{display:flex;gap:6px;flex-wrap:wrap}
+.test .th{display:flex;align-items:center;gap:12px}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:17px}.tt small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.sw{position:relative;flex:none;width:50px;height:30px;display:block}
+.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;z-index:2;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#2a2a2e;transition:.15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.15s}
+.sw input:checked+i{background:var(--ok)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.chips:empty{display:none}
+.chip{border-radius:14px;padding:9px 10px;background:var(--in);border:1px solid var(--line);display:flex;flex-direction:column;gap:1px;min-width:0}
+.chip.ok{border-color:var(--ok);background:var(--okb)}.chip.no{border-color:transparent}
+.chip .cl{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mut)}
+.chip.ok .cl{color:var(--ok)}
+.chip b{font-size:18px;font-variant-numeric:tabular-nums}
+.chip .cs{font-size:11px;color:var(--mut)}
+.res{margin-top:6px;font-size:14px}
 .part{display:grid;grid-template-columns:78px 1fr 1fr 64px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .part .l{font-weight:700;font-size:13px}
 .part .h{color:var(--mut);font-size:11px;display:block}
 .part .v{font-variant-numeric:tabular-nums}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
 .why{font-size:13px;color:var(--mut);margin:2px 0 6px}
-details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:13px}
-pre{white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);padding:10px;border-radius:10px;max-height:280px;overflow:auto;margin:8px 0 0}
-.note{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
-dialog{border:0;border-radius:20px;padding:16px;width:min(680px,94vw);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.5)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:600;padding:6px 0}
+.acts{margin:10px 0 4px}
+pre{white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--in);padding:10px;border-radius:12px;max-height:280px;overflow:auto;margin:8px 0 0}
+.note{font-size:12px;color:var(--mut);text-align:center;margin:18px 0}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.dock .in{max-width:820px;margin:0 auto;display:flex;gap:8px}
+.dock button{min-height:52px;padding:0 14px;white-space:nowrap}
+.dock .p{flex:1 1 auto;font-size:17px}
+dialog{border:0;border-radius:22px;padding:18px;width:min(680px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
 .sp{height:8px}
 </style>
 </head>
 <body>
-<div class="app">
-<a href="../index.html" style="color:var(--acc);font-weight:600;text-decoration:none;font-size:14px">← Back to chart</a>
-<h1>mychart Lab</h1>
-<p class="sub">Test trading ideas on real data. Runs on this device. No GitHub needed.</p>
+<header class="top"><a class="back" href="../index.html">← Chart</a><h1>mychart Lab</h1></header>
+<main class="app">
 
 <section class="card">
-  <h2>1 · Data (4h candles)</h2>
-  <div id="dataStatus" class="msg" style="margin:0 0 10px;font-size:14px;color:var(--ink)">Checking saved data…</div>
-  <div class="row">
-    <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
-    <div class="grow"><label class="f">Extra coins</label><select id="selEx"><option>0</option><option>10</option><option selected>20</option><option>40</option></select></div>
-    <div class="grow"><label class="f">History</label><select id="selYears"><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option></select></div>
-  </div>
-  <div class="sp"></div>
+  <div class="ch"><h2>Data · 4h candles</h2></div>
+  <div id="dataStatus" class="dstat">Checking saved data…</div>
   <div class="row"><button class="p grow" id="btnDl">Download data</button></div>
   <div class="bar" id="dlBar"><i></i></div>
   <div class="msg" id="dlMsg"></div>
+  <details><summary>Data settings</summary>
+    <div class="row" style="margin-top:8px">
+      <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
+      <div class="grow"><label class="f">Extra coins</label><select id="selEx"><option>0</option><option>10</option><option selected>20</option><option>40</option></select></div>
+      <div class="grow"><label class="f">History</label><select id="selYears"><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option></select></div>
+    </div>
+  </details>
 </section>
 
 <section class="card">
-  <h2>2 · Tests</h2>
-  <div class="row">
-    <button class="p grow" id="btnRun">Run selected</button>
-    <button id="btnStop" disabled>Stop</button>
+  <div class="ch"><h2>Tests</h2>
+    <div class="mini"><button class="s" id="btnAll">All</button><button class="s" id="btnNone">None</button><button class="s" id="btnCopyAll">Copy all</button></div>
   </div>
-  <div class="row" style="margin-top:10px">
-    <button class="s" id="btnAdd">+ Add test</button>
-    <button class="s" id="btnCopy">Copy all results</button>
-  </div>
+  <div id="sum" class="sum"></div>
   <div class="msg" id="runMsg"></div>
 </section>
 
 <div id="list"></div>
 
 <p class="note">Only coins that still trade today are tested (survivorship). PASS means "worth paper trading", never "proven".</p>
-</div>
+</main>
+
+<nav class="dock"><div class="in">
+  <button id="btnAdd">+ Add</button>
+  <button id="btnCopy">Copy checked</button>
+  <button id="btnStop" disabled>Stop</button>
+  <button class="p" id="btnRun">▶ Run</button>
+</div></nav>
 
 <dialog id="dlg">
   <h2 style="margin:0 0 10px;font-size:18px" id="dlgTitle">Add test</h2>
@@ -93,7 +117,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <textarea id="dCode" spellcheck="false"></textarea>
   <div class="msg" id="dErr" style="color:var(--bad)"></div>
   <div class="row" style="margin-top:8px"><button class="p grow" id="dSave">Save</button><button id="dCancel">Cancel</button></div>
-  <details><summary>Helpers you can use</summary><pre>D.btc, D.main[], D.ex[]  each {sym, bars:[{t,o,h,l,c}], A (ATR14), at (Map time->index)}
+  <details><summary>Helpers you can use</summary><pre>D.btc, D.main[], D.ex[]  each {sym, bars:[{t,o,h,l,c,v,tb}], A (ATR14), at (Map time->index)}
+tb = volume bought by aggressive buyers (v - tb = aggressive sellers)
 D.cut  time where the NEW 30% starts
 H.trade(bars, A, i)  signal on candle i, buy next open, 3 ATR trail, 14d limit. Returns return or null
 H.evalParts(mainTrades, extraTrades, cut, meta)  trades = [{g:'sig'|'ctl', t, r}]
@@ -220,7 +245,7 @@ function workerMain(){
   onmessage=e=>{
     try{
       const {src,data}=e.data;
-      const mk=l=>l.map(c=>{const f=c.buf,n=f.length/6,bars=new Array(n);for(let i=0;i<n;i++){const k=i*6;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
+      const mk=l=>l.map(c=>{const f=c.buf,n=f.length/7,bars=new Array(n);for(let i=0;i<n;i++){const k=i*7;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5],tb:f[k+6]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
       const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
       D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
       const fn=new Function('return ('+src+')')();
@@ -259,7 +284,7 @@ async function klines(sym,from){
   const out=[],now=Date.now();let s=from;
   for(;;){
     const rows=await api('/api/v3/klines?symbol='+sym+'&interval=4h&limit=1000&startTime='+s);
-    for(const r of rows)if(r[6]<=now)out.push(r[0],+r[1],+r[2],+r[3],+r[4],+r[5]);
+    for(const r of rows)if(r[6]<=now)out.push(r[0],+r[1],+r[2],+r[3],+r[4],+r[5],+r[9]);
     if(rows.length<1000)break;
     s=rows[rows.length-1][0]+1;
   }
@@ -281,14 +306,14 @@ async function download(){
     const start=Date.now()-years*365*864e5;let done=0,fail=0;
     await pool(syms,4,async sym=>{
       try{
-        const old=await kvGet('c6:'+sym);
+        const old=await kvGet('c7:'+sym);
         let buf;
         if(old&&old.buf&&old.buf.length&&old.buf[0]<=start+7*864e5){
-          const last=old.buf[old.buf.length-6];
+          const last=old.buf[old.buf.length-7];
           const add=await klines(sym,last+1);
           buf=new Float64Array(old.buf.length+add.length);buf.set(old.buf);buf.set(add,old.buf.length);
         }else buf=Float64Array.from(await klines(sym,start));
-        if(buf.length>=6*300)await kvPut('c6:'+sym,{buf});else fail++;
+        if(buf.length>=7*300)await kvPut('c7:'+sym,{buf});else fail++;
       }catch(e){fail++;msg.textContent='Skipped '+sym+': '+e.message}
       done++;fill.style.width=Math.round(2+98*done/syms.length)+'%';
       if(!fail)msg.textContent='Downloaded '+done+' of '+syms.length+' · '+sym;
@@ -300,9 +325,9 @@ async function download(){
   refreshStatus();
 }
 async function refreshStatus(){
-  const meta=await kvGet('meta'),el=$('dataStatus'),b=await kvGet('c6:BTCUSDT');
+  const meta=await kvGet('meta'),el=$('dataStatus'),b=await kvGet('c7:BTCUSDT');
   if(!meta||!b){el.textContent='No data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
-  const last=b&&b.buf?new Date(b.buf[b.buf.length-6]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
+  const last=b&&b.buf?new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
   el.textContent='Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+last;
   $('btnDl').textContent='Update / change data';
 }
@@ -314,10 +339,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
 const cls=v=>v>0?'pos':v<0?'neg':'';
 function resHTML(r){
-  if(!r)return '';
+  if(!r)return '<div class="why">Not run yet.</div>';
   if(r.err)return '<div class="res neg">Error: '+esc(r.err)+'</div>';
   let h='<div class="res">';
-  h+=r.res.parts.map(p=>'<div class="part"><div class="l">'+p.label+'<span class="h">'+(p.ok?'✓ ok':'✗')+'</span></div>'+
+  h+=r.res.parts.map(p=>'<div class="part"><div class="l">'+p.label+'<span class="h">'+(p.ok?'✓ ok':'✗ no')+'</span></div>'+
     '<div class="v"><span class="h">Signal · '+p.sig.n+' trades</span><b class="'+cls(p.sig.avg)+'">'+pc(p.sig.avg)+'</b></div>'+
     '<div class="v"><span class="h">Control · '+p.ctl.n+'</span><b class="'+cls(p.ctl.avg)+'">'+pc(p.ctl.avg)+'</b></div>'+
     '<div class="v"><span class="h">Months</span><b>'+p.win+'/'+p.months+'</b></div></div>'+
@@ -326,21 +351,36 @@ function resHTML(r){
   h+='<div class="why">Ran in '+(r.sec).toFixed(1)+' s · '+new Date(r.at).toLocaleString()+'</div></div>';
   return h;
 }
+function chips(r){
+  if(!r||r.err)return '';
+  return '<div class="chips">'+r.res.parts.map(p=>'<div class="chip '+(p.ok?'ok':'no')+'"><span class="cl">'+(p.ok?'✓ ':'✗ ')+p.label.split(' ')[0]+'</span><b class="'+cls(p.sig.avg)+'">'+(p.sig.n?pc(p.sig.avg):'–')+'</b><span class="cs">control '+pc(p.ctl.avg)+' · '+p.sig.n+' trades</span></div>').join('')+'</div>';
+}
+function updCount(){const n=all().filter(t=>!off[t.id]).length;$('btnRun').textContent='▶ Run ('+n+')'}
 function render(){
-  $('list').innerHTML=all().map(t=>{
+  const L=all();let np=0,nn=0,nr=0;
+  L.forEach(t=>{const r=results[t.id];if(!r)nr++;else if(!r.err&&r.res.pass)np++;else nn++});
+  $('sum').innerHTML='<span class="pill">'+L.length+' tests</span><span class="pill ok">'+np+' pass</span><span class="pill no">'+nn+' no</span><span class="pill">'+nr+' not run</span>';
+  updCount();
+  $('list').innerHTML=L.map(t=>{
     const r=results[t.id],st=r?(r.err?'<span class="pill no">error</span>':r.res.pass?'<span class="pill ok">PASS</span>':'<span class="pill no">NO</span>'):'<span class="pill">not run</span>';
-    return '<section class="card" id="c-'+t.id+'"><div class="t"><div><b>'+esc(t.name)+'</b>'+(t.desc?'<small>'+esc(t.desc)+'</small>':'')+'</div>'+
-      '<div style="text-align:right"><input type="checkbox" data-id="'+t.id+'" '+(off[t.id]?'':'checked')+'><div style="margin-top:8px" class="st">'+st+'</div></div></div>'+
-      '<div class="bar" style="display:none"><i></i></div><div class="body">'+resHTML(r)+'</div>'+
-      '<details><summary>Code'+(t.custom?' · edit / delete':'')+'</summary>'+
-      (t.custom?'<div class="row" style="margin:8px 0"><button class="s" data-edit="'+t.id+'">Edit</button><button class="s" data-del="'+t.id+'">Delete</button></div>':'')+
-      '<pre>'+esc(t.src)+'</pre></details></section>';
+    return '<section class="card test" id="c-'+t.id+'"><div class="th">'+
+      '<label class="sw"><input type="checkbox" data-id="'+t.id+'" '+(off[t.id]?'':'checked')+'><i></i></label>'+
+      '<div class="tt"><b>'+esc(t.name)+'</b>'+(t.desc?'<small>'+esc(t.desc)+'</small>':'')+'</div>'+
+      '<div class="st">'+st+'</div></div>'+
+      '<div class="bar" style="display:none"><i></i></div>'+
+      '<div class="body">'+chips(r)+'</div>'+
+      '<details><summary>Details &amp; code</summary><div class="detail">'+resHTML(r)+
+      '<div class="row acts"><button class="s" data-copy="'+t.id+'">Copy result</button>'+
+      (t.custom?'<button class="s" data-edit="'+t.id+'">Edit</button><button class="s dng" data-del="'+t.id+'">Delete</button>':'')+'</div>'+
+      '<pre>'+esc(t.src)+'</pre></div></details></section>';
   }).join('');
 }
-$('list').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id){off[id]=!e.target.checked;LS.set('lab:off',off)}});
+$('list').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id){off[id]=!e.target.checked;LS.set('lab:off',off);updCount()}});
 $('list').addEventListener('click',e=>{
-  const ed=e.target.dataset.edit,dl=e.target.dataset.del;
+  const g=k=>{const x=e.target.closest('[data-'+k+']');return x?x.dataset[k]:null};
+  const ed=g('edit'),dl=g('del'),cp=g('copy');
   if(ed)openDlg(ed);
+  if(cp){const t=all().find(x=>x.id===cp);if(t&&results[t.id])copyText(report([t]));else $('runMsg').textContent='Run this test first.'}
   if(dl&&confirm('Delete this test?')){customs=customs.filter(c=>c.id!==dl);LS.set('lab:custom',customs);delete results[dl];LS.set('lab:res',results);render()}
 });
 
@@ -349,7 +389,7 @@ let workers=[],running=false;
 async function loadData(){
   const meta=await kvGet('meta');if(!meta)throw new Error('Download data first');
   const N=+$('selMain').value,M=+$('selEx').value;
-  const get=async s=>{const o=await kvGet('c6:'+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
+  const get=async s=>{const o=await kvGet('c7:'+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
   const btc=await get('BTCUSDT');if(!btc)throw new Error('No Bitcoin data');
   const main=(await Promise.all(meta.rank.slice(0,N).map(get))).filter(Boolean);
   const ex=(await Promise.all(meta.rank.slice(N,N+M).map(get))).filter(Boolean);
@@ -396,7 +436,7 @@ function openDlg(id){
 $('btnAdd').onclick=()=>openDlg(null);
 $('dCancel').onclick=()=>$('dlg').close();
 $('dSave').onclick=()=>{
-  const name=$('dName').value.trim()||'My test',src=$('dCode').value.trim();
+  const name=$('dName').value.trim()||('Test '+(customs.length+1)),src=$('dCode').value.trim();
   try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){$('dErr').textContent='Code error: '+e.message;return}
   if(editing){const c=customs.find(x=>x.id===editing);c.name=name;c.src=src;delete results[editing]}
   else customs.push({id:'u'+Date.now().toString(36),name,src,desc:'Your own test'});
@@ -404,19 +444,25 @@ $('dSave').onclick=()=>{
 };
 
 /* ================= COPY ================= */
-$('btnCopy').onclick=async()=>{
+function report(list){
   const L=['LAB RESULTS | 4h | after costs | '+$('dataStatus').textContent];
-  for(const t of all()){
+  for(const t of list){
     const r=results[t.id];if(!r)continue;
     L.push('','== '+t.name+' ==');
     if(r.err){L.push('error: '+r.err);continue}
     for(const p of r.res.parts)L.push('  '+p.label+': SIGNAL '+p.sig.n+' trades '+pc(p.sig.avg)+' | CONTROL '+p.ctl.n+' '+pc(p.ctl.avg)+' | months '+p.win+'/'+p.months+(p.ok?' ok':' no ('+p.why.join(', ')+')'));
     L.push('  -> '+(r.res.pass?'PASS':'no')+(r.res.notes&&r.res.notes.length?' | '+r.res.notes.join(' | '):''));
   }
-  const txt=L.join('\n');
+  return L.join('\n');
+}
+async function copyText(txt){
   try{await navigator.clipboard.writeText(txt);$('runMsg').textContent='Copied. Paste it in the chat.'}
   catch(e){$('dCode').value=txt;$('dlgTitle').textContent='Copy this text';editing=null;$('dlg').showModal()}
-};
+}
+$('btnCopy').onclick=()=>copyText(report(all().filter(t=>!off[t.id])));
+$('btnCopyAll').onclick=()=>copyText(report(all()));
+$('btnAll').onclick=()=>{all().forEach(t=>off[t.id]=false);LS.set('lab:off',off);render()};
+$('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off);render()};
 
 $('btnDl').onclick=download;$('btnRun').onclick=run;
 render();refreshStatus();
