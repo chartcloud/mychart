@@ -1,20 +1,50 @@
-===== STRONG-IN-FEAR TEST (4h) | after costs =====
-fear periods found: 86 | new part starts 2025-11-02
+===== THREE NEW IDEAS (4h) | after costs =====
+new part starts 2025-09-15 | correlation events found: 4
 
-OLD 70%
-  STRONG   915 trades  -0.32%  won 34%
-  WEAK     542 trades  -0.19%  won 37%
-  periods where STRONG beat WEAK: 19 of 34
+1 CORR  correlation break
+  OLD 70%
+    SIGNAL     107 trades  +4.43%  won 57%
+    CONTROL  27333 trades  -0.31%  won 34%
+    months where SIGNAL beat CONTROL: 4 of 4
+  NEW 30%
+    SIGNAL       0 trades  +0.00%  won 0%
+    CONTROL  11533 trades  -1.25%  won 28%
+    months where SIGNAL beat CONTROL: 0 of 0
+  EXTRA
+    SIGNAL      96 trades  +3.00%  won 65%
+    CONTROL  35271 trades  -0.70%  won 32%
+    months where SIGNAL beat CONTROL: 4 of 4
+  -> no
 
-NEW 30%
-  STRONG   383 trades  -2.14%  won 23%
-  WEAK     255 trades  -1.51%  won 26%
-  periods where STRONG beat WEAK: 12 of 21
+2 LAG   buy the laggards when BTC jumps
+  OLD 70%
+    SIGNAL     761 trades  +0.53%  won 38%
+    CONTROL    764 trades  +0.10%  won 36%
+    months where SIGNAL beat CONTROL: 15 of 28
+  NEW 30%
+    SIGNAL     221 trades  -0.06%  won 35%
+    CONTROL    223 trades  -1.24%  won 30%
+    months where SIGNAL beat CONTROL: 9 of 15
+  EXTRA
+    SIGNAL     913 trades  -0.75%  won 36%
+    CONTROL    919 trades  -0.33%  won 35%
+    months where SIGNAL beat CONTROL: 20 of 43
+  -> no
 
-EXTRA coins
-  STRONG  1127 trades  -1.47%  won 28%
-  WEAK     742 trades  -0.93%  won 34%
-  periods where STRONG beat WEAK: 26 of 54
+3 PAIN  coin pain at its own extreme
+  OLD 70%
+    SIGNAL     534 trades  +0.16%  won 35%
+    CONTROL   5038 trades  +0.25%  won 39%
+    months where SIGNAL beat CONTROL: 10 of 16
+  NEW 30%
+    SIGNAL     206 trades  -0.94%  won 27%
+    CONTROL   4240 trades  -1.00%  won 28%
+    months where SIGNAL beat CONTROL: 8 of 13
+  EXTRA
+    SIGNAL     644 trades  -0.85%  won 30%
+    CONTROL   8564 trades  -0.17%  won 34%
+    months where SIGNAL beat CONTROL: 15 of 26
+  -> no
 
-VERDICT: no  (PASS = STRONG makes money, beats WEAK, and wins most periods, in all three)
-Coins fall together, so the number of periods matters more than the number of trades. Still-listed coins only; PASS means paper trade, not proven.
+VERDICT: 1 no | 2 no | 3 no  (PASS = signal makes money, beats control, wins most months, in all three parts)
+Coins move together, so months matter more than trades. Still-listed coins only; PASS means paper trade, not proven.
