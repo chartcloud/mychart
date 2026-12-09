@@ -126,6 +126,7 @@ H.trade(bars, A, i)  signal on candle i, buy next open, 3 ATR trail, 14d limit. 
 H.evalParts(mainTrades, extraTrades, cut, meta)  trades = [{g:'sig'|'ctl', t, r}]
 H.STEP = 6 candles (1 day)   H.progress(0..1)   log('text')
 D.fund[SYM], D.fng, D.stable  series {t:[ms], v:[..]} (only after Download extra data)
+H.SPOT  the app's own rules (js/25-spot.js): H.SPOT.replay(bars,opt,cache).trades, H.SPOT.optFor(bars)
 H.val(series,t)  value known at time t (no peeking)   H.idx(series,t)   H.rank(series,i,n)  0..1 vs last n points</pre></details>
 </dialog>
 
@@ -264,13 +265,32 @@ const T_STB=function(H,D,log){
   const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
   return H.evalParts(TM,TX,D.cut,{});
 };
+const T_BTCG=function(H,D,log){
+  if(!H.SPOT)throw new Error('Could not load the app rules (js/25-spot.js). Open Lab from the app site.');
+  const S=H.SPOT,bb=D.btc.bars,n=bb.length,L=1200,sma=new Array(n).fill(null);
+  let sum=0;for(let i=0;i<n;i++){sum+=bb[i].c;if(i>=L)sum-=bb[i-L].c;if(i>=L-1)sma[i]=sum/L}
+  const up=t=>{const i=D.btc.at.get(t);return i!=null&&sma[i]!=null&&bb[i].c>sma[i]};
+  const go=(list,base)=>{
+    const T=[];let k=0;
+    for(const c of list){
+      const b=c.bars,cache={},o=S.optFor(b);
+      const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,{btc:up}),cache);
+      for(const t of A.trades)T.push({g:'ctl',t:t.t0,r:t.ret});
+      for(const t of B.trades)T.push({g:'sig',t:t.t0,r:t.ret});
+      H.progress(base+0.5*(++k/list.length));
+    }
+    return T;
+  };
+  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
+};
 const BUILTIN=[
   {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
   {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
   {id:'pain',name:'3 · Coin pain',desc:'Coin is at its own worst pain level and BTC is calm.',fn:T_PAIN},
   {id:'fund',name:'4 · Funding extremes',desc:'Coin funding rate is in its lowest 10% of 180 days (crowd is betting down). Buy.',fn:T_FUND},
   {id:'fng',name:'5 · Extreme fear',desc:'Fear & Greed index is 20 or lower (yesterday value). Buy all coins.',fn:T_FNG},
-  {id:'stb',name:'6 · Stablecoin inflow',desc:'Stablecoin supply grew fast over 30 days (top 30% of the last year). Buy all coins.',fn:T_STB}
+  {id:'stb',name:'6 · Stablecoin inflow',desc:'Stablecoin supply grew fast over 30 days (top 30% of the last year). Buy all coins.',fn:T_STB},
+  {id:'btcg',name:'7 · Pro + BTC gate',desc:'The Pro button rules, but buy only while BTC is above its 200-day average. Control = Pro as it is now.',fn:T_BTCG}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
 
 /* ================= WORKER ================= */
@@ -318,6 +338,7 @@ function workerMain(){
       const mk=l=>l.map(c=>{const f=c.buf,n=f.length/7,bars=new Array(n);for(let i=0;i<n;i++){const k=i*7;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5],tb:f[k+6]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
       const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
       D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
+      if(data.spot){try{H.SPOT=new Function(data.spot+'\nreturn SPOT;')()}catch(e){}}
       const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
       if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
       const fn=new Function('return ('+src+')')();
@@ -522,7 +543,8 @@ async function loadData(){
   const ex=(await Promise.all(meta.rank.slice(N,N+M).map(get))).filter(Boolean);
   if(main.length<9)throw new Error('Need at least 9 main coins. Download more.');
   const x=await kvGet('x:data');
-  return {btc,main,ex,x:x||null};
+  let spot=null;try{const r=await fetch('../js/25-spot.js',{cache:'no-store'});if(r.ok)spot=await r.text()}catch(e){}
+  return {btc,main,ex,x:x||null,spot};
 }
 async function run(){
   if(running||busy)return;
