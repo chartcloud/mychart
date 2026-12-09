@@ -2,36 +2,82 @@ name: Backtest
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "quick = 1d and 4h, new ideas only (faster), full = everything (slow)"
+        type: choice
+        default: quick
+        options:
+          - quick
+          - full
+  workflow_run:
+    workflows: ["Unzip uploads"]
+    types: [completed]
 
 permissions:
   contents: write
 
 jobs:
   backtest:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Download prices and test the Pro rules
+      - name: Decide what to run
+        id: go
+        run: |
+          MODE=quick
+          [ "${{ github.event.inputs.mode }}" = "full" ] && MODE=full
+          RUN=yes
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            # after an upload: run only when the upload changed something inside tools/
+            git diff --name-only HEAD~1 HEAD | grep -q '^tools/' || RUN=no
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "mode=$MODE run=$RUN"
+
+      - name: Download prices
+        if: steps.go.outputs.run == 'yes'
         run: |
           node tools/download.js 1d 4h
-          node tools/spot-backtest.js 2>&1 | tee tools/backtest-output.txt
-          cat tools/backtest-output.txt >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Save the result and refresh the cache version
+      - name: Run the test
+        if: steps.go.outputs.run == 'yes'
         run: |
-          V=$(date -u +%Y%m%d%H%M)
-          sed -i -E "s/(26-spot-results\.js)\?v=[0-9A-Za-z]+/\1?v=$V/" index.html
-          sed -i -E "s/chartview-v[0-9A-Za-z]+/chartview-v$V/" sw.js
+          if [ "${{ steps.go.outputs.mode }}" = "full" ]; then
+            node tools/spot-backtest.js 2>&1 | tee tools/backtest-output.txt
+            SRC=tools/backtest-output.txt
+          else
+            QUICK=1 node tools/portfolio.js 2>&1 | tee tools/quick-output.txt
+            SRC=tools/quick-output.txt
+          fi
+          sed -n '/IDEAS ON TOP OF STEP F (1d)/,$p' "$SRC" > tools/short-result.txt
+          [ -s tools/short-result.txt ] || tail -60 "$SRC" > tools/short-result.txt
+          cat tools/short-result.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the result
+        if: steps.go.outputs.run == 'yes'
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/backtest-output.txt js/26-spot-results.js index.html sw.js
+          git add tools/short-result.txt
+          if [ "${{ steps.go.outputs.mode }}" = "full" ]; then
+            V=$(date -u +%Y%m%d%H%M)
+            sed -i -E "s/(26-spot-results\.js)\?v=[0-9A-Za-z]+/\1?v=$V/" index.html
+            sed -i -E "s/chartview-v[0-9A-Za-z]+/chartview-v$V/" sw.js
+            git add tools/backtest-output.txt js/26-spot-results.js index.html sw.js
+          fi
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git commit -m "Backtest result"
           git pull --rebase
