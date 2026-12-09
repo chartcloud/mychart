@@ -113,6 +113,13 @@ function replay(bars,opt,cache){
   for(let i=Math.min(WARM,n-1);i<n;i++){
     const b=bars[i];
     if(T){
+      if(opt.hs&&b.l<=T.stop){   /* hs (test only): sell at the stop price as soon as a candle's low touches it, like a real exchange stop order. A gap down under the stop sells at the open */
+        const px=Math.min(b.o,T.stop);
+        T.out+=T.left*px;T.left=0;T.end=i;T.how='stop';T.xp=px;T.t1=b.t;
+        T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
+        trades.push(T);done=T;T=null;cool=i+(opt.cool||COOL);
+        continue;
+      }
       T.hc=Math.max(T.hc,b.c);if(T.hc>=T.entry+(opt.td==null?2:opt.td)*T.a0)T.stop=Math.max(T.stop,T.hc-((opt.tt&&T.hc>=T.entry+(opt.tb||6)*T.a0)?opt.tt:(opt.tr||TRAIL))*P.A[i]);   /* the stop only starts rising once price is 2 ATR in profit, so a normal pullback right after the buy does not sell */
       if(opt.be&&T.hc>=T.entry+opt.be*T.a0)T.stop=Math.max(T.stop,T.entry*1.003);   /* be: once price is this many ATR in profit, the stop moves up to the buy price (plus fees) so a winner cannot turn into a loser */
       if(b.c>P.E50[i])T.armed=1;
