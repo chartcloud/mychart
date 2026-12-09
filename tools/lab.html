@@ -620,12 +620,15 @@ function openDlg(id){
   $('dlgTitle').textContent=t?'Edit test':'Add test';$('dName').value=t?t.name:'';$('dCode').value=t?t.src:TEMPLATE;$('dErr').textContent='';$('dlg').showModal();
 }
 $('btnOpt').onclick=()=>{
-  const x=prompt('Pro rule options to test on top of Pro, for example:  ext:2   or   tr:4, be:1.5');
+  const x=prompt('Pro rule options on top of Pro. Several tests at once: separate them with a semicolon.\nExample:  tr:4, be:1 ; tr:4, be:1.5 ; ext:2');
   if(!x||!x.trim())return;
-  let o;try{o=new Function('return ({'+x+'})')()}catch(e){alert('Could not read the options: '+e.message);return}
-  const ov=JSON.stringify(o),src='function(H,D,log){\n  if(!H.SPOT)throw new Error("Could not load the app rules (js/25-spot.js). Open Lab from the app site.");\n  const S=H.SPOT,ov='+ov+';\n  const go=(list,base)=>{const T=[];let k=0;for(const c of list){const b=c.bars,cache={},o=S.optFor(b);const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,ov),cache);for(const t of A.trades)T.push({g:"ctl",t:t.t0,r:t.ret});for(const t of B.trades)T.push({g:"sig",t:t.t0,r:t.ret});H.progress(base+0.5*(++k/list.length))}return T};\n  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:["CONTROL = the rules the Pro button uses now"]});\n}';
-  customs.push({id:'u'+Date.now().toString(36),name:'Pro + '+x.trim(),src,desc:'Pro rules plus: '+x.trim()+'. Control = Pro as it is now.'});
-  LS.set('lab:custom',customs);render();
+  const lines=x.split(';').map(v=>v.trim()).filter(Boolean),made=[];
+  for(const line of lines){
+    let o;try{o=new Function('return ({'+line+'})')()}catch(e){alert('Could not read: '+line+'\n'+e.message);return}
+    const ov=JSON.stringify(o),src='function(H,D,log){\n  if(!H.SPOT)throw new Error("Could not load the app rules (js/25-spot.js). Open Lab from the app site.");\n  const S=H.SPOT,ov='+ov+';\n  const go=(list,base)=>{const T=[];let k=0;for(const c of list){const b=c.bars,cache={},o=S.optFor(b);const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,ov),cache);for(const t of A.trades)T.push({g:"ctl",t:t.t0,r:t.ret});for(const t of B.trades)T.push({g:"sig",t:t.t0,r:t.ret});H.progress(base+0.5*(++k/list.length))}return T};\n  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:["CONTROL = the rules the Pro button uses now"]});\n}';
+    made.push({id:'u'+Date.now().toString(36)+made.length,name:'Pro + '+line,src,desc:'Pro rules plus: '+line+'. Control = Pro as it is now.'});
+  }
+  customs.push(...made);LS.set('lab:custom',customs);render();
 };
 $('btnAdd').onclick=()=>openDlg(null);
 $('dCancel').onclick=()=>$('dlg').close();
