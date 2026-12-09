@@ -12,22 +12,27 @@ const NARG=process.argv.find(x=>x.startsWith('--n=')),SYMS_USE=NARG?SYMS.slice(0
 const ivs=process.argv.slice(2).filter(x=>WANT[x]);const list=ivs.length?ivs:Object.keys(WANT);
 async function get(p){let err;for(const h of HOSTS){try{const r=await fetch(h+p);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
 (async()=>{
+  /* several coins are fetched at the same time (POOL), so the download is much shorter than one coin after another */
+  const POOL=6;
+  async function one(iv,dn,sym){
+    const dir=path.join(__dirname,dn,iv);
+    let out=[],end=Date.now();
+    try{
+      while(out.length<WANT[iv]){
+        const a=await get(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000&endTime=${end}`);
+        if(!a.length)break;out=a.concat(out);end=a[0][0]-1;if(a.length<1000)break;
+      }
+    }catch(e){console.log(iv,sym,'failed:',e.message);return}
+    const now=Date.now();out=out.filter(k=>k[6]<now).map(k=>k.slice(0,6));   /* closed candles only */
+    if(out.length<400){console.log(iv,sym,'skipped (only',out.length,'candles)');return}
+    fs.writeFileSync(path.join(dir,sym+'.json'),JSON.stringify(out));
+    console.log(iv,sym,out.length,'candles');
+  }
   for(const iv of list)for(const [dn,SL] of [['data',SYMS_USE],['data-extra',EXTRA]]){
     if(dn==='data-extra'&&!(iv==='1d'||iv==='4h'))continue;
-    const dir=path.join(__dirname,dn,iv);fs.mkdirSync(dir,{recursive:true});
-    for(const sym of SL){
-      let out=[],end=Date.now();
-      try{
-        while(out.length<WANT[iv]){
-          const a=await get(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000&endTime=${end}`);
-          if(!a.length)break;out=a.concat(out);end=a[0][0]-1;if(a.length<1000)break;
-        }
-      }catch(e){console.log(iv,sym,'failed:',e.message);continue}
-      const now=Date.now();out=out.filter(k=>k[6]<now).map(k=>k.slice(0,6));   /* closed candles only */
-      if(out.length<400){console.log(iv,sym,'skipped (only',out.length,'candles)');continue}
-      fs.writeFileSync(path.join(dir,sym+'.json'),JSON.stringify(out));
-      console.log(iv,sym,out.length,'candles');
-    }
+    fs.mkdirSync(path.join(__dirname,dn,iv),{recursive:true});
+    const q=SL.slice();
+    await Promise.all(Array.from({length:POOL},async()=>{while(q.length)await one(iv,dn,q.shift())}));
   }
   console.log('Done. Next: node tools/backtest.js --tf=4h   and   node tools/spot-backtest.js');
 })();

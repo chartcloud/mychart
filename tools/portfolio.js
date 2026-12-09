@@ -14,7 +14,7 @@
    Timeframes: 1d, 6h (downloaded here if missing; uses the 4h rules), 4h. */
 const fs=require('fs'),path=require('path');
 const DAY=864e5,SLIP=0.001,WANT6=7000,HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
-const TFS=['1d','6h','4h'],MSF={'1d':DAY,'6h':216e5,'4h':144e5};
+const TFS=process.env.QUICK?['1d','4h']:['1d','6h','4h'],MSF={'1d':DAY,'6h':216e5,'4h':144e5};
 const dirOf=(tf,extra)=>tf==='6h'?path.join(__dirname,'portfolio-data','6h',extra?'extra':'main'):path.join(__dirname,extra?'data-extra':'data',tf);   /* 6h lives in its own folder so tools/spot-backtest.js never scans it */
 const rows=a=>a.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));
 const load=dir=>fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.json')).sort().map(f=>({sym:f.replace('.json',''),bars:rows(JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')))})):[];
@@ -72,16 +72,17 @@ function sim(U,cands,cfg,from,FEE){
     if(ts<from)continue;
     if(!started){S.push([ts-1,1]);started=true}
     const ex=ext.get(ts);
-    if(ex)for(const k of ex){const p=pos.get(k.c);if(p&&p.k===k){const o=U.coins[k.c].bars[k.i1+1].o,v=p.q*o*(1-SLIP-FEE);cash+=v;closed++;if(v>p.cost)wins++;pos.delete(k.c)}}
+    if(ex)for(const k of ex){const p=pos.get(k.c);if(p&&p.k===k){const o=U.coins[k.c].bars[k.i1+1].o,v=p.q*o*(1-(k.slip==null?SLIP:k.slip)-FEE);cash+=v;closed++;if(v>p.cost)wins++;pos.delete(k.c)}}
     let en=ent.get(ts);
     if(en&&cfg.rank)en=en.slice().sort((a,b)=>b.str-a.str);   /* strongest coin first when several signals come together */
     if(en)for(const k of en){
       if(pos.has(k.c)||pos.size>=cfg.max)continue;
-      const b=U.coins[k.c].bars,pe=b[k.i0+1].o,px=pe*(1+SLIP);
+      const b=U.coins[k.c].bars,pe=b[k.i0+1].o,px=pe*(1+(k.slip==null?SLIP:k.slip));
       let eq=cash;for(const p of pos.values())eq+=p.q*p.last;
       const d=Math.max((pe-k.stop0)/pe,.01);
       let v=eq*cfg.risk/d;
       if(cfg.sw&&!U.altOn(b[k.i0].t))v*=.5;
+      if(cfg.mult&&k.mult)v*=k.mult;   /* step H: size by trend agreement */
       v=Math.min(v,eq*.25,cash);
       if(v<eq*.005)continue;
       cash-=v;pos.set(k.c,{q:v/(px*(1+FEE)),k,last:pe,cost:v});
@@ -137,7 +138,7 @@ const LADDER=[['B risk 1% per trade',{risk:.01,max:99}],
 const pc=x=>(x>=0?'+':'')+(100*x).toFixed(0)+'%';
 module.exports=async function(SPOT,log){
   log('\n\n################ PORTFOLIO TEST (one account, all coins together, honest fills) ################');
-  try{await need6h(log)}catch(e){log('  6h download skipped: '+e.message)}
+  if(!process.env.QUICK)try{await need6h(log)}catch(e){log('  6h download skipped: '+e.message)}
   const FEE=SPOT.FEE,T={};
   for(const tf of TFS){
     const main=load(dirOf(tf,false)),extra=load(dirOf(tf,true));
@@ -207,6 +208,63 @@ module.exports=async function(SPOT,log){
         :betterH&&betterT?'better than both, but it could be luck (chance '+(l?(100*l[1]).toFixed(0)+'%':'-')+')'
         :betterH?'better than holding the coins, but the simple BTC-200 rule is as good or better'
         :'not better than holding the coins per unit of risk'));
+  }
+
+  /* ===== IDEAS ON TOP OF THE BEST STEP (F on 1d, G on 4h). From the trend-following papers; every rule and number is fixed BEFORE the run, each idea is added on its own. =====
+       H  size each trade by how many of 9 trend windows (5,10,20,30,60,90,150,250,360 days) agree: close above the middle of that window's high-low channel. Size x(0.5 + share that agree).
+       I  F + after +2 ATR profit the stop also rises to the middle of the last 20 days' high-low channel (never moves down).
+       J0 control: F with realistic slippage by liquidity (30-day median daily money traded: 0.10% at $10M+, 0.25% at $2M-$10M, 0.50% under $2M). These tiers are my assumption.
+       J  J0 + only coins with at least $2M median daily money traded at the buy.
+       K  H + I + J together.  Money traded is estimated as close x volume. */
+  for(const [TF,F0,BN] of [['1d',{risk:.01,max:10,btc:1,rank:1},'F'],['4h',{risk:.01,max:99,btc:1,sw:1},'G']])if(T[TF]){   /* reference = the best step of that timeframe in the ladder above: F on 1d, G on 4h */
+    const u=T[TF],bpd=DAY/MSF[TF],LB=[5,10,20,30,60,90,150,250,360].map(d=>Math.round(d*bpd)),W20=Math.round(20*bpd);
+    /* typical money traded per day: median candle money over the last 30 days, times candles per day (computed only where a buy happens) */
+    const med30=(c,i)=>{const n=Math.round(30*bpd);if(i<n)return 0;const w=[];for(let q=i-n+1;q<=i;q++)w.push(c.bars[q].c*c.bars[q].v);w.sort((x,y)=>x-y);return(w[(n>>1)-1]+w[n>>1])/2*bpd};
+    const slipOf=d=>d>=1e7?.001:d>=2e6?.0025:.005;
+    /* my own copy of the app's exit rules (stop, 3 ATR trail after +2 ATR, sell under the 50 average) so idea I can change one thing; checked against the app below */
+    const walk=(c,k,mid)=>{
+      const b=c.bars,P=c.cache.P,a0=P.A[k.i0],en=b[k.i0].c;let stop=k.stop0,hc=en,under=0;
+      for(let i=k.i0+1;i<b.length;i++){
+        hc=Math.max(hc,b[i].c);
+        if(hc>=en+2*a0){stop=Math.max(stop,hc-3*P.A[i]);
+          if(mid&&i>=W20){let H=-Infinity,L=Infinity;for(let q=i-W20+1;q<=i;q++){if(b[q].h>H)H=b[q].h;if(b[q].l<L)L=b[q].l}stop=Math.max(stop,(H+L)/2)}}
+        under=b[i].c<P.E50[i]?under+1:0;
+        if(b[i].c<stop||under>=1)return i;
+      }
+      return -1;
+    };
+    let same=0;for(const k of u.cands)if(walk(u.coins[k.c],k,false)===k.i1)same++;
+    log('\n\n  ===== IDEAS ON TOP OF STEP '+BN+' ('+TF+'): trend agreement (H), channel stop (I), liquidity (J) =====');
+    log('  check: my copy of the exit rules gives the same sell candle as the app on '+same+' of '+u.cands.length+' trades'+(same<u.cands.length*.98?'   <-- NOT the same, read idea I with care':''));
+    const derive=o=>u.cands.map(k=>{
+      const c=u.coins[k.c],b=c.bars,n=Object.assign({},k);
+      if(o.i)n.i1=walk(c,k,true);
+      if(o.h){let s=0,m=0;for(const N of LB){if(k.i0<N)continue;let H=-Infinity,L=Infinity;for(let q=k.i0-N;q<k.i0;q++){if(b[q].h>H)H=b[q].h;if(b[q].l<L)L=b[q].l}m++;if(b[k.i0].c>(H+L)/2)s++}n.mult=.5+(m?s/m:.5)}
+      if(o.slip){const d=med30(c,k.i0);n.slip=slipOf(d);n.liq=d>=2e6}
+      return n}).filter(k=>!o.liq||k.liq);
+    const STEPS=[[BN+'  (reference)',u.cands,F0,null],
+      ['H  '+BN+' + size by trend agreement',derive({h:1}),Object.assign({mult:1},F0),BN],
+      ['I  '+BN+' + channel-middle stop',derive({i:1}),F0,BN],
+      ['J0 '+BN+' + realistic slippage (control)',derive({slip:1}),F0,BN],
+      ['J  J0 + only $2M+ coins',derive({slip:1,liq:1}),F0,'J0'],
+      ['K  H + I + J together',derive({h:1,i:1,slip:1,liq:1}),Object.assign({mult:1},F0),'J0']];
+    const M={};
+    for(const [label,from,only] of [['COMMON WINDOW, all small coins',common,false],['WHOLE HISTORY, all small coins',u.first,false],['ONLY THE 24 EXTRA COINS (never used to tune)',common,true]]){
+      const V=only?u.Vext:u.Vall,H=seriesFrom(V,u.ts,from),Tr=indexRule(V,u.ts,from,u.B,FEE);
+      log('\n  == '+label+' | '+TF+' | from '+dstr(from));log(head);
+      for(const [nm,cs,cfg] of STEPS){
+        const list=only?cs.filter(k=>u.coins[k.c].ex):cs,r=sim(u,list,cfg,from,FEE),m=metrics(r.S);
+        (M[label]=M[label]||{})[nm[0]+(nm[1]==='0'&&nm[0]!==BN?'0':'')]=m;
+        log(fmt(nm,m,r,luck(r.S,H)));
+      }
+      log(fmt('hold the same coins equally',metrics(H)));log(fmt('same coins only while BTC over 200',metrics(Tr)));
+    }
+    log('\n  == VERDICT for each idea ("yes" = higher Sharpe AND not a deeper worst fall than its reference, in ALL THREE windows above)');
+    for(const [nm,,,ref] of STEPS.slice(1)){
+      const id=nm[0]+(nm[1]==='0'&&nm[0]!==BN?'0':''),parts=Object.keys(M).map(w=>{const a=M[w][id],b=M[w][ref];return{ok:a.sharpe>b.sharpe&&a.dd<=b.dd,s:a.sharpe.toFixed(2)+' vs '+b.sharpe.toFixed(2)}});
+      log('   '+nm.padEnd(38)+'vs '+ref.padEnd(3)+(parts.every(p=>p.ok)?'yes':parts.some(p=>p.ok)?'mixed':'no ')+'   (Sharpe '+parts.map(p=>p.s).join(' | ')+')');
+    }
+    log('  Same warnings as above: still-listed coins only, same data used for many comparisons, slippage tiers are my assumption. "yes" means worth paper trading, not proven.');
   }
   log('  Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.');
 };
