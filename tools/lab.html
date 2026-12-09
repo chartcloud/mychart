@@ -87,7 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     <div class="row" style="margin-top:8px">
       <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
       <div class="grow"><label class="f">Extra coins</label><select id="selEx"><option>0</option><option>10</option><option selected>20</option><option>40</option></select></div>
-      <div class="grow"><label class="f">Candles</label><select id="selTf"><option value="4h" selected>4h</option><option value="30m">30 min</option></select></div>
+      <div class="grow"><label class="f">Candles</label><select id="selTf"><option value="4h" selected>4h</option><option value="1h">1 hour</option><option value="30m">30 min</option></select></div>
       <div class="grow"><label class="f">History</label><select id="selYears"><option value="1">1 year</option><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option></select></div>
     </div>
   </details>
@@ -400,7 +400,8 @@ async function kvPut(k,v){const d=await db();return new Promise((ok,no)=>{const 
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const H4=144e5;
-const TF=()=>$('selTf').value,PFX=()=>TF()==='30m'?'c30:':'c7:',MK=()=>TF()==='30m'?'meta30':'meta';   /* 4h and 30 min data are saved apart */
+const TFN={'4h':['c7:','meta','4h',4],'1h':['c60:','meta60','1 hour',2],'30m':['c30:','meta30','30 min',1]};
+const TF=()=>$('selTf').value,PFX=()=>TFN[TF()][0],MK=()=>TFN[TF()][1];   /* 4h and 30 min data are saved apart */
 async function api(path){
   let err;
   for(let a=0;a<6;a++){
@@ -459,8 +460,8 @@ async function download(){
 }
 async function refreshStatus(){
   xRefresh();
-  const meta=await kvGet(MK()),el=$('dataStatus'),b=await kvGet(PFX()+'BTCUSDT');$('dataTitle').textContent='Data · '+(TF()==='30m'?'30 min':'4h')+' candles';
-  if(!meta||!b){el.textContent='No '+(TF()==='30m'?'30 min':'4h')+' data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
+  const meta=await kvGet(MK()),el=$('dataStatus'),b=await kvGet(PFX()+'BTCUSDT');$('dataTitle').textContent='Data · '+TFN[TF()][2]+' candles';
+  if(!meta||!b){el.textContent='No '+TFN[TF()][2]+' data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
   const last=b&&b.buf?new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
   el.textContent='Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+last;
   $('btnDl').textContent='Update / change data';
@@ -681,7 +682,7 @@ $('btnCopyAll').onclick=()=>copyText(report(all()));
 $('btnAll').onclick=()=>{all().forEach(t=>off[t.id]=false);LS.set('lab:off',off);render()};
 $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off);render()};
 
-$('selTf').onchange=()=>{$('selYears').value=TF()==='30m'?'1':'4';refreshStatus()};
+$('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus()};
 $('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=run;
 render();refreshStatus();
 </script>
