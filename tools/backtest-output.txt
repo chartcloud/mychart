@@ -265,111 +265,134 @@ Wrote js/26-spot-results.js  (upload it with the other files)
 ################ PORTFOLIO TEST (one account, all coins together, honest fills) ################
   6h candles downloaded for 28 coins (data)
   6h candles downloaded for 24 coins (data-extra)
-  How to read: "final" = 1.00x is the start money. "worst fall" = biggest drop from a peak. "Sharpe" = return per unit of risk (higher is better).
-  "luck": first number = chance the average month is not above 0, second = chance it is not better than just holding Bitcoin (low is good).
+  How to read: "final" 1.00x = start money. "worst fall" = biggest drop from a peak. "Sharpe" = return per unit of risk (higher is better).
+  "hold the same coins" = the small coins bought equally and kept (BTC left out), the thing you could do instead.
+  "luck": first = chance the average month is not above 0, second = chance it is not better than holding the coins (low is good).
 
-  == COMMON WINDOW, all coins | 1d | from 2022-12-03 | 52 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   2.38x      +24%         -50%     0.73      39%      212   34%   10% / 62%
-  B risk 1% per trade               2.31x      +23%         -33%     0.85      27%      324   36%   8% / 59%
-  C B + max 5 open trades           1.23x       +5%         -15%     0.50      13%      140   34%   14% / 70%
-  D C + only if BTC over 200 avg    1.14x       +3%         -15%     0.35      11%      119   30%   22% / 78%
-  E D + dip-buy sleeve              1.11x       +3%         -17%     0.28      12%      402   51%   29% / 82%
-  hold Bitcoin                      2.80x      +29%         -65%     0.78
-  Bitcoin only while over 200 avg   2.58x      +27%         -37%     0.81
+  == COMMON WINDOW, all small coins | 1d | from 2023-01-20 | 51 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   2.30x      +24%         -33%     0.86      27%      318   36%   8% / 1%
+  C B + BTC over 200 avg                2.20x      +22%         -33%     0.83      25%      295   36%   8% / 2%
+  D C + coin stronger than BTC          1.57x      +12%         -37%     0.58      20%      251   32%   17% / 14%
+  E C + max 10 trades, plain order      1.74x      +15%         -24%     0.82      18%      191   34%   8% / 3%
+  F C + max 10, strongest first         1.87x      +18%         -23%     0.90      18%      191   35%   6% / 1%
+  G C + half size if coins weak         1.94x      +19%         -36%     0.74      20%      341   41%   11% / 5%
+  hold the same coins equally           0.43x      -19%         -85%     0.03
+  same coins only while BTC over 200    0.60x      -12%         -68%     0.08
 
-  == COMMON WINDOW, all coins | 6h | from 2022-12-03 | 52 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   0.91x       -2%         -57%     0.15      40%     1078   24%   38% / 91%
-  B risk 1% per trade               1.27x       +6%         -56%     0.35      38%     1145   23%   30% / 87%
-  C B + max 5 open trades           1.21x       +5%         -29%     0.32      27%      688   24%   28% / 85%
-  D C + only if BTC over 200 avg    1.32x       +7%         -29%     0.44      22%      529   25%   23% / 81%
-  E D + dip-buy sleeve              0.97x       -1%         -36%     0.07      24%     1453   40%   46% / 94%
-  hold Bitcoin                      2.79x      +29%         -66%     0.78
-  Bitcoin only while over 200 avg   3.13x      +33%         -36%     1.00
+  == COMMON WINDOW, all small coins | 6h | from 2023-01-20 | 51 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   1.08x       +2%         -56%     0.20      39%     1144   23%   34% / 37%
+  C B + BTC over 200 avg                1.26x       +6%         -55%     0.31      33%      951   24%   30% / 30%
+  D C + coin stronger than BTC          0.63x      -11%         -54%    -0.28      26%      807   22%   72% / 79%
+  E C + max 10 trades, plain order      1.18x       +4%         -45%     0.25      31%      836   24%   32% / 32%
+  F C + max 10, strongest first         1.15x       +4%         -46%     0.23      31%      834   24%   33% / 34%
+  G C + half size if coins weak         1.29x       +7%         -53%     0.33      28%     1144   26%   29% / 28%
+  hold the same coins equally           0.47x      -18%         -85%     0.03
+  same coins only while BTC over 200    0.92x       -2%         -70%     0.19
 
-  == COMMON WINDOW, all coins | 4h | from 2022-12-03 | 52 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   0.99x       -0%         -56%     0.19      38%     1498   26%   36% / 90%
-  B risk 1% per trade               1.13x       +3%         -42%     0.26      40%     1462   27%   32% / 87%
-  C B + max 5 open trades           1.08x       +2%         -35%     0.20      30%      993   25%   35% / 87%
-  D C + only if BTC over 200 avg    1.58x      +12%         -32%     0.58      24%      737   27%   13% / 68%
-  E D + dip-buy sleeve              0.80x       -6%         -46%    -0.11      27%     2279   41%   60% / 96%
-  hold Bitcoin                      2.79x      +29%         -66%     0.78
-  Bitcoin only while over 200 avg   1.91x      +18%         -48%     0.64
+  == COMMON WINDOW, all small coins | 4h | from 2023-01-20 | 51 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   0.99x       -0%         -42%     0.13      40%     1457   26%   38% / 39%
+  C B + BTC over 200 avg                1.32x       +8%         -39%     0.34      34%     1179   27%   26% / 23%
+  D C + coin stronger than BTC          0.89x       -3%         -44%     0.02      27%      988   26%   48% / 51%
+  E C + max 10 trades, plain order      1.12x       +3%         -39%     0.20      33%     1104   26%   33% / 34%
+  F C + max 10, strongest first         1.30x       +7%         -40%     0.32      33%     1107   26%   26% / 23%
+  G C + half size if coins weak         1.47x      +10%         -42%     0.43      29%     1488   28%   23% / 19%
+  hold the same coins equally           0.47x      -18%         -85%     0.03
+  same coins only while BTC over 200    0.62x      -12%         -80%    -0.01
 
-  == WHOLE HISTORY, all coins | 1d | from 2018-03-05 | 52 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit  45.25x      +55%         -66%     1.13      35%      395   37%   0% / 23%
-  B risk 1% per trade              28.05x      +46%         -49%     1.28      24%      635   40%   0% / 10%
-  C B + max 5 open trades           5.43x      +21%         -25%     1.09      11%      261   37%   0% / 26%
-  D C + only if BTC over 200 avg    4.81x      +20%         -21%     1.04      10%      212   34%   0% / 31%
-  E D + dip-buy sleeve              4.47x      +19%         -21%     1.00      10%      722   53%   0% / 35%
-  hold Bitcoin                      4.11x      +18%         -77%     0.57
-  Bitcoin only while over 200 avg   7.44x      +26%         -57%     0.74
+  == WHOLE HISTORY, all small coins | 1d | from 2018-03-05 | 51 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                  28.05x      +46%         -49%     1.28      24%      635   40%   0% / 1%
+  C B + BTC over 200 avg               24.54x      +44%         -45%     1.26      21%      564   40%   0% / 2%
+  D C + coin stronger than BTC          7.02x      +25%         -39%     0.93      16%      448   35%   1% / 15%
+  E C + max 10 trades, plain order     10.30x      +31%         -29%     1.23      15%      342   38%   0% / 3%
+  F C + max 10, strongest first        12.48x      +33%         -29%     1.30      15%      338   38%   0% / 2%
+  G C + half size if coins weak        12.61x      +34%         -41%     1.10      18%      635   42%   0% / 4%
+  hold the same coins equally           1.19x       +2%         -90%     0.46
+  same coins only while BTC over 200    4.77x      +20%         -69%     0.60
 
-  == WHOLE HISTORY, all coins | 6h | from 2022-04-14 | 52 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   0.68x       -8%         -57%    -0.00      38%     1194   24%   45% / 74%
-  B risk 1% per trade               1.03x       +1%         -56%     0.19      36%     1284   23%   34% / 65%
-  C B + max 5 open trades           1.04x       +1%         -29%     0.15      25%      774   24%   39% / 67%
-  D C + only if BTC over 200 avg    1.30x       +6%         -29%     0.38      20%      562   25%   24% / 50%
-  E D + dip-buy sleeve              0.91x       -2%         -36%     0.00      22%     1505   40%   48% / 76%
-  hold Bitcoin                      1.15x       +3%         -66%     0.32
-  Bitcoin only while over 200 avg   2.26x      +19%         -36%     0.70
+  == WHOLE HISTORY, all small coins | 6h | from 2022-05-15 | 51 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   1.09x       +2%         -56%     0.23      37%     1272   23%   33% / 31%
+  C B + BTC over 200 avg                1.33x       +6%         -55%     0.35      31%     1019   24%   28% / 24%
+  D C + coin stronger than BTC          0.69x       -8%         -54%    -0.15      25%      880   23%   64% / 66%
+  E C + max 10 trades, plain order      1.29x       +6%         -45%     0.33      29%      895   24%   28% / 22%
+  F C + max 10, strongest first         1.23x       +5%         -46%     0.30      29%      895   24%   30% / 24%
+  G C + half size if coins weak         1.30x       +6%         -53%     0.34      27%     1228   26%   29% / 24%
+  hold the same coins equally           0.32x      -22%         -85%    -0.01
+  same coins only while BTC over 200    0.72x       -7%         -70%     0.12
 
-  == ONLY THE 24 EXTRA COINS (never used to tune) | 1d | from 2022-12-03 | 24 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   2.34x      +24%         -44%     0.74      23%      132   37%   10% / 61%
-  B risk 1% per trade               1.63x      +13%         -32%     0.61      13%      184   41%   11% / 63%
-  C B + max 5 open trades           1.22x       +5%         -14%     0.47       6%       98   30%   21% / 75%
-  D C + only if BTC over 200 avg    1.21x       +5%         -14%     0.47       6%       86   28%   22% / 76%
-  E D + dip-buy sleeve              1.23x       +5%         -16%     0.49       6%      261   53%   20% / 74%
-  hold Bitcoin                      2.80x      +29%         -65%     0.78
-  Bitcoin only while over 200 avg   2.58x      +27%         -37%     0.81
+  == ONLY THE 24 EXTRA COINS (never used to tune) | 1d | from 2023-01-20 | 24 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   1.61x      +13%         -32%     0.62      13%      182   41%   10% / 3%
+  C B + BTC over 200 avg                1.63x      +13%         -32%     0.63      12%      169   41%   10% / 3%
+  D C + coin stronger than BTC          1.17x       +4%         -19%     0.36       7%      115   32%   26% / 26%
+  E C + max 10 trades, plain order      1.46x      +10%         -21%     0.67       9%      119   37%   9% / 4%
+  F C + max 10, strongest first         1.42x       +9%         -21%     0.62       9%      120   36%   11% / 5%
+  G C + half size if coins weak         1.38x       +9%         -26%     0.52       9%      171   41%   14% / 10%
+  hold the same coins equally           0.34x      -25%         -86%    -0.02
+  same coins only while BTC over 200    0.49x      -17%         -75%     0.03
 
-  == ONLY THE 24 EXTRA COINS (never used to tune) | 6h | from 2022-12-03 | 24 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   1.63x      +13%         -57%     0.50      26%      690   25%   22% / 79%
-  B risk 1% per trade               1.87x      +17%         -49%     0.61      23%      759   26%   18% / 76%
-  C B + max 5 open trades           1.60x      +12%         -34%     0.64      14%      469   25%   15% / 72%
-  D C + only if BTC over 200 avg    1.59x      +12%         -38%     0.66      12%      379   25%   15% / 72%
-  E D + dip-buy sleeve              1.17x       +4%         -43%     0.29      14%     1154   41%   33% / 87%
-  hold Bitcoin                      2.79x      +29%         -66%     0.78
-  Bitcoin only while over 200 avg   3.13x      +33%         -36%     1.00
+  == ONLY THE 24 EXTRA COINS (never used to tune) | 6h | from 2023-01-20 | 24 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   1.62x      +13%         -49%     0.50      23%      749   25%   22% / 13%
+  C B + BTC over 200 avg                1.72x      +15%         -51%     0.55      20%      649   26%   20% / 12%
+  D C + coin stronger than BTC          0.53x      -15%         -59%    -0.70      11%      446   20%   98% / 95%
+  E C + max 10 trades, plain order      1.77x      +16%         -45%     0.60      18%      566   25%   18% / 10%
+  F C + max 10, strongest first         1.83x      +17%         -47%     0.63      18%      567   25%   17% / 9%
+  G C + half size if coins weak         1.40x       +9%         -48%     0.41      18%      724   27%   26% / 19%
+  hold the same coins equally           0.36x      -23%         -86%    -0.03
+  same coins only while BTC over 200    0.70x       -9%         -76%     0.09
 
-  == ONLY THE 24 EXTRA COINS (never used to tune) | 4h | from 2022-12-03 | 24 coins
-  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)
-  A fixed 10% per trade, no limit   1.22x       +5%         -48%     0.32      25%      965   28%   30% / 85%
-  B risk 1% per trade               1.34x       +8%         -50%     0.38      24%     1027   28%   25% / 82%
-  C B + max 5 open trades           1.03x       +1%         -31%     0.14      16%      677   27%   42% / 91%
-  D C + only if BTC over 200 avg    1.07x       +2%         -31%     0.18      14%      540   28%   39% / 89%
-  E D + dip-buy sleeve              0.79x       -6%         -43%    -0.17      16%     1900   44%   64% / 97%
-  hold Bitcoin                      2.79x      +29%         -66%     0.78
-  Bitcoin only while over 200 avg   1.91x      +18%         -48%     0.64
+  == ONLY THE 24 EXTRA COINS (never used to tune) | 4h | from 2023-01-20 | 24 small coins
+  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)
+  B risk 1% per trade                   1.12x       +3%         -50%     0.24      24%     1017   27%   35% / 27%
+  C B + BTC over 200 avg                1.17x       +4%         -50%     0.26      21%      875   28%   33% / 26%
+  D C + coin stronger than BTC          0.84x       -4%         -44%    -0.08      13%      577   27%   62% / 61%
+  E C + max 10 trades, plain order      1.02x       +0%         -47%     0.14      20%      794   27%   41% / 36%
+  F C + max 10, strongest first         1.07x       +2%         -46%     0.18      20%      792   27%   38% / 32%
+  G C + half size if coins weak         1.12x       +3%         -47%     0.23      18%      975   29%   36% / 34%
+  hold the same coins equally           0.36x      -23%         -86%    -0.03
+  same coins only while BTC over 200    0.47x      -18%         -84%    -0.11
 
-  == YEAR BY YEAR (whole history, all coins): a real edge should not live in one year only
+  == YEAR BY YEAR (whole history, all small coins): a real edge should not live in one year only
   1d             2018   2019   2020   2021   2022   2023   2024   2025   2026
-  hold BTC      -68%   +94%  +302%   +60%   -64%  +156%  +121%    -6%   -46%
-  BTC>200       -38%   +73%  +173%    +6%    -8%   +63%   +70%   -10%    +3%
-  step B         -2%   +10%  +134%  +472%   -17%   +30%   +57%    +5%    +9%
-  step C         -2%    +6%   +81%  +159%   -10%   +30%    -6%    -2%    +4%
-  step E         -2%    +4%   +61%  +153%    -3%   +19%    -7%    -1%    +2%
+  hold coins     -81%   +10%  +238% +1083%   -78%  +103%   +39%   -54%   -49%
+  coins>BTC200   -40%   -26%  +138%  +689%    -8%   +15%    +1%   -50%    +7%
+  step B          -2%   +10%  +134%  +472%   -17%   +30%   +57%    +5%    +9%
+  step C          -2%    +6%  +109%  +464%    -8%   +24%   +56%    +6%    +6%
+  step D          -2%    +3%   +73%  +179%    -8%   +38%   +11%    +3%    -1%
+  step E          -2%    +5%   +97%  +210%    -5%   +20%   +10%   +19%   +10%
+  step F          -2%    +5%  +114%  +221%    -5%   +20%   +18%   +19%   +10%
+  step G          -2%    +2%   +74%  +307%    -8%   +23%   +47%    +6%    +0%
   6h             2022   2023   2024   2025   2026
-  hold BTC      -60%  +156%  +121%    -6%   -46%
-  BTC>200       -30%  +116%   +56%    +1%    -6%
-  step B        -20%    +6%   +77%   -35%    +6%
-  step C        -14%    +2%   +19%    -7%    +8%
-  step E         -7%   +13%    +1%   -23%   +11%
-  4h             2022   2023   2024   2025   2026
-  hold BTC       -2%  +156%  +121%    -6%   -46%
-  BTC>200        -4%   +88%   +40%   -15%   -11%
-  step B         -0%    +1%   +35%   -19%    +2%
-  step C         -0%    +5%   +13%    -7%    -3%
-  step E         -3%    +1%    -4%   -23%    +8%
+  hold coins     -51%  +103%   +39%   -54%   -49%
+  coins>BTC200   -35%  +106%    -2%   -47%    +3%
+  step B         -15%    +6%   +77%   -35%    +6%
+  step C         -12%   +14%   +80%   -40%   +23%
+  step D         -10%   +10%    -8%   -38%   +23%
+  step E          -8%   +16%   +59%   -34%   +15%
+  step F         -10%   +16%   +57%   -34%   +13%
+  step G         -15%   +13%   +76%   -39%   +27%
+  4h             2023   2024   2025   2026
+  hold coins     +44%   +39%   -54%   -49%
+  coins>BTC200   +59%   -28%   -43%    -4%
+  step B         -12%   +35%   -19%    +2%
+  step C          -7%   +47%   -24%   +28%
+  step D          -4%   +10%   -32%   +26%
+  step E          -2%   +22%   -25%   +25%
+  step F          -7%   +51%   -28%   +28%
+  step G          -2%   +79%   -31%   +22%
 
-  == VERDICT (common window, step E vs holding Bitcoin and vs the simple Bitcoin 200-average rule)
-  1d: Sharpe 0.28 (hold BTC 0.78, BTC>200 rule 0.81), worst fall -17% (hold BTC -65%)  => NO CLEAR EDGE over holding Bitcoin
-  6h: Sharpe 0.07 (hold BTC 0.78, BTC>200 rule 1.00), worst fall -36% (hold BTC -66%)  => NO CLEAR EDGE over holding Bitcoin
-  4h: Sharpe -0.11 (hold BTC 0.78, BTC>200 rule 0.64), worst fall -46% (hold BTC -66%)  => NO CLEAR EDGE (the account did not make money per unit of risk)
+  == NEW IDEAS vs step C (common window): "yes" = higher Sharpe AND not a deeper worst fall
+  1d:  D no  (Sharpe 0.58, fall -37%)   |   E no  (Sharpe 0.82, fall -24%)   |   F yes (Sharpe 0.90, fall -23%)   |   G no  (Sharpe 0.74, fall -36%)   [C: Sharpe 0.83, fall -33%]
+  6h:  D no  (Sharpe -0.28, fall -54%)   |   E no  (Sharpe 0.25, fall -45%)   |   F no  (Sharpe 0.23, fall -46%)   |   G yes (Sharpe 0.33, fall -53%)   [C: Sharpe 0.31, fall -55%]
+  4h:  D no  (Sharpe 0.02, fall -44%)   |   E no  (Sharpe 0.20, fall -39%)   |   F no  (Sharpe 0.32, fall -40%)   |   G no  (Sharpe 0.43, fall -42%)   [C: Sharpe 0.34, fall -39%]
+
+  == VERDICT (common window, best step by Sharpe vs holding the same coins and vs the simple BTC-200 rule)
+  1d: best = step F, Sharpe 0.90 (hold coins 0.03, BTC-200 rule 0.08), worst fall -23% (hold coins -85%)  => WORTH PAPER TRADING (still not proven)
+  6h: best = step G, Sharpe 0.33 (hold coins 0.03, BTC-200 rule 0.19), worst fall -53% (hold coins -85%)  => better than both, but it could be luck (chance 28%)
+  4h: best = step G, Sharpe 0.43 (hold coins 0.03, BTC-200 rule -0.01), worst fall -42% (hold coins -85%)  => better than both, but it could be luck (chance 19%)
   Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.
