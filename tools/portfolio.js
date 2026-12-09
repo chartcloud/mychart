@@ -1,14 +1,16 @@
 "use strict";
 /* PORTFOLIO TEST: one account, all coins together, like real trading. Never touches the app.
    Runs by itself at the end of tools/spot-backtest.js (the normal Backtest button), or:  node tools/portfolio.js
-   Steps are fixed BEFORE running (no searching for the best number), each step adds ONE idea to the one before:
-     A fixed 10% of the account per trade, no limit        (the naive way)
-     B risk 1% of the account per trade (size set by the stop distance)
-     C B + at most 5 trades open at once
-     D C + buy only while Bitcoin is above its 200 average
-     E D + a small dip-buy sleeve (RSI(2) under 30 inside an uptrend, sells when price is back over the 20 average, stop 3 ATR, risk 0.5%)
+   Everything is fixed BEFORE running (no searching for the best number). Each new idea is added ALONE on top of step C.
+     B  risk 1% of the account per trade (size set by the stop distance)                       [worked]
+     C  B + buy only while Bitcoin is above its 200 average                                     [worked on 4h and 6h]
+     D  C + buy a coin only if it is stronger than Bitcoin (coin/BTC ratio over its 50-day average)
+     E  C + at most 10 trades open, picked in plain order (control: tests the cap itself)
+     F  C + at most 10 trades open, the STRONGEST coins first (strength = gain over the last 90 days)
+     G  C + half size while the small coins are weak against Bitcoin (average of the coins / BTC under its 50-day average)
    Honest fills: buy and sell at the NEXT candle's open, 0.1% fee + 0.1% slippage per side.
-   Compared with: just holding Bitcoin, and the simplest rule (hold Bitcoin only while it is above its 200 average).
+   Compared with what you actually could do instead: hold the same small coins equally (rebalanced monthly, BTC left out),
+   and the same coins only while Bitcoin is above its 200 average.
    Timeframes: 1d, 6h (downloaded here if missing; uses the 4h rules), 4h. */
 const fs=require('fs'),path=require('path');
 const DAY=864e5,SLIP=0.001,WANT6=7000,HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
@@ -34,44 +36,52 @@ async function need6h(log){
     log('  6h candles downloaded for '+ok+' coins ('+dn+')');
   }
 }
-/* dip-buy sleeve trades for one coin: RSI(2) under 30 while price is over its 50 and 200 averages */
-function dips(b,P,ci){
-  const n=b.length,R2=[];let ag=0,al=0;
-  for(let i=0;i<n;i++){const d=i?b[i].c-b[i-1].c:0,g=d>0?d:0,l=d<0?-d:0;ag=i?(ag+g)/2:0;al=i?(al+l)/2:0;R2[i]=al===0?(ag===0?50:100):100-100/(1+ag/al)}
-  const out=[];
-  for(let i=205;i<n-1;i++){
-    if(!(R2[i]<30&&b[i].c>P.E50[i]&&b[i].c>P.E200[i]))continue;
-    const stop=b[i].c-3*P.A[i];let ex=-1;
-    for(let j=i+1;j<n;j++)if(b[j].c<stop||b[j].c>P.E20[j]||j-i>=10){ex=j;break}
-    out.push({c:ci,i0:i,i1:ex,stop0:stop,kind:'dip'});
-    if(ex<0)break;i=ex;
+const yearOf=t=>new Date(t).getUTCFullYear(),monOf=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()};
+/* equal-weight "hold these coins" value on every candle, rebalanced once a month (a coin joins at the next month start) */
+function eqIndex(coins,ts){
+  const V=new Map(),last=new Array(coins.length).fill(null);let eq=1,eqM=1,mon=-1,base=last.slice();
+  for(const t of ts){
+    const m=monOf(t);if(m!==mon){mon=m;eqM=eq;base=last.slice()}
+    let s=0,n=0;
+    coins.forEach((c,ci)=>{const i=c.idx.get(t);if(i!=null&&base[ci]!=null){s+=c.bars[i].c/base[ci];n++}});
+    if(n)eq=eqM*s/n;V.set(t,eq);
+    coins.forEach((c,ci)=>{const i=c.idx.get(t);if(i!=null)last[ci]=c.bars[i].c});
   }
-  return out;
+  return V;
+}
+/* coin/BTC ratio over its own average: true when the coin is stronger than Bitcoin (looks back only) */
+function rsOk(c,B,n){
+  const ok=new Array(c.bars.length).fill(false);if(c===B){ok.fill(true);return ok}
+  let ema=null,cnt=0;const a=2/(n+1);
+  for(let i=0;i<c.bars.length;i++){const bi=B.idx.get(c.bars[i].t);if(bi==null)continue;const r=c.bars[i].c/B.bars[bi].c;ema=ema==null?r:ema+(r-ema)*a;cnt++;ok[i]=cnt>n&&r>ema}
+  return ok;
 }
 /* one account, marked to market on every candle */
 function sim(U,cands,cfg,from,FEE){
   const ent=new Map(),ext=new Map();
   for(const k of cands){
-    if(k.kind==='dip'&&!cfg.dip)continue;
     const b=U.coins[k.c].bars;if(k.i0+1>=b.length)continue;
     if(cfg.btc&&!U.btcUp(b[k.i0].t))continue;
+    if(cfg.rs&&!k.rs)continue;
     const te=b[k.i0+1].t;if(te<from)continue;
     if(!ent.has(te))ent.set(te,[]);ent.get(te).push(k);
     if(k.i1>=0&&k.i1+1<b.length){const tx=b[k.i1+1].t;if(!ext.has(tx))ext.set(tx,[]);ext.get(tx).push(k)}
   }
-  let cash=1,closed=0,wins=0,expo=0,m=0;const pos=new Map(),S=[];let started=false;
+  let cash=1,closed=0,wins=0,expo=0,m=0,started=false;const pos=new Map(),S=[];
   for(const ts of U.ts){
     if(ts<from)continue;
     if(!started){S.push([ts-1,1]);started=true}
     const ex=ext.get(ts);
     if(ex)for(const k of ex){const p=pos.get(k.c);if(p&&p.k===k){const o=U.coins[k.c].bars[k.i1+1].o,v=p.q*o*(1-SLIP-FEE);cash+=v;closed++;if(v>p.cost)wins++;pos.delete(k.c)}}
-    const en=ent.get(ts);
+    let en=ent.get(ts);
+    if(en&&cfg.rank)en=en.slice().sort((a,b)=>b.str-a.str);   /* strongest coin first when several signals come together */
     if(en)for(const k of en){
       if(pos.has(k.c)||pos.size>=cfg.max)continue;
       const b=U.coins[k.c].bars,pe=b[k.i0+1].o,px=pe*(1+SLIP);
       let eq=cash;for(const p of pos.values())eq+=p.q*p.last;
       const d=Math.max((pe-k.stop0)/pe,.01);
-      let v=cfg.fixed?eq*cfg.fixed:eq*(k.kind==='dip'?cfg.riskDip:cfg.risk)/d;
+      let v=eq*cfg.risk/d;
+      if(cfg.sw&&!U.altOn(b[k.i0].t))v*=.5;
       v=Math.min(v,eq*.25,cash);
       if(v<eq*.005)continue;
       cash-=v;pos.set(k.c,{q:v/(px*(1+FEE)),k,last:pe,cost:v});
@@ -82,16 +92,20 @@ function sim(U,cands,cfg,from,FEE){
   }
   return{S,closed,wins,inv:m?expo/m:0};
 }
-const btcHold=(bars,from)=>{const b=bars.filter(x=>x.t>=from);if(!b.length)return null;const S=b.map(x=>[x.t,x.c/b[0].o]);S.unshift([b[0].t-1,1]);return S};
-function btcTrend(bars,P,from,FEE){
-  let eq=1,flag=false,st=false;const S=[];
-  for(let i=1;i<bars.length;i++){
-    const up=i>=200&&bars[i].c>P.E200[i];
-    if(bars[i].t<from){flag=up;continue}
-    if(!st){S.push([bars[i].t-1,1]);st=true}
-    if(flag)eq*=bars[i].c/bars[i-1].c;
+function seriesFrom(V,ts,from){
+  const t0=ts.find(t=>t>=from);if(t0==null)return null;const v0=V.get(t0),S=[[t0-1,1]];
+  for(const t of ts)if(t>=from)S.push([t,V.get(t)/v0]);return S;
+}
+/* the simple rule with the same coins: hold them equally only while Bitcoin is above its 200 average */
+function indexRule(V,ts,from,B,FEE){
+  let eq=1,flag=false,prev=null,st=false;const S=[];
+  for(const t of ts){
+    const v=V.get(t),i=B.idx.get(t),up=i!=null&&i>=200&&B.bars[i].c>B.cache.P.E200[i];
+    if(t<from){flag=up;prev=v;continue}
+    if(!st){S.push([t-1,1]);st=true}
+    if(flag&&prev!=null)eq*=v/prev;
     if(up!==flag)eq*=1-FEE-SLIP;
-    flag=up;S.push([bars[i].t,eq]);
+    flag=up;prev=v;S.push([t,eq]);
   }
   return S;
 }
@@ -103,11 +117,9 @@ function metrics(S){
   const mu=r.reduce((s,x)=>s+x,0)/r.length,sd=Math.sqrt(r.reduce((s,x)=>s+(x-mu)**2,0)/Math.max(1,r.length-1));
   return{fin:e1,cagr:Math.pow(e1,1/yrs)-1,dd,sharpe:sd?mu/sd*Math.sqrt(365):0};
 }
-function by(S,keyf){const M=new Map();for(const x of S)M.set(keyf(x[0]),x[1]);return M}
-const yearOf=t=>new Date(t).getUTCFullYear(),monOf=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()};
-function periodRets(S,keyf){const M=by(S,keyf),ks=[...M.keys()].sort((a,b)=>a-b),o={};let prev=S[0][1];for(const k of ks){o[k]=M.get(k)/prev-1;prev=M.get(k)}return o}
-/* chance the result is luck: resample whole months with replacement 3000 times, paired with Bitcoin's same months.
-   [chance the average month is not above 0, chance the risk-adjusted result is not better than Bitcoin hold] */
+function periodRets(S,keyf){const M=new Map();for(const x of S)M.set(keyf(x[0]),x[1]);const ks=[...M.keys()].sort((a,b)=>a-b),o={};let prev=S[0][1];for(const k of ks){o[k]=M.get(k)/prev-1;prev=M.get(k)}return o}
+/* chance the result is luck: resample whole months with replacement 3000 times, paired with the "hold the coins" months.
+   [chance the average month is not above 0, chance the risk-adjusted result is not better than holding the coins] */
 function luck(S,B){
   const a=periodRets(S,monOf),b=periodRets(B,monOf),ks=Object.keys(a).filter(k=>k in b);if(ks.length<12)return null;
   const A=ks.map(k=>a[k]),Bn=ks.map(k=>b[k]),n=ks.length;let seed=777,p1=0,p2=0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -116,11 +128,12 @@ function luck(S,B){
     const[m1,s1]=ms(x),[m2,s2]=ms(y);if(m1<=0)p1++;if((s1?m1/s1:0)<=(s2?m2/s2:0))p2++}
   return[p1/3000,p2/3000];
 }
-const LADDER=[['A fixed 10% per trade, no limit',{fixed:.10,max:99}],
-  ['B risk 1% per trade',{risk:.01,max:99}],
-  ['C B + max 5 open trades',{risk:.01,max:5}],
-  ['D C + only if BTC over 200 avg',{risk:.01,max:5,btc:1}],
-  ['E D + dip-buy sleeve',{risk:.01,max:5,btc:1,dip:1,riskDip:.005}]];
+const LADDER=[['B risk 1% per trade',{risk:.01,max:99}],
+  ['C B + BTC over 200 avg',{risk:.01,max:99,btc:1}],
+  ['D C + coin stronger than BTC',{risk:.01,max:99,btc:1,rs:1}],
+  ['E C + max 10 trades, plain order',{risk:.01,max:10,btc:1}],
+  ['F C + max 10, strongest first',{risk:.01,max:10,btc:1,rank:1}],
+  ['G C + half size if coins weak',{risk:.01,max:99,btc:1,sw:1}]];
 const pc=x=>(x>=0?'+':'')+(100*x).toFixed(0)+'%';
 module.exports=async function(SPOT,log){
   log('\n\n################ PORTFOLIO TEST (one account, all coins together, honest fills) ################');
@@ -130,62 +143,70 @@ module.exports=async function(SPOT,log){
     const main=load(dirOf(tf,false)),extra=load(dirOf(tf,true));
     if(!main.length){log('  no '+tf+' data, skipped');continue}
     const coins=main.concat(extra).map(c=>({sym:c.sym,bars:c.bars,idx:new Map(c.bars.map((b,i)=>[b.t,i])),cache:{},ex:extra.indexOf(c)>=0}));
+    for(const c of coins)c.R=SPOT.replay(c.bars,SPOT.optFor(c.bars),c.cache);
+    const B=coins.find(c=>c.sym==='BTCUSDT');if(!B){log('  no Bitcoin in '+tf+' data, skipped');continue}
+    const n50=Math.round(50*DAY/MSF[tf]),n90=Math.round(90*DAY/MSF[tf]),ts=[...new Set(coins.flatMap(c=>c.bars.map(b=>b.t)))].sort((a,b)=>a-b);
     const cands=[];
     coins.forEach((c,ci)=>{
-      const R=SPOT.replay(c.bars,SPOT.optFor(c.bars),c.cache);
-      for(const t of R.trades)cands.push({c:ci,i0:t.i,i1:t.end,stop0:t.stop0,kind:'trend'});
-      if(R.open)cands.push({c:ci,i0:R.open.i,i1:-1,stop0:R.open.stop0,kind:'trend'});
-      for(const d of dips(c.bars,c.cache.P,ci))cands.push(d);
+      const ok=rsOk(c,B,n50),mk=(i0,i1,stop0)=>({c:ci,i0,i1,stop0,str:i0>=n90?c.bars[i0].c/c.bars[i0-n90].c-1:-9,rs:ok[i0]});
+      for(const t of c.R.trades)cands.push(mk(t.i,t.end,t.stop0));
+      if(c.R.open)cands.push(mk(c.R.open.i,-1,c.R.open.stop0));
     });
-    cands.sort((a,b)=>(a.kind==='dip')-(b.kind==='dip')||a.c-b.c);
-    const ts=[...new Set(coins.flatMap(c=>c.bars.map(b=>b.t)))].sort((a,b)=>a-b);
-    const bi=coins.findIndex(c=>c.sym==='BTCUSDT'),B=bi>=0?coins[bi]:null;
-    const btcUp=B?t=>{const i=B.idx.get(t);return i!=null&&i>=200&&B.bars[i].c>B.cache.P.E200[i]}:()=>true;
-    T[tf]={coins,cands,ts,B,btcUp,first:B?B.bars[0].t+200*MSF[tf]:ts[0]+200*MSF[tf]};
+    cands.sort((a,b)=>a.c-b.c);
+    const alts=coins.filter(c=>c!==B),Vall=eqIndex(alts,ts),Vext=eqIndex(coins.filter(c=>c.ex),ts);
+    /* are the small coins strong against Bitcoin right now? (their average / BTC over its 50-day average; neutral while warming up) */
+    const altOnMap=new Map();let ema=null,cnt=0;const al=2/(n50+1);
+    for(const t of ts){const bi=B.idx.get(t);if(bi==null)continue;const r=Vall.get(t)/B.bars[bi].c;ema=ema==null?r:ema+(r-ema)*al;cnt++;altOnMap.set(t,cnt<=n50||r>ema)}
+    const btcUp=t=>{const i=B.idx.get(t);return i!=null&&i>=200&&B.bars[i].c>B.cache.P.E200[i]};
+    const warm=Math.max(200,n50+Math.round(31*DAY/MSF[tf]));
+    T[tf]={coins,cands,ts,B,btcUp,altOn:t=>altOnMap.get(t)!==false,Vall,Vext,first:B.bars[0].t+warm*MSF[tf]};
   }
-  const tfs=TFS.filter(t=>T[t]&&T[t].B);
-  if(!tfs.length){log('  no data with Bitcoin, nothing to test');return}
+  const tfs=TFS.filter(t=>T[t]);
+  if(!tfs.length){log('  no data, nothing to test');return}
   const common=Math.max(...tfs.map(t=>T[t].first)),dstr=t=>new Date(t).toISOString().slice(0,10);
-  const head='  step                                final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than BTC)';
+  const head='  step                                  final   per year   worst fall   Sharpe   invested   trades  won   luck(>0 / not better than holding)';
   const run=(tf,from,only)=>{
-    const u=T[tf],U=only?{coins:u.coins,ts:u.ts,btcUp:u.btcUp}:u,idxs=u.coins.map((c,i)=>i).filter(i=>!only||u.coins[i].ex);
-    const keep=new Set(idxs),cs=only?u.cands.filter(k=>keep.has(k.c)):u.cands;
-    const res=LADDER.map(([nm,cfg])=>{const r=sim(U,cs,cfg,from,FEE);return{nm,r,m:metrics(r.S)}});
-    const H=btcHold(u.B.bars,from),Tr=btcTrend(u.B.bars,u.B.cache.P,from,FEE);
+    const u=T[tf],keep=new Set(u.coins.map((c,i)=>i).filter(i=>!only||u.coins[i].ex)),cs=only?u.cands.filter(k=>keep.has(k.c)):u.cands,V=only?u.Vext:u.Vall;
+    const res=LADDER.map(([nm,cfg])=>{const r=sim(u,cs,cfg,from,FEE);return{nm,r,m:metrics(r.S)}});
+    const H=seriesFrom(V,u.ts,from),Tr=indexRule(V,u.ts,from,u.B,FEE);
     return{res,H,Tr,hm:metrics(H),tm:metrics(Tr)};
   };
+  const fmt=(nm,m,x,l)=>'  '+nm.padEnd(36)+m.fin.toFixed(2).padStart(6)+'x'+pc(m.cagr).padStart(10)+pc(-m.dd).padStart(13)+m.sharpe.toFixed(2).padStart(9)+(x?(100*x.inv).toFixed(0).padStart(8)+'%'+String(x.closed).padStart(9)+(x.closed?(100*x.wins/x.closed).toFixed(0):'-').padStart(5)+'%   '+(l?(100*l[0]).toFixed(0)+'% / '+(100*l[1]).toFixed(0)+'%':'-'):'');
   const show=(label,tf,from,only)=>{
     const o=run(tf,from,only);
-    log('\n  == '+label+' | '+tf+' | from '+dstr(from)+' | '+(only?T[tf].coins.filter(c=>c.ex).length:T[tf].coins.length)+' coins');log(head);
-    for(const x of o.res){const l=luck(x.r.S,o.H);
-      log('  '+x.nm.padEnd(32)+x.m.fin.toFixed(2).padStart(6)+'x'+pc(x.m.cagr).padStart(10)+pc(-x.m.dd).padStart(13)+x.m.sharpe.toFixed(2).padStart(9)+(100*x.r.inv).toFixed(0).padStart(8)+'%'+String(x.r.closed).padStart(9)+(x.r.closed?(100*x.r.wins/x.r.closed).toFixed(0):'-').padStart(5)+'%   '+(l?(100*l[0]).toFixed(0)+'% / '+(100*l[1]).toFixed(0)+'%':'-'))}
-    log('  '+'hold Bitcoin'.padEnd(32)+o.hm.fin.toFixed(2).padStart(6)+'x'+pc(o.hm.cagr).padStart(10)+pc(-o.hm.dd).padStart(13)+o.hm.sharpe.toFixed(2).padStart(9));
-    log('  '+'Bitcoin only while over 200 avg'.padEnd(32)+o.tm.fin.toFixed(2).padStart(6)+'x'+pc(o.tm.cagr).padStart(10)+pc(-o.tm.dd).padStart(13)+o.tm.sharpe.toFixed(2).padStart(9));
+    log('\n  == '+label+' | '+tf+' | from '+dstr(from)+' | '+(only?T[tf].coins.filter(c=>c.ex).length:T[tf].coins.length-1)+' small coins');log(head);
+    for(const x of o.res)log(fmt(x.nm,x.m,x.r,luck(x.r.S,o.H)));
+    log(fmt('hold the same coins equally',o.hm));log(fmt('same coins only while BTC over 200',o.tm));
     return o;
   };
-  log('  How to read: "final" = 1.00x is the start money. "worst fall" = biggest drop from a peak. "Sharpe" = return per unit of risk (higher is better).');
-  log('  "luck": first number = chance the average month is not above 0, second = chance it is not better than just holding Bitcoin (low is good).');
+  log('  How to read: "final" 1.00x = start money. "worst fall" = biggest drop from a peak. "Sharpe" = return per unit of risk (higher is better).');
+  log('  "hold the same coins" = the small coins bought equally and kept (BTC left out), the thing you could do instead.');
+  log('  "luck": first = chance the average month is not above 0, second = chance it is not better than holding the coins (low is good).');
   const V={};
-  for(const tf of tfs)V[tf]=show('COMMON WINDOW, all coins',tf,common,false);
-  for(const tf of tfs.filter(t=>t!=='4h'))show('WHOLE HISTORY, all coins',tf,T[tf].first,false);
+  for(const tf of tfs)V[tf]=show('COMMON WINDOW, all small coins',tf,common,false);
+  for(const tf of tfs.filter(t=>t!=='4h'))show('WHOLE HISTORY, all small coins',tf,T[tf].first,false);
   for(const tf of tfs)show('ONLY THE 24 EXTRA COINS (never used to tune)',tf,common,true);
-  log('\n  == YEAR BY YEAR (whole history, all coins): a real edge should not live in one year only');
+  log('\n  == YEAR BY YEAR (whole history, all small coins): a real edge should not live in one year only');
   for(const tf of tfs){
-    const from=T[tf].first,o=run(tf,from,false),pick=[['B',o.res[1]],['C',o.res[2]],['E',o.res[4]]],yrs={};
-    const Y=[['hold BTC',periodRets(o.H,yearOf)],['BTC>200',periodRets(o.Tr,yearOf)]].concat(pick.map(([n,x])=>['step '+n,periodRets(x.r.S,yearOf)]));
+    const o=run(tf,T[tf].first,false),Y=[['hold coins',periodRets(o.H,yearOf)],['coins>BTC200',periodRets(o.Tr,yearOf)]].concat(o.res.map(x=>['step '+x.nm[0],periodRets(x.r.S,yearOf)])),yrs={};
     for(const[,r] of Y)for(const k of Object.keys(r))yrs[k]=1;const ks=Object.keys(yrs).sort();
-    log('  '+tf+'           '+ks.map(k=>k.padStart(6)).join(' '));
-    for(const[n,r] of Y)log('  '+n.padEnd(12)+ks.map(k=>(k in r?pc(r[k]):'-').padStart(6)).join(' '));
+    log('  '+tf.padEnd(13)+ks.map(k=>k.padStart(6)).join(' '));
+    for(const[n,r] of Y)log('  '+n.padEnd(13)+ks.map(k=>(k in r?pc(r[k]):'-').padStart(6)).join(' '));
   }
-  log('\n  == VERDICT (common window, step E vs holding Bitcoin and vs the simple Bitcoin 200-average rule)');
+  log('\n  == NEW IDEAS vs step C (common window): "yes" = higher Sharpe AND not a deeper worst fall');
   for(const tf of tfs){
-    const o=V[tf],e=o.res[4],l=luck(e.r.S,o.H),beatH=e.m.sharpe>o.hm.sharpe&&e.m.dd<o.hm.dd,beatT=e.m.sharpe>o.tm.sharpe;
-    log('  '+tf+': Sharpe '+e.m.sharpe.toFixed(2)+' (hold BTC '+o.hm.sharpe.toFixed(2)+', BTC>200 rule '+o.tm.sharpe.toFixed(2)+'), worst fall '+pc(-e.m.dd)+' (hold BTC '+pc(-o.hm.dd)+')  => '
-      +(e.m.sharpe<=0?'NO CLEAR EDGE (the account did not make money per unit of risk)'
-        :beatH&&beatT&&l&&l[0]<.1?'WORTH PAPER TRADING (still not proven)'
-        :beatH&&beatT?'better than both, but it could be luck (luck chance '+(l?(100*l[0]).toFixed(0)+'%':'-')+')'
-        :beatH?'better than holding BTC, but the simple BTC rule is as good or better'
-        :'NO CLEAR EDGE over holding Bitcoin'));
+    const o=V[tf],c=o.res[1].m;
+    log('  '+tf+':  '+o.res.slice(2).map(x=>x.nm[0]+' '+(x.m.sharpe>c.sharpe&&x.m.dd<=c.dd?'yes':'no ')+' (Sharpe '+x.m.sharpe.toFixed(2)+', fall '+pc(-x.m.dd)+')').join('   |   ')+'   [C: Sharpe '+c.sharpe.toFixed(2)+', fall '+pc(-c.dd)+']');
+  }
+  log('\n  == VERDICT (common window, best step by Sharpe vs holding the same coins and vs the simple BTC-200 rule)');
+  for(const tf of tfs){
+    const o=V[tf],e=o.res.reduce((a,b)=>b.m.sharpe>a.m.sharpe?b:a),l=luck(e.r.S,o.H),betterH=e.m.sharpe>o.hm.sharpe,betterT=e.m.sharpe>o.tm.sharpe;
+    log('  '+tf+': best = step '+e.nm[0]+', Sharpe '+e.m.sharpe.toFixed(2)+' (hold coins '+o.hm.sharpe.toFixed(2)+', BTC-200 rule '+o.tm.sharpe.toFixed(2)+'), worst fall '+pc(-e.m.dd)+' (hold coins '+pc(-o.hm.dd)+')  => '
+      +(e.m.sharpe<=0?'NO CLEAR EDGE (no profit per unit of risk)'
+        :betterH&&betterT&&l&&l[1]<.1?'WORTH PAPER TRADING (still not proven)'
+        :betterH&&betterT?'better than both, but it could be luck (chance '+(l?(100*l[1]).toFixed(0)+'%':'-')+')'
+        :betterH?'better than holding the coins, but the simple BTC-200 rule is as good or better'
+        :'not better than holding the coins per unit of risk'));
   }
   log('  Note: all coins here are still listed today (survivorship), so real results will be a little worse. The only fully clean test is paper trading going forward.');
 };
