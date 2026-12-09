@@ -80,6 +80,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <div class="row"><button class="p grow" id="btnDl">Download data</button></div>
   <div class="bar" id="dlBar"><i></i></div>
   <div class="msg" id="dlMsg"></div>
+  <div class="row" style="margin-top:6px"><button class="grow" id="btnDlX">Download extra data (funding · fear &amp; greed · stablecoins)</button></div>
+  <div class="msg" id="dlxMsg"></div>
   <details><summary>Data settings</summary>
     <div class="row" style="margin-top:8px">
       <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
@@ -122,7 +124,9 @@ tb = volume bought by aggressive buyers (v - tb = aggressive sellers)
 D.cut  time where the NEW 30% starts
 H.trade(bars, A, i)  signal on candle i, buy next open, 3 ATR trail, 14d limit. Returns return or null
 H.evalParts(mainTrades, extraTrades, cut, meta)  trades = [{g:'sig'|'ctl', t, r}]
-H.STEP = 6 candles (1 day)   H.progress(0..1)   log('text')</pre></details>
+H.STEP = 6 candles (1 day)   H.progress(0..1)   log('text')
+D.fund[SYM], D.fng, D.stable  series {t:[ms], v:[..]} (only after Download extra data)
+H.val(series,t)  value known at time t (no peeking)   H.idx(series,t)   H.rank(series,i,n)  0..1 vs last n points</pre></details>
 </dialog>
 
 <script>
@@ -200,10 +204,73 @@ const T_PAIN=function(H,D,log){
   const TM=go(D.main,0),TX=go(D.ex,0.5);
   return H.evalParts(TM,TX,D.cut,{});
 };
+const T_FUND=function(H,D,log){
+  const n=D.btc.bars.length,STEP=H.STEP,N=540,syms=Object.keys(D.fund||{});
+  if(!syms.length)throw new Error('No funding data. Press Download extra data first.');
+  const go=list=>{
+    const T=[];let k=0;
+    for(const c of list){
+      const s=D.fund[c.sym];k++;if(!s||s.t.length<N+10)continue;const b=c.bars;
+      for(let j=120;j<b.length-2;j+=STEP){
+        const fi=H.idx(s,b[j].t);if(fi<N)continue;
+        const r=H.trade(b,c.A,j);if(r==null)continue;
+        T.push({g:'ctl',t:b[j].t,r});
+        if(H.rank(s,fi,N)<=0.10)T.push({g:'sig',t:b[j].t,r});
+      }
+      H.progress(0.5*k/list.length);
+    }
+    return T;
+  };
+  return H.evalParts(go(D.main),go(D.ex),D.cut,{notes:['coins with funding data: '+syms.length]});
+};
+const T_FNG=function(H,D,log){
+  if(!D.fng)throw new Error('No Fear & Greed data. Press Download extra data first.');
+  const bb=D.btc.bars,n=bb.length,STEP=H.STEP;
+  const go=list=>{
+    const T=[];
+    for(let i=85;i<n;i+=STEP){
+      const v=H.val(D.fng,bb[i].t);if(v==null)continue;
+      for(const c of list){
+        const j=c.at.get(bb[i].t);if(j==null||j<120)continue;
+        const r=H.trade(c.bars,c.A,j);if(r==null)continue;
+        T.push({g:'ctl',t:bb[i].t,r});
+        if(v<=20)T.push({g:'sig',t:bb[i].t,r});
+      }
+    }
+    return T;
+  };
+  const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
+  return H.evalParts(TM,TX,D.cut,{});
+};
+const T_STB=function(H,D,log){
+  const S=D.stable;if(!S)throw new Error('No stablecoin data. Press Download extra data first.');
+  const bb=D.btc.bars,n=bb.length,STEP=H.STEP,ch=new Array(S.t.length).fill(null);
+  for(let i=30;i<S.t.length;i++)ch[i]=S.v[i]/S.v[i-30]-1;
+  const go=list=>{
+    const T=[];
+    for(let i=85;i<n;i+=STEP){
+      const q=H.idx(S,bb[i].t);if(q<30+365)continue;
+      let lo=0;for(let k=q-364;k<q;k++)if(ch[k]<ch[q])lo++;
+      const sig=lo/364>=0.7;
+      for(const c of list){
+        const j=c.at.get(bb[i].t);if(j==null||j<120)continue;
+        const r=H.trade(c.bars,c.A,j);if(r==null)continue;
+        T.push({g:'ctl',t:bb[i].t,r});
+        if(sig)T.push({g:'sig',t:bb[i].t,r});
+      }
+    }
+    return T;
+  };
+  const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
+  return H.evalParts(TM,TX,D.cut,{});
+};
 const BUILTIN=[
   {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
   {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
-  {id:'pain',name:'3 · Coin pain',desc:'Coin is at its own worst pain level and BTC is calm.',fn:T_PAIN}
+  {id:'pain',name:'3 · Coin pain',desc:'Coin is at its own worst pain level and BTC is calm.',fn:T_PAIN},
+  {id:'fund',name:'4 · Funding extremes',desc:'Coin funding rate is in its lowest 10% of 180 days (crowd is betting down). Buy.',fn:T_FUND},
+  {id:'fng',name:'5 · Extreme fear',desc:'Fear & Greed index is 20 or lower (yesterday value). Buy all coins.',fn:T_FNG},
+  {id:'stb',name:'6 · Stablecoin inflow',desc:'Stablecoin supply grew fast over 30 days (top 30% of the last year). Buy all coins.',fn:T_STB}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
 
 /* ================= WORKER ================= */
@@ -237,7 +304,10 @@ function workerMain(){
     if(n>=5&&win<=n/2)why.push('wins too few months');
     return {label,sig:S,ctl:C,win,months:n,ok:why.length===0,why};
   }
-  const H={COST,HOLD,STEP,avg,mon,atr,trade,progress:p=>postMessage({type:'p',p}),
+  function idx(s,t){let lo=0,hi=s.t.length-1,r=-1;const g=s.lag||0;while(lo<=hi){const m=(lo+hi)>>1;if(s.t[m]+g<=t){r=m;lo=m+1}else hi=m-1}return r}
+  function val(s,t){const i=idx(s,t);return i<0?null:s.v[i]}
+  function rank(s,i,n){if(i<n-1)return null;let lo=0;for(let k=i-n+1;k<i;k++)if(s.v[k]<s.v[i])lo++;return lo/(n-1)}
+  const H={COST,HOLD,STEP,avg,mon,atr,trade,idx,val,rank,progress:p=>postMessage({type:'p',p}),
     evalParts(TM,TX,cut,meta){
       const parts=[part('OLD 70%',TM.filter(t=>t.t<cut)),part('NEW 30%',TM.filter(t=>t.t>=cut)),part('EXTRA',TX)];
       return {parts,pass:parts.every(p=>p.ok),notes:(meta&&meta.notes)||[]};
@@ -248,6 +318,8 @@ function workerMain(){
       const mk=l=>l.map(c=>{const f=c.buf,n=f.length/7,bars=new Array(n);for(let i=0;i<n;i++){const k=i*7;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5],tb:f[k+6]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
       const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
       D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
+      const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
+      if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
       const fn=new Function('return ('+src+')')();
       const res=fn(H,D,m=>postMessage({type:'log',m}));
       postMessage({type:'done',res});
@@ -325,11 +397,65 @@ async function download(){
   refreshStatus();
 }
 async function refreshStatus(){
+  xRefresh();
   const meta=await kvGet('meta'),el=$('dataStatus'),b=await kvGet('c7:BTCUSDT');
   if(!meta||!b){el.textContent='No data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
   const last=b&&b.buf?new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
   el.textContent='Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+last;
   $('btnDl').textContent='Update / change data';
+}
+
+/* ================= EXTRA DATA ================= */
+async function jget(url){
+  let err;
+  for(let a=0;a<4;a++){
+    try{
+      const r=await fetch(url);
+      if(r.status===429||r.status===418){await sleep(3000*(a+1));continue}
+      if(r.status===400||r.status===404){const e=new Error('HTTP '+r.status);e.fatal=true;throw e}
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return await r.json();
+    }catch(e){if(e.fatal)throw e;err=e;await sleep(400*(a+1))}
+  }
+  throw err;
+}
+async function xRefresh(){
+  const x=await kvGet('x:data'),el=$('dlxMsg');
+  if(!x){el.textContent='No extra data yet.';return}
+  const f=Object.keys(x.fund||{}).length,g=x.fng?x.fng.t.length:0,st=x.stable?x.stable.t.length:0;
+  el.textContent='Extra saved: funding '+(f?f+' coins':'none')+' · fear & greed '+(g?g+' days':'none')+' · stablecoins '+(st?st+' days':'none');
+}
+async function downloadExtra(){
+  if(busy)return;busy=true;
+  const meta=await kvGet('meta');
+  if(!meta){busy=false;$('dlxMsg').textContent='Press Download data first.';return}
+  const years=+$('selYears').value,from=Date.now()-years*365*864e5,msg=$('dlxMsg');
+  $('btnDl').disabled=$('btnDlX').disabled=$('btnRun').disabled=true;
+  const X={updated:Date.now(),fund:{},fng:null,stable:null},bad=[];
+  try{
+    msg.textContent='Fear & Greed…';
+    try{const j=await jget('https://api.alternative.me/fng/?limit=0&format=json');const a=j.data.map(x=>({t:+x.timestamp*1000,v:+x.value})).filter(x=>x.t>=from-40*864e5).sort((p,q)=>p.t-q.t);if(a.length>100)X.fng={t:a.map(x=>x.t),v:a.map(x=>x.v)};else bad.push('fear & greed (empty)')}catch(e){bad.push('fear & greed ('+e.message+')')}
+    msg.textContent='Stablecoins…';
+    try{const j=await jget('https://stablecoins.llama.fi/stablecoincharts/all');const a=j.map(x=>({t:+x.date*1000,v:(x.totalCirculatingUSD&&x.totalCirculatingUSD.peggedUSD)||(x.totalCirculating&&x.totalCirculating.peggedUSD)||0})).filter(x=>x.v>0&&x.t>=from-420*864e5).sort((p,q)=>p.t-q.t);if(a.length>500)X.stable={t:a.map(x=>x.t),v:a.map(x=>x.v)};else bad.push('stablecoins (too short)')}catch(e){bad.push('stablecoins ('+e.message+')')}
+    const syms=['BTCUSDT',...meta.rank];let done=0;
+    await pool(syms,4,async sym=>{
+      try{
+        let st=from-200*864e5;const t=[],v=[];
+        for(;;){
+          const rows=await jget('https://fapi.binance.com/fapi/v1/fundingRate?symbol='+sym+'&startTime='+st+'&limit=1000');
+          for(const x of rows){t.push(x.fundingTime);v.push(+x.fundingRate)}
+          if(rows.length<1000)break;st=rows[rows.length-1].fundingTime+1;
+        }
+        if(t.length>600)X.fund[sym]={t,v};
+      }catch(e){}
+      done++;msg.textContent='Funding '+done+' of '+syms.length+'…';
+    });
+    if(!Object.keys(X.fund).length)bad.push('funding (no coin loaded; blocked or offline?)');
+    await kvPut('x:data',X);
+  }catch(e){bad.push(e.message)}
+  busy=false;$('btnDl').disabled=$('btnDlX').disabled=$('btnRun').disabled=false;
+  await xRefresh();
+  if(bad.length)msg.textContent+=' · FAILED: '+bad.join('; ');
 }
 
 /* ================= TEST LIST ================= */
@@ -348,6 +474,7 @@ function resHTML(r){
     '<div class="v"><span class="h">Months</span><b>'+p.win+'/'+p.months+'</b></div></div>'+
     (p.why.length?'<div class="why">'+esc(p.why.join(', '))+'</div>':'')).join('');
   if(r.res.notes&&r.res.notes.length)h+='<div class="why">'+esc(r.res.notes.join(' · '))+'</div>';
+  if(r.logs&&r.logs.length)h+='<div class="why neg">'+esc(r.logs.join(' · '))+'</div>';
   h+='<div class="why">Ran in '+(r.sec).toFixed(1)+' s · '+new Date(r.at).toLocaleString()+'</div></div>';
   return h;
 }
@@ -394,7 +521,8 @@ async function loadData(){
   const main=(await Promise.all(meta.rank.slice(0,N).map(get))).filter(Boolean);
   const ex=(await Promise.all(meta.rank.slice(N,N+M).map(get))).filter(Boolean);
   if(main.length<9)throw new Error('Need at least 9 main coins. Download more.');
-  return {btc,main,ex};
+  const x=await kvGet('x:data');
+  return {btc,main,ex,x:x||null};
 }
 async function run(){
   if(running||busy)return;
@@ -409,12 +537,13 @@ async function run(){
   await Promise.all(tests.map(t=>new Promise(done=>{
     const card=$('c-'+t.id),bar=card.querySelector('.bar'),fill=bar.firstElementChild,st=card.querySelector('.st');
     bar.style.display='block';fill.style.width='3%';st.innerHTML='<span class="pill run">running</span>';
-    const w=new Worker(WORKER_URL);workers.push(w);const s0=performance.now();
+    const lg=[];const w=new Worker(WORKER_URL);workers.push(w);const s0=performance.now();
     const fin=(rec)=>{bar.style.display='none';if(rec){results[t.id]=rec;LS.set('lab:res',results)}try{w.terminate()}catch(e){}done()};
     w.onmessage=e=>{
       const m=e.data;
       if(m.type==='p')fill.style.width=Math.max(3,Math.min(99,m.p*100))+'%';
-      else if(m.type==='done')fin({res:m.res,sec:(performance.now()-s0)/1000,at:Date.now()});
+      else if(m.type==='log')lg.push(m.m);
+      else if(m.type==='done')fin({res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:lg});
       else if(m.type==='err')fin({err:m.m,at:Date.now(),sec:0});
     };
     w.onerror=e=>fin({err:e.message||'worker error',at:Date.now(),sec:0});
@@ -451,6 +580,7 @@ function report(list){
     L.push('','== '+t.name+' ==');
     if(r.err){L.push('error: '+r.err);continue}
     for(const p of r.res.parts)L.push('  '+p.label+': SIGNAL '+p.sig.n+' trades '+pc(p.sig.avg)+' | CONTROL '+p.ctl.n+' '+pc(p.ctl.avg)+' | months '+p.win+'/'+p.months+(p.ok?' ok':' no ('+p.why.join(', ')+')'));
+    if(r.logs&&r.logs.length)L.push('  log: '+r.logs.join(' | '));
     L.push('  -> '+(r.res.pass?'PASS':'no')+(r.res.notes&&r.res.notes.length?' | '+r.res.notes.join(' | '):''));
   }
   return L.join('\n');
@@ -464,7 +594,7 @@ $('btnCopyAll').onclick=()=>copyText(report(all()));
 $('btnAll').onclick=()=>{all().forEach(t=>off[t.id]=false);LS.set('lab:off',off);render()};
 $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off);render()};
 
-$('btnDl').onclick=download;$('btnRun').onclick=run;
+$('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=run;
 render();refreshStatus();
 </script>
 </body>
