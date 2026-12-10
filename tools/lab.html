@@ -406,6 +406,73 @@ const T_ELL=function(H,D,log){
   const fr=rows.filter(x=>x.far);L.push(' far targets hidden today: '+fr.length+' counts; price reached them '+pct(mean(fr,'fh'))+' (random levels '+pct(mean(fr,'fb'))+')');
   return {parts:[],info:true,pass:false,notes:[],lines:L};
 };
+const T_ELL2=function(H,D,log){
+  const E=H.EWE,rsiCalc=H.rsiCalc;
+  if(!E||!rsiCalc)throw new Error('Could not load the Elliott engine (js/22-elliott-auto.js). Open Lab from the app site.');
+  const LOOK=48,HD=12,WIN=1000,NR=20,MAXP=40,VIEW=182,COST=H.COST||0.002;
+  let seed=11;const rand=()=>(seed=(seed*48271)%2147483647)/2147483647;
+  const count=b=>{
+    const iv=b[b.length-1].t-b[b.length-2].t,hb=E.htf(b,E.hk(iv));let ht=null;
+    if(hb.length>=80){const t=E.run(hb,{rsi:rsiCalc(hb,14)}).counts[0];if(t)ht={dir:t.dir,score:t.score,next:t.next.curDir}}
+    return E.run(b,{rsi:rsiCalc(b,14),span:VIEW*1.3,htf:ht});
+  };
+  const touch=(bars,i,lvl,dir,atr)=>{
+    for(let j=i+1;j<Math.min(bars.length,i+1+LOOK);j++){if(dir>0?bars[j].h>=lvl:bars[j].l<=lvl)return j}return -1};
+  /* long trade: buy next open, stop at the failure line, sell at the target, or after LOOK candles. Stop wins if both are in one candle */
+  const trade=(bars,i,stop,tgt)=>{
+    if(i+2>=bars.length)return null;const buy=bars[i+1].o;if(!(stop>0)||!(stop<buy)||!(tgt>buy))return null;
+    let ex=null;const end=Math.min(bars.length-1,i+LOOK);
+    for(let j=i+1;j<=end;j++){const b=bars[j];
+      if(b.l<=stop){ex=Math.min(b.o,stop);break}
+      if(b.h>=tgt){ex=tgt;break}
+      if(j===end)ex=b.c}
+    return ex==null?null:(ex*(1-COST))/(buy*(1+COST))-1};
+  const coins=D.main.concat(D.ex),rows=[];let tried=0;
+  coins.forEach((cn,ci)=>{
+    const bars=cn.bars,A=cn.A,ci0=bars.findIndex(b=>b.t>=D.cut),cut=ci0<0?bars.length:ci0;
+    if(bars.length<330)return;
+    const STEP=Math.max(3,Math.ceil((bars.length-LOOK-250)/MAXP));
+    for(let i=250;i<bars.length-LOOK;i+=STEP){
+      tried++;let r;try{r=count(bars.slice(Math.max(0,i+1-WIN),i+1))}catch(e){continue}
+      const c=r.counts&&r.counts[0],nx=c&&c.next;if(!nx||!nx.legs.length||!nx.inv)continue;
+      const cur=bars[i].c,a=A[i],un=i>=cut,lo=un?cut:250,hi=un?bars.length-LOOK-1:cut-LOOK-1;
+      if(hi<=lo)continue;
+      const tgt=nx.legs[0].p,inv=nx.inv.p,dir=tgt>cur?1:-1,idir=inv>cur?1:-1;
+      const row={un,key:c.kind+'-'+c.phase+(c.combo?' WXY':''),score:c.score,prov:!!c.pts[c.pts.length-1].prov,
+        right:(bars[i+HD].c-cur)*dir>0?1:0,up:bars[i+HD].c>cur?1:0,dir,
+        th:touch(bars,i,tgt,dir,a)>=0?1:0,ih:touch(bars,i,inv,idir,a)>=0?1:0};
+      let tb=0,ib=0;
+      for(let k=0;k<NR;k++){const j=lo+Math.floor(rand()*(hi-lo));
+        tb+=touch(bars,j,bars[j].c+(tgt-cur)/a*A[j],dir,A[j])>=0?1:0;
+        ib+=touch(bars,j,bars[j].c+(inv-cur)/a*A[j],idir,A[j])>=0?1:0}
+      row.tb=tb/NR;row.ib=ib/NR;
+      if(dir>0&&inv<cur){
+        row.tr=trade(bars,i,inv,tgt);
+        if(row.tr!=null){let s=0,q=0;
+          for(let k=0;k<NR;k++){const j=lo+Math.floor(rand()*(hi-lo));if(j+2>=bars.length)continue;const by=bars[j+1].o,x=trade(bars,j,by-(cur-inv)/a*A[j],by+(tgt-cur)/a*A[j]);if(x!=null){s+=x;q++}}
+          row.cr=q?s/q:null}}
+      rows.push(row);
+    }
+    H.progress((ci+1)/coins.length);
+  });
+  const pct=x=>x==null?'  - ':(100*x).toFixed(0).padStart(3)+'%';
+  const pc=x=>x==null?'   - ':((x>=0?'+':'')+(x*100).toFixed(2)+'%');
+  const mean=(a,k)=>{const w=a.filter(x=>x[k]!=null);return w.length?w.reduce((s,x)=>s+x[k],0)/w.length:null};
+  const dirL=a=>{if(!a.length)return'no cases';const n=a.length,pu=a.reduce((s,x)=>s+(x.dir>0),0)/n,bu=mean(a,'up'),ch=pu*bu+(1-pu)*(1-bu);
+    return 'n='+String(n).padEnd(4)+' direction right '+pct(mean(a,'right'))+' (chance '+pct(ch)+', ±'+(196*Math.sqrt(.25/n)).toFixed(0)+'%) | target reached '+pct(mean(a,'th'))+' (random '+pct(mean(a,'tb'))+')'};
+  const L=[];
+  L.push(rows.length+' predictions of '+tried+' tried, '+coins.length+' coins. Look-ahead '+LOOK+' candles.');
+  L.push('','1) THE FAILURE LINE: price touches it within '+LOOK+' candles (lower than random = it protects)');
+  const ih=a=>a.length?'n='+String(a.length).padEnd(4)+' touched '+pct(mean(a,'ih'))+' (random line '+pct(mean(a,'ib'))+')':'no cases';
+  L.push(' all     '+ih(rows),' unseen  '+ih(rows.filter(x=>x.un)));
+  L.push('','2) CLEAN vs LOOSE COUNTS (score)');
+  [['score 75+',x=>x.score>=75],['score 62-75',x=>x.score>=62&&x.score<75],['score <62',x=>x.score<62]].forEach(([l,f])=>L.push(' '+l.padEnd(12)+' '+dirL(rows.filter(f))));
+  L.push('','3) LONG TRADE: buy next candle, stop = failure line, sell at first target (only counts that expect UP)');
+  const tl=a=>{const w=a.filter(x=>x.tr!=null);if(!w.length)return'no trades';return 'n='+String(w.length).padEnd(4)+' avg '+pc(mean(w,'tr'))+' (control '+pc(mean(w,'cr'))+') won '+pct(w.filter(x=>x.tr>0).length/w.length)};
+  L.push(' all      '+tl(rows),' unseen   '+tl(rows.filter(x=>x.un)),' score 75+ '+tl(rows.filter(x=>x.score>=75)));
+  for(const k of[...new Set(rows.map(x=>x.key))].sort()){const a=rows.filter(x=>x.key===k&&x.tr!=null);if(a.length>=15)L.push(' '+k.padEnd(12)+' '+tl(a))}
+  return {parts:[],info:true,pass:false,notes:[],lines:L};
+};
 const BUILTIN=[
   {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
   {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
@@ -416,7 +483,8 @@ const BUILTIN=[
   {id:'btcg',name:'7 · Pro + BTC gate',desc:'The Pro button rules, but buy only while BTC is above its 200-day average. Control = Pro as it is now.',fn:T_BTCG},
   {id:'ext',name:'8 · Pro + no extended buys',desc:'The Pro button rules, but no buy when price is more than 2 ATR above its 20 average (stops buying tops). Control = Pro as it is now.',fn:T_EXT},
   {id:'trl',name:'9 · Pro + wider trailing stop',desc:'The Pro button rules, but the trailing stop sits 4 ATR below the high instead of 3 (fewer sells at the bottom). Control = Pro as it is now.',fn:T_TRL},
-  {id:'ell',name:'10 · Elliott ideas (info only)',desc:'Tests the Elliott tool: exact target vs zone, ABC vs WXY, bigger chart, the move after the next. Slow: tick only this one. No pass/no: it prints numbers.',fn:T_ELL}
+  {id:'ell',name:'10 · Elliott ideas (info only)',desc:'Tests the Elliott tool: exact target vs zone, ABC vs WXY, bigger chart, the move after the next. Slow: tick only this one. No pass/no: it prints numbers.',fn:T_ELL},
+  {id:'ell2',name:'11 · Elliott: failure line, clean counts, long trade (info only)',desc:'Does the failure line protect better than a random line? Do clean counts do better? Does buying a pullback with that stop make money? Slow: tick only this one.',fn:T_ELL2}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
 
 /* ================= WORKER ================= */
@@ -611,7 +679,7 @@ async function downloadExtra(){
 }
 
 /* ================= TEST LIST ================= */
-let customs=LS.get('lab:custom',[]),off=LS.get('lab:off',{}),results=LS.get('lab:res',{});if(off.ell===undefined)off.ell=true;   /* the Elliott test is slow: off until you tick it */
+let customs=LS.get('lab:custom',[]),off=LS.get('lab:off',{}),results=LS.get('lab:res',{});if(off.ell===undefined)off.ell=true;if(off.ell2===undefined)off.ell2=true;   /* the Elliott test is slow: off until you tick it */
 const all=()=>[...BUILTIN,...customs.map(c=>({...c,custom:true}))];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
