@@ -193,6 +193,7 @@ function render(d,live){
   CUR=live?null:d;cx.save();cx.strokeStyle=cx.fillStyle=d.c;cx.lineWidth=d.w||1;cx.setLineDash(d.ds?[7,5]:[]);
   if(d.dl&&P.length>1){poly(P.slice(0,-1));cx.setLineDash([6,5]);poly(P.slice(-2))}else if(P.length<T.n)poly(P);else R[d.k](P,d);
   if(LBL[d.k]){cx.setLineDash([]);plabels(P,d.lb||LBL[d.k],d.c)}
+  if(d.tags&&!live)d.tags.forEach(p=>{const y=Y(p);if(y!=null)AX.push([y,p,d.c])});   /* prices shown as tags on the right price bar */
   cx.restore();CUR=null;
   if(!live)P.forEach((p,i)=>ANCH.push({d,i,x:p.x,y:p.y}));
   if(live||d===SEL||d===HOV)P.forEach(p=>{cx.beginPath();cx.arc(p.x,p.y,d===SEL||live?4.5:3.5,0,7);cx.fillStyle=BGC();cx.fill();cx.lineWidth=1.5;cx.strokeStyle=d.c;cx.stroke()});
