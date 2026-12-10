@@ -443,7 +443,7 @@ function voteRow(c){                              /* direction is only called wh
   const v=c.vote,K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let out;
   const a=v&&v.d?(v.d>0?'▲':'▼'):'';
   if(!v||!v.d)out='<b class="fit w">No direction call</b>: no level ahead of price';
-  else if(v.label==='confirmed')out=`<b class="fit g">Direction confirmed ${a}</b>: ${v.ok.join(', ')}`;
+  else if(v.label==='confirmed')out=`<b class="fit g">Trend agrees ${a}</b>: ${v.ok.join(', ')}`;
   else if(v.label==='lean')out=`<b class="fit a">Leaning ${a}</b> (${v.yes} of ${v.total} checks agree): ${v.miss.join(', ')}`;
   else out=`<b class="fit w">No direction call</b>: ${v.miss.join(', ')}`;
   if(b&&b.n>=30&&b.chance-b.right>1.5*b.moe&&b.h1<b.chance&&b.h2<b.chance&&v&&v.d)out+=`<br><b class="fit w">Past tests:</b> at this stage price went the other way ${Math.round(100-b.right)}% of the time (${b.n} cases). Expect ${v.d>0?'▼':'▲'} more than ${a}`;
@@ -457,20 +457,27 @@ function panelDetail(){
     sc=c.scale[0].toUpperCase()+c.scale.slice(1);
   let r2='';
   if(EW.next){const n=c.next;
-    const parts=n.legs.map((g,j)=>`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${pr(g.p)}</b>`);
+    const parts=n.legs.map((g,j)=>{const r=j?null:tRng(g.p);return`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${r?rngT(r):pr(g.p)}</b>`});
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
 function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;i++){const b=BARS[i],q=BARS[i-1].c;a+=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));c++}return c?a/c:0}
 function lvP(arr,ks,k){if(k<=0)return 100;if(k>ks[ks.length-1])return 0;if(k<=ks[0])return 100-(100-arr[0])*k/ks[0];let i=1;while(ks[i]<k)i++;const t=(k-ks[i-1])/(ks[i]-ks[i-1]);return arr[i-1]+(arr[i]-arr[i-1])*t}
 const lvT=p=>p<1?'under 1%':Math.round(p)+'%';
+/* target shown as a narrow range: target ± half an ATR, because price rarely hits one exact number */
+function tRng(p){const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;const lo=p-a/2,hi=p+a/2,near=p>cur?lo:hi;return{lo,hi,k:Math.max(0,(near-cur)*(p>cur?1:-1))/a}}
+const rngT=r=>`${pr(r.lo)} – ${pr(r.hi)}`;
+/* only what held in old AND unseen tests, after matching momentum and volatility: 1h and 1d only */
+function waveNote(c){if(c.kind!=='impulse'||(IV!==36e5&&IV!==864e5))return'';
+  if(c.phase==='5')return'<span style="opacity:.8">Past tests: in wave 5 the next moves are often <b>smaller than usual</b></span>';
+  if(c.phase==='3')return'<span style="opacity:.8">Past tests: in wave 3 price often <b>swings more than usual, both ways</b></span>';return''}
 function lvRow(c){                                  /* how often price reaches a level that far away: measured on past candles, no direction guess */
   const K=CAL(),L=K&&K.lv,n=c.next,a=atr14(),cur=BARS[BARS.length-1].c;
   if(!L||!a||!n)return'';
-  const one=(nm,p)=>{const k=Math.abs(p-cur)/a;return`${nm} ${pr(p)} (${k.toFixed(1)} ATR away): <b>${lvT(lvP(L.h12,L.ks,k))}</b> within 12 candles · <b>${lvT(lvP(L.h48,L.ks,k))}</b> within 48`};
-  const rows=[];if(n.legs.length)rows.push(one('Target',n.legs[0].p));if(n.inv)rows.push(one('Invalid level',n.inv.p));
+  const one=(nm,p,r)=>{const k=r?r.k:Math.abs(p-cur)/a;return`${nm} ${r?rngT(r):pr(p)} (${k.toFixed(1)} ATR away): <b>${lvT(lvP(L.h12,L.ks,k))}</b> within 12 candles · <b>${lvT(lvP(L.h48,L.ks,k))}</b> within 48`};
+  const rows=[];if(n.legs.length)rows.push(one('Target',n.legs[0].p,tRng(n.legs[0].p)));if(n.inv)rows.push(one('Invalid level',n.inv.p));
   return rows.length?`<div class="r2" style="opacity:.85">Chance price touches the level, from ${K.markets} past markets:<br>${rows.join('<br>')}</div>`:''}
 function calRow(c){                                /* direction: measured results of past predictions of this kind; never a promise */
   const K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];
@@ -506,11 +513,11 @@ function panel(){
   const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
   const rows=[voteRow(c)],more=[],vl=c.vote&&c.vote.label,ex=vl==='confirmed'||vl==='lean'?'Expected':'If the count is right';
   if(n.legs.length){const g=n.legs,d0=n.curDir>=0?'up':'down';
-    const z=n.zone;
-    rows.push(`<b>${ex}:</b> ${d0} to ${z?`zone <b>${pr(z.a)} – ${pr(z.b)}</b>${z.cp?` (first checkpoint ${pr(z.cp)})`:''}`:`<b>${pr(g[0].p)}</b>`}`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:''));
-    more.push(`First level is ${lvl(g[0].p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
+    const r=tRng(g[0].p),ch=r&&L?` <span style="opacity:.8">· reached within ${tf(12)} about <b>${lvT(lvP(L.h12,L.ks,r.k))}</b> of the time</span>`:'';
+    rows.push(`<b>${ex}:</b> ${d0} to <b>${r?rngT(r):pr(g[0].p)}</b>`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:'')+ch)}
   else rows.push(n.far?`<b>${ex}:</b> ${farTxt(c,n)}`:`<b>${ex}:</b> no clear level ahead of price`);
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
+  if(waveNote(c))rows.push(waveNote(c));
   if(c.draft)rows.push('<span style="color:#f23645">Choppy price: this is a rough count, not a signal</span>');
   if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
   if(c.relaxed)rows.push('<span style="opacity:.75">Relaxed count: short corrections allowed, check it by eye</span>');
