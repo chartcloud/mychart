@@ -414,9 +414,11 @@ function nextDr(c){
   const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;if(!n.legs.length&&!n.inv)return o;
   if(n.legs.length){
     const lb=[''],p=[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
-    n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(wl(c,g.l)+' · '+pr(g.p));at+=n.md});
+    const r0=tRng(n.legs[0].p),a0=at;
+    n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(wl(c,g.l)+' · '+(j||!r0?pr(g.p):rngT(r0)));at+=n.md});
     const up=n.curDir>=0;
-    if(n.zone)o.push(Object.assign(newD('box',[{t:lToT(n0+1),p:n.zone.a},{t:lToT(at),p:n.zone.b}]),{c:up?'#089981':'#f23645',w:1,au:'ewn'}));
+    /* the expected range as a box on the chart: from now until a bit after the first target time */
+    if(r0)o.push(Object.assign(newD('box',[{t:lToT(n0+1),p:r0.lo},{t:lToT(a0+Math.max(2,Math.round(n.md*.25))),p:r0.hi}]),{c:up?'#089981':'#f23645',w:1,au:'ewn'}));
     o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
   }
   if(n.inv){
@@ -468,7 +470,7 @@ function lvP(arr,ks,k){if(k<=0)return 100;if(k>ks[ks.length-1])return 0;if(k<=ks
 const lvT=p=>p<1?'under 1%':Math.round(p)+'%';
 /* target shown as a narrow range: target ± half an ATR, because price rarely hits one exact number */
 function tRng(p){const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;const lo=p-a/2,hi=p+a/2,near=p>cur?lo:hi;return{lo,hi,k:Math.max(0,(near-cur)*(p>cur?1:-1))/a}}
-const rngT=r=>`${pr(r.lo)} – ${pr(r.hi)}`;
+const rngT=r=>`${pr(r.lo)} – ${pr(r.hi)}`,rIn=r=>{const cur=BARS[BARS.length-1].c;return cur>=r.lo&&cur<=r.hi};
 /* only what held in old AND unseen tests, after matching momentum and volatility: 1h and 1d only */
 function waveNote(c){if(c.kind!=='impulse'||(IV!==36e5&&IV!==864e5))return'';
   if(c.phase==='5')return'<span style="opacity:.8">Past tests: in wave 5 the next moves are often <b>smaller than usual</b></span>';
@@ -476,7 +478,7 @@ function waveNote(c){if(c.kind!=='impulse'||(IV!==36e5&&IV!==864e5))return'';
 function lvRow(c){                                  /* how often price reaches a level that far away: measured on past candles, no direction guess */
   const K=CAL(),L=K&&K.lv,n=c.next,a=atr14(),cur=BARS[BARS.length-1].c;
   if(!L||!a||!n)return'';
-  const one=(nm,p,r)=>{const k=r?r.k:Math.abs(p-cur)/a;return`${nm} ${r?rngT(r):pr(p)} (${k.toFixed(1)} ATR away): <b>${lvT(lvP(L.h12,L.ks,k))}</b> within 12 candles · <b>${lvT(lvP(L.h48,L.ks,k))}</b> within 48`};
+  const one=(nm,p,r)=>{if(r&&rIn(r))return`${nm} ${rngT(r)}: <b>price is inside the range now</b>`;const k=r?r.k:Math.abs(p-cur)/a;return`${nm} ${r?rngT(r):pr(p)} (${k.toFixed(1)} ATR away): <b>${lvT(lvP(L.h12,L.ks,k))}</b> within 12 candles · <b>${lvT(lvP(L.h48,L.ks,k))}</b> within 48`};
   const rows=[];if(n.legs.length)rows.push(one('Target',n.legs[0].p,tRng(n.legs[0].p)));if(n.inv)rows.push(one('Invalid level',n.inv.p));
   return rows.length?`<div class="r2" style="opacity:.85">Chance price touches the level, from ${K.markets} past markets:<br>${rows.join('<br>')}</div>`:''}
 function calRow(c){                                /* direction: measured results of past predictions of this kind; never a promise */
@@ -513,7 +515,7 @@ function panel(){
   const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
   const rows=[voteRow(c)],more=[],vl=c.vote&&c.vote.label,ex=vl==='confirmed'||vl==='lean'?'Expected':'If the count is right';
   if(n.legs.length){const g=n.legs,d0=n.curDir>=0?'up':'down';
-    const r=tRng(g[0].p),ch=r&&L?` <span style="opacity:.8">· reached within ${tf(12)} about <b>${lvT(lvP(L.h12,L.ks,r.k))}</b> of the time</span>`:'';
+    const r=tRng(g[0].p),ch=r&&rIn(r)?' <span style="opacity:.8">· <b>price is inside the range now</b></span>':r&&L?` <span style="opacity:.8">· reached within ${tf(12)} about <b>${lvT(lvP(L.h12,L.ks,r.k))}</b> of the time</span>`:'';
     rows.push(`<b>${ex}:</b> ${d0} to <b>${r?rngT(r):pr(g[0].p)}</b>`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:'')+ch)}
   else rows.push(n.far?`<b>${ex}:</b> ${farTxt(c,n)}`:`<b>${ex}:</b> no clear level ahead of price`);
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}

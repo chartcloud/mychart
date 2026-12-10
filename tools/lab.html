@@ -108,6 +108,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     <div class="mini"><button class="s" id="btnAll">All</button><button class="s" id="btnNone">None</button><button class="s" id="btnCopyAll">Copy all</button></div>
   </div>
   <div id="sum" class="sum"></div>
+  <div class="row" id="tfRow" style="margin-top:6px;flex-wrap:wrap;gap:10px;align-items:center"><span class="f" style="margin:0">Run on:</span></div>
   <div class="msg" id="runMsg"></div>
 </section>
 
@@ -729,51 +730,62 @@ $('list').addEventListener('click',e=>{
   const ed=g('edit'),dl=g('del'),cp=g('copy');
   if(ed)openDlg(ed);
   if(cp){const t=all().find(x=>x.id===cp);if(t&&results[t.id])copyText(report([t]));else $('runMsg').textContent='Run this test first.'}
-  if(dl&&confirm('Delete this test?')){customs=customs.filter(c=>c.id!==dl);LS.set('lab:custom',customs);delete results[dl];LS.set('lab:res',results);render()}
+  if(dl&&confirm('Delete this test?')){customs=customs.filter(c=>c.id!==dl);LS.set('lab:custom',customs);delete results[dl];dropM([dl]);LS.set('lab:res',results);render()}
 });
 
 /* ================= RUN ================= */
 let workers=[],running=false;
-async function loadData(){
-  const meta=await kvGet(MK());if(!meta)throw new Error('Download data first');
+async function loadData(tf){
+  const meta=await kvGet(TFN[tf][1]);if(!meta)throw new Error('No '+TFN[tf][2]+' data. Download it first');
   const N=+$('selMain').value,M=+$('selEx').value;
-  const get=async s=>{const o=await kvGet(PFX()+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
-  const btc=await get('BTCUSDT');if(!btc)throw new Error('No Bitcoin data');
+  const get=async s=>{const o=await kvGet(TFN[tf][0]+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
+  const btc=await get('BTCUSDT');if(!btc)throw new Error('No Bitcoin data ('+TFN[tf][2]+')');
   const main=(await Promise.all(meta.rank.slice(0,N).map(get))).filter(Boolean);
   const ex=(await Promise.all(meta.rank.slice(N,N+M).map(get))).filter(Boolean);
-  if(main.length<9)throw new Error('Need at least 9 main coins. Download more.');
+  if(main.length<9)throw new Error('Need at least 9 main coins ('+TFN[tf][2]+'). Download more.');
   const x=await kvGet('x:data');
   let spot=null;try{const r=await fetch('../js/25-spot.js',{cache:'no-store'});if(r.ok)spot=await r.text()}catch(e){}
   let ell=null,rsi=null;try{const r=await fetch('../js/22-elliott-auto.js',{cache:'no-store'});if(r.ok)ell=await r.text();const q=await fetch('../js/05-indicator-math.js',{cache:'no-store'});if(q.ok)rsi=await q.text()}catch(e){}
   return {btc,main,ex,x:x||null,spot,ell,rsi};
 }
+/* several timeframes in one run: every test x timeframe gets its own worker, a few at a time */
+const TFS=Object.keys(TFN);let tfsOn=LS.get('lab:tfs',[]),mres=LS.get('lab:mres',{}),mst=LS.get('lab:mst',{}),lastTfs=LS.get('lab:last',[]);
+function tfRow(){$('tfRow').innerHTML='<span class="f" style="margin:0">Run on:</span>'+TFS.map(t=>'<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" data-tf="'+t+'" '+(tfsOn.includes(t)?'checked':'')+'>'+TFN[t][2]+'</label>').join('')+'<span class="f" style="margin:0;opacity:.7">(none ticked = the Candles setting)</span>'}
+$('tfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.tf;if(!t)return;tfsOn=e.target.checked?[...new Set([...tfsOn,t])]:tfsOn.filter(x=>x!==t);LS.set('lab:tfs',tfsOn)});
+function dropM(ids){for(const tf in mres)ids.forEach(i=>delete mres[tf][i]);LS.set('lab:mres',mres)}
+async function statusOf(tf){const meta=await kvGet(TFN[tf][1]),b=await kvGet(TFN[tf][0]+'BTCUSDT');if(!meta||!b||!b.buf)return'no data';
+  return'Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC'}
 async function run(){
   if(running||busy)return;
   const tests=all().filter(t=>!off[t.id]);
   if(!tests.length){$('runMsg').textContent='Tick at least one test.';return}
+  const tfs=TFS.filter(t=>tfsOn.includes(t));if(!tfs.length)tfs.push(TF());
   running=true;$('btnRun').disabled=true;$('btnStop').disabled=false;
   const msg=$('runMsg');msg.textContent='Loading data…';
-  let data;
-  try{data=await loadData()}catch(e){msg.textContent=e.message;running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;return}
-  msg.textContent='Running '+tests.length+' test'+(tests.length>1?'s':'')+' in parallel…';
-  const t0=performance.now();
-  await Promise.all(tests.map(t=>new Promise(done=>{
-    const card=$('c-'+t.id),bar=card.querySelector('.bar'),fill=bar.firstElementChild,st=card.querySelector('.st');
-    bar.style.display='block';fill.style.width='3%';st.innerHTML='<span class="pill run">running</span>';
+  const DATA={};
+  try{for(const tf of tfs){DATA[tf]=await loadData(tf);mst[tf]=await statusOf(tf)}}catch(e){msg.textContent=e.message;running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;return}
+  const jobs=[];tests.forEach(t=>tfs.forEach(tf=>jobs.push({t,tf})));
+  msg.textContent='Running '+tests.length+' test'+(tests.length>1?'s':'')+' on '+tfs.map(x=>TFN[x][2]).join(', ')+'…';
+  const t0=performance.now(),prog={},left={};
+  tests.forEach(t=>{const card=$('c-'+t.id);card.querySelector('.bar').style.display='block';card.querySelector('.bar').firstElementChild.style.width='3%';card.querySelector('.st').innerHTML='<span class="pill run">running</span>';prog[t.id]={};left[t.id]=tfs.length});
+  const show=id=>{const v=Object.values(prog[id]),p=v.reduce((a,b)=>a+b,0)/tfs.length;$('c-'+id).querySelector('.bar').firstElementChild.style.width=Math.max(3,Math.min(99,p*100))+'%'};
+  const one=({t,tf})=>new Promise(done=>{
     const lg=[];const w=new Worker(WORKER_URL);workers.push(w);const s0=performance.now();
-    const fin=(rec)=>{bar.style.display='none';if(rec){results[t.id]=rec;LS.set('lab:res',results)}try{w.terminate()}catch(e){}done()};
-    w.onmessage=e=>{
-      const m=e.data;
-      if(m.type==='p')fill.style.width=Math.max(3,Math.min(99,m.p*100))+'%';
+    const fin=rec=>{(mres[tf]=mres[tf]||{})[t.id]=rec;prog[t.id][tf]=1;show(t.id);
+      if(!--left[t.id])$('c-'+t.id).querySelector('.bar').style.display='none';try{w.terminate()}catch(e){}done()};
+    w.onmessage=e=>{const m=e.data;
+      if(m.type==='p'){prog[t.id][tf]=m.p;show(t.id)}
       else if(m.type==='log')lg.push(m.m);
       else if(m.type==='done')fin({res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:lg});
-      else if(m.type==='err')fin({err:m.m,at:Date.now(),sec:0});
-    };
+      else if(m.type==='err')fin({err:m.m,at:Date.now(),sec:0})};
     w.onerror=e=>fin({err:e.message||'worker error',at:Date.now(),sec:0});
-    w.postMessage({src:t.src,data});
-  })));
+    w.postMessage({src:t.src,data:DATA[tf]})});
+  await pool(jobs,Math.max(2,Math.min(jobs.length,(navigator.hardwareConcurrency||4)-1)),one);
+  if(!running)return;
+  const main=tfs.includes(TF())?TF():tfs[0];tests.forEach(t=>{const r=mres[main]&&mres[main][t.id];if(r)results[t.id]=r});
+  lastTfs=tfs;LS.set('lab:last',lastTfs);LS.set('lab:mres',mres);LS.set('lab:mst',mst);LS.set('lab:res',results);
   workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;
-  msg.textContent='Finished in '+((performance.now()-t0)/1000).toFixed(1)+' s.';
+  msg.textContent='Finished '+tfs.length+' timeframe'+(tfs.length>1?'s':'')+' in '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(tfs.length>1?' Cards show '+TFN[main][2]+'. Copy gives all timeframes.':'');
   render();
 }
 $('btnStop').onclick=()=>{workers.forEach(w=>w.terminate());workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;$('runMsg').textContent='Stopped.';render()};
@@ -789,13 +801,13 @@ $('btnDelSel').onclick=()=>{
   const ids=customs.filter(c=>!off[c.id]).map(c=>c.id);
   if(!ids.length){alert('No ticked tests of yours. Tick the ones to delete first (built-in tests 1 to 9 are never deleted).');return}
   if(!confirm('Delete '+ids.length+' ticked test(s) of yours?'))return;
-  customs=customs.filter(c=>!ids.includes(c.id));ids.forEach(i=>{delete results[i];delete off[i]});
+  customs=customs.filter(c=>!ids.includes(c.id));ids.forEach(i=>{delete results[i];delete off[i]});dropM(ids);
   LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
 };
 $('btnDelAll').onclick=()=>{
   if(!customs.length){alert('You have no tests of your own.');return}
   if(!confirm('Delete all '+customs.length+' tests you added? Built-in tests 1 to 9 stay.'))return;
-  customs.forEach(c=>{delete results[c.id];delete off[c.id]});customs=[];
+  dropM(customs.map(c=>c.id));customs.forEach(c=>{delete results[c.id];delete off[c.id]});customs=[];
   LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
 };
 $('btnOpt').onclick=()=>{$('optErr').textContent='';$('optDlg').showModal();setTimeout(()=>$('optTxt').focus(),50)};
@@ -817,16 +829,21 @@ $('dCancel').onclick=()=>$('dlg').close();
 $('dSave').onclick=()=>{
   const name=$('dName').value.trim()||('Test '+(customs.length+1)),src=$('dCode').value.trim();
   try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){$('dErr').textContent='Code error: '+e.message;return}
-  if(editing){const c=customs.find(x=>x.id===editing);c.name=name;c.src=src;delete results[editing]}
+  if(editing){const c=customs.find(x=>x.id===editing);c.name=name;c.src=src;delete results[editing];dropM([editing])}
   else customs.push({id:'u'+Date.now().toString(36),name,src,desc:'Your own test'});
   LS.set('lab:custom',customs);LS.set('lab:res',results);$('dlg').close();render();
 };
 
 /* ================= COPY ================= */
 function report(list){
-  const L=['LAB RESULTS | '+TF()+' | after costs | '+$('dataStatus').textContent];
+  const tfs=lastTfs.filter(tf=>mres[tf]&&list.some(t=>mres[tf][t.id]));
+  if(!tfs.length)return reportTF(list,TF(),results,$('dataStatus').textContent);
+  return tfs.map(tf=>reportTF(list,tf,mres[tf],mst[tf]||'')).join('\n\n');
+}
+function reportTF(list,tf,RS,stat){
+  const L=['LAB RESULTS | '+tf+' | after costs | '+stat];
   for(const t of list){
-    const r=results[t.id];if(!r)continue;
+    const r=RS[t.id];if(!r)continue;
     L.push('','== '+t.name+' ==');
     if(r.err){L.push('error: '+r.err);continue}
     if(r.res.lines){L.push(...r.res.lines);continue}
@@ -849,7 +866,7 @@ $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off)
 
 $('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus()};
 $('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=run;
-render();refreshStatus();
+tfRow();render();refreshStatus();
 </script>
 </body>
 </html>
