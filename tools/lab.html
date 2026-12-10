@@ -349,6 +349,63 @@ const T_TRL=function(H,D,log){
   };
   return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
 };
+const T_ELL=function(H,D,log){
+  const E=H.EWE,rsiCalc=H.rsiCalc;
+  if(!E||!rsiCalc)throw new Error('Could not load the Elliott engine (js/22-elliott-auto.js). Open Lab from the app site.');
+  const LOOK=48,HD=12,WIN=1000,NR=20,MAXP=40,SL=[0,.5,1],VIEW=182;
+  let seed=7;const rand=()=>(seed=(seed*48271)%2147483647)/2147483647;
+  const count=b=>{
+    const iv=b[b.length-1].t-b[b.length-2].t,hb=E.htf(b,E.hk(iv));let ht=null;
+    if(hb.length>=80){const t=E.run(hb,{rsi:rsiCalc(hb,14)}).counts[0];if(t)ht={dir:t.dir,score:t.score,next:t.next.curDir}}
+    return E.run(b,{rsi:rsiCalc(b,14),span:VIEW*1.3,htf:ht});
+  };
+  const touch=(bars,i,lvl,dir,slack,atr)=>{const t=lvl-dir*slack*atr;
+    for(let j=i+1;j<Math.min(bars.length,i+1+LOOK);j++){if(dir>0?bars[j].h>=t:bars[j].l<=t)return j}return -1};
+  const coins=D.main.concat(D.ex),rows=[];let tried=0;
+  coins.forEach((cn,ci)=>{
+    const bars=cn.bars,A=cn.A,ci0=bars.findIndex(b=>b.t>=D.cut),cut=ci0<0?bars.length:ci0;
+    if(bars.length<400)return;
+    const STEP=Math.max(3,Math.ceil((bars.length-LOOK-250)/MAXP));
+    for(let i=250;i<bars.length-LOOK;i+=STEP){
+      tried++;let r;try{r=count(bars.slice(Math.max(0,i+1-WIN),i+1))}catch(e){continue}
+      const c=r.counts&&r.counts[0],nx=c&&c.next;if(!nx)continue;
+      const cur=bars[i].c,a=A[i],un=i>=cut,lo=un?cut:250,hi=un?bars.length-LOOK-1:cut-LOOK-1;
+      const ctl=(p,dir,sl)=>{if(hi<=lo)return null;let q=0;for(let k=0;k<NR;k++){const j=lo+Math.floor(rand()*(hi-lo));q+=touch(bars,j,bars[j].c+(p-cur)/a*A[j],dir,sl,A[j])>=0?1:0}return q/NR};
+      const row={un,key:c.kind+'-'+c.phase,combo:!!c.combo,
+        big:!c.vote?'none':c.vote.ok.includes('bigger chart')?'agrees':c.vote.miss.includes('bigger chart disagrees')?'disagrees':'none'};
+      if(nx.legs.length){
+        const p=nx.legs[0].p,dir=p>cur?1:-1;row.dir=dir;row.up=bars[i+HD].c>cur?1:0;row.right=(bars[i+HD].c-cur)*dir>0?1:0;
+        SL.forEach(s=>{row['h'+s]=touch(bars,i,p,dir,s,a)>=0?1:0;row['b'+s]=ctl(p,dir,s)});
+        row.has2=nx.legs.length>1?1:0;
+        if(nx.legs.length>1&&row.h0){const j1=touch(bars,i,p,dir,0,a),p2=nx.legs[1].p,d2=p2>p?1:-1;
+          let hit=0;for(let j=j1+1;j<Math.min(bars.length,j1+1+LOOK);j++){if(d2>0?bars[j].h>=p2:bars[j].l<=p2){hit=1;break}}row.h2=hit}
+      }
+      if(nx.far){const p=nx.far.p,dir=p>cur?1:-1;row.far=1;row.fh=touch(bars,i,p,dir,0,a)>=0?1:0;row.fb=ctl(p,dir,0)}
+      rows.push(row);
+    }
+    H.progress((ci+1)/coins.length);
+  });
+  const pct=x=>x==null?'  - ':(100*x).toFixed(0).padStart(3)+'%';
+  const mean=(a,k)=>{const w=a.filter(x=>x[k]!=null);return w.length?w.reduce((s,x)=>s+x[k],0)/w.length:null};
+  const dirLine=a=>{const w=a.filter(x=>x.right!=null);if(!w.length)return'no cases';const n=w.length,pu=w.reduce((s,x)=>s+(x.dir>0),0)/n,bu=mean(w,'up'),ch=pu*bu+(1-pu)*(1-bu);
+    return 'n='+String(n).padEnd(4)+' direction right '+pct(mean(w,'right'))+' (chance '+pct(ch)+', ±'+(196*Math.sqrt(.25/n)).toFixed(0)+'%)'};
+  const zone=(a,short)=>{const w=a.filter(x=>x.h0!=null);if(!w.length)return'no cases';
+    return short?'n='+String(w.length).padEnd(4)+' zone 0.5ATR '+pct(mean(w,'h0.5'))+' (random '+pct(mean(w,'b0.5'))+')'
+      :'n='+String(w.length).padEnd(4)+' exact '+pct(mean(w,'h0'))+' (random '+pct(mean(w,'b0'))+')  zone 0.5ATR '+pct(mean(w,'h0.5'))+' (random '+pct(mean(w,'b0.5'))+')  zone 1ATR '+pct(mean(w,'h1'))+' (random '+pct(mean(w,'b1'))+')'};
+  const L=[];
+  L.push(rows.length+' predictions of '+tried+' tried, '+coins.length+' coins. Look-ahead '+LOOK+' candles (direction: '+HD+').');
+  L.push('','1) EXACT PRICE vs ZONE: how often price reaches the first target (zone = within X candle-ranges of it)');
+  L.push(' all     '+zone(rows),' unseen  '+zone(rows.filter(x=>x.un)));
+  L.push('','2) ABC vs WXY (same phase, split by shape)');
+  for(const k of[...new Set(rows.map(x=>x.key))].sort())for(const cb of[false,true]){const a=rows.filter(x=>x.key===k&&x.combo===cb);if(a.length>=15&&(cb||!k.startsWith('impulse')))L.push(' '+(k+(cb?' WXY':'')).padEnd(14)+' '+dirLine(a)+' | '+zone(a,1))}
+  L.push('','3) BIGGER CHART (does agreement help?)');
+  for(const b of['agrees','disagrees','none']){const a=rows.filter(x=>x.big===b);L.push(' '+b.padEnd(10)+' '+dirLine(a)+' | '+zone(a,1))}
+  L.push('','4) THE MOVE AFTER THE NEXT');
+  const n1=rows.filter(x=>x.h0!=null),n2=n1.filter(x=>x.has2);
+  L.push(' second target shown today in '+pct(n2.length/Math.max(1,n1.length))+' of counts; of those, reached after the first one was reached: '+pct(mean(n2.filter(x=>x.h0),'h2'))+' (n='+n2.filter(x=>x.h0).length+')');
+  const fr=rows.filter(x=>x.far);L.push(' far targets hidden today: '+fr.length+' counts; price reached them '+pct(mean(fr,'fh'))+' (random levels '+pct(mean(fr,'fb'))+')');
+  return {parts:[],info:true,pass:false,notes:[],lines:L};
+};
 const BUILTIN=[
   {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
   {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
@@ -358,7 +415,8 @@ const BUILTIN=[
   {id:'stb',name:'6 · Stablecoin inflow',desc:'Stablecoin supply grew fast over 30 days (top 30% of the last year). Buy all coins.',fn:T_STB},
   {id:'btcg',name:'7 · Pro + BTC gate',desc:'The Pro button rules, but buy only while BTC is above its 200-day average. Control = Pro as it is now.',fn:T_BTCG},
   {id:'ext',name:'8 · Pro + no extended buys',desc:'The Pro button rules, but no buy when price is more than 2 ATR above its 20 average (stops buying tops). Control = Pro as it is now.',fn:T_EXT},
-  {id:'trl',name:'9 · Pro + wider trailing stop',desc:'The Pro button rules, but the trailing stop sits 4 ATR below the high instead of 3 (fewer sells at the bottom). Control = Pro as it is now.',fn:T_TRL}
+  {id:'trl',name:'9 · Pro + wider trailing stop',desc:'The Pro button rules, but the trailing stop sits 4 ATR below the high instead of 3 (fewer sells at the bottom). Control = Pro as it is now.',fn:T_TRL},
+  {id:'ell',name:'10 · Elliott ideas (info only)',desc:'Tests the Elliott tool: exact target vs zone, ABC vs WXY, bigger chart, the move after the next. Slow: tick only this one. No pass/no: it prints numbers.',fn:T_ELL}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
 
 /* ================= WORKER ================= */
@@ -408,6 +466,8 @@ function workerMain(){
       const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
       D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
       if(data.spot){try{H.SPOT=new Function(data.spot+'\nreturn SPOT;')()}catch(e){}}
+      if(data.ell){try{H.EWE=new Function(data.ell+'\nreturn EWE;')()}catch(e){}}
+      if(data.rsi){try{H.rsiCalc=new Function(data.rsi+';return rsiCalc')()}catch(e){}}
       const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
       if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
       const fn=new Function('return ('+src+')')();
@@ -551,7 +611,7 @@ async function downloadExtra(){
 }
 
 /* ================= TEST LIST ================= */
-let customs=LS.get('lab:custom',[]),off=LS.get('lab:off',{}),results=LS.get('lab:res',{});
+let customs=LS.get('lab:custom',[]),off=LS.get('lab:off',{}),results=LS.get('lab:res',{});if(off.ell===undefined)off.ell=true;   /* the Elliott test is slow: off until you tick it */
 const all=()=>[...BUILTIN,...customs.map(c=>({...c,custom:true}))];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
@@ -559,6 +619,7 @@ const cls=v=>v>0?'pos':v<0?'neg':'';
 function resHTML(r){
   if(!r)return '<div class="why">Not run yet.</div>';
   if(r.err)return '<div class="res neg">Error: '+esc(r.err)+'</div>';
+  if(r.res.lines)return '<div class="res"><pre style="max-height:none">'+esc(r.res.lines.join('\n'))+'</pre><div class="why">Ran in '+(r.sec).toFixed(1)+' s · '+new Date(r.at).toLocaleString()+'</div></div>';
   let h='<div class="res">';
   h+=r.res.parts.map(p=>'<div class="part"><div class="l">'+p.label+'<span class="h">'+(p.ok?'✓ ok':'✗ no')+'</span></div>'+
     '<div class="v"><span class="h">Signal · '+p.sig.n+' trades</span><b class="'+cls(p.sig.avg)+'">'+pc(p.sig.avg)+'</b></div>'+
@@ -571,17 +632,17 @@ function resHTML(r){
   return h;
 }
 function chips(r){
-  if(!r||r.err)return '';
+  if(!r||r.err||r.res.lines)return '';
   return '<div class="chips">'+r.res.parts.map(p=>'<div class="chip '+(p.ok?'ok':'no')+'"><span class="cl">'+(p.ok?'✓ ':'✗ ')+p.label.split(' ')[0]+'</span><b class="'+cls(p.sig.avg)+'">'+(p.sig.n?pc(p.sig.avg):'–')+'</b><span class="cs">control '+pc(p.ctl.avg)+' · '+p.sig.n+' trades</span></div>').join('')+'</div>';
 }
 function updCount(){const n=all().filter(t=>!off[t.id]).length;$('btnRun').textContent='▶ Run ('+n+')'}
 function render(){
   const L=all();let np=0,nn=0,nr=0;
-  L.forEach(t=>{const r=results[t.id];if(!r)nr++;else if(!r.err&&r.res.pass)np++;else nn++});
+  L.forEach(t=>{const r=results[t.id];if(!r)nr++;else if(!r.err&&r.res.lines){}else if(!r.err&&r.res.pass)np++;else nn++});
   $('sum').innerHTML='<span class="pill">'+L.length+' tests</span><span class="pill ok">'+np+' pass</span><span class="pill no">'+nn+' no</span><span class="pill">'+nr+' not run</span>';
   updCount();
   $('list').innerHTML=L.map(t=>{
-    const r=results[t.id],st=r?(r.err?'<span class="pill no">error</span>':r.res.pass?'<span class="pill ok">PASS</span>':'<span class="pill no">NO</span>'):'<span class="pill">not run</span>';
+    const r=results[t.id],st=r?(r.err?'<span class="pill no">error</span>':r.res.lines?'<span class="pill">done</span>':r.res.pass?'<span class="pill ok">PASS</span>':'<span class="pill no">NO</span>'):'<span class="pill">not run</span>';
     return '<section class="card test" id="c-'+t.id+'"><div class="th">'+
       '<label class="sw"><input type="checkbox" data-id="'+t.id+'" '+(off[t.id]?'':'checked')+'><i></i></label>'+
       '<div class="tt"><b>'+esc(t.name)+'</b>'+(t.desc?'<small>'+esc(t.desc)+'</small>':'')+'</div>'+
@@ -615,7 +676,8 @@ async function loadData(){
   if(main.length<9)throw new Error('Need at least 9 main coins. Download more.');
   const x=await kvGet('x:data');
   let spot=null;try{const r=await fetch('../js/25-spot.js',{cache:'no-store'});if(r.ok)spot=await r.text()}catch(e){}
-  return {btc,main,ex,x:x||null,spot};
+  let ell=null,rsi=null;try{const r=await fetch('../js/22-elliott-auto.js',{cache:'no-store'});if(r.ok)ell=await r.text();const q=await fetch('../js/05-indicator-math.js',{cache:'no-store'});if(q.ok)rsi=await q.text()}catch(e){}
+  return {btc,main,ex,x:x||null,spot,ell,rsi};
 }
 async function run(){
   if(running||busy)return;
@@ -699,6 +761,7 @@ function report(list){
     const r=results[t.id];if(!r)continue;
     L.push('','== '+t.name+' ==');
     if(r.err){L.push('error: '+r.err);continue}
+    if(r.res.lines){L.push(...r.res.lines);continue}
     for(const p of r.res.parts)L.push('  '+p.label+': SIGNAL '+p.sig.n+' trades '+pc(p.sig.avg)+' | CONTROL '+p.ctl.n+' '+pc(p.ctl.avg)+' | months '+p.win+'/'+p.months+(p.ok?' ok':' no ('+p.why.join(', ')+')'));
     for(const p of r.res.parts)L.push('  per month '+p.label+' (trades, avg per trade): '+(p.ML||[]).join(' '));
     for(const p of r.res.parts)L.push('  risk '+p.label+': worst trade SIGNAL '+pc(p.sig.worst)+' CONTROL '+pc(p.ctl.worst)+' | worst drop in a row SIGNAL '+(p.sig.dd*100).toFixed(0)+'% CONTROL '+(p.ctl.dd*100).toFixed(0)+'%');

@@ -1,0 +1,32 @@
+name: Elliott ideas test
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download prices
+        run: node tools/download.js 30m 1h 4h 1d 1w
+      - name: Run the test on every timeframe
+        run: |
+          : > tools/ew-ideas-all.txt
+          for TF in 30m 1h 4h 1d 1w; do
+            echo "===== $TF =====" | tee -a tools/ew-ideas-all.txt
+            node tools/ew-ideas.js --tf=$TF --max=100 2>&1 | tee -a tools/ew-ideas-all.txt
+          done
+          cat tools/ew-ideas-all.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/ew-ideas-all.txt
+          git commit -m "Elliott ideas result" || exit 0
+          git pull --rebase
+          git push
