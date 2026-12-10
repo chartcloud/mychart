@@ -132,7 +132,8 @@ function replay(bars,opt,cache){
       const topx=opt.mr&&(P.R[i]>=70||b.c>=P.HH[i]);   /* mr: sell near a top: RSI 70+ or a new 20-candle high */
       if(opt.tp&&T.left===1&&!(b.c<T.stop||xe||dn||topx)&&b.c>=T.entry+opt.tp*T.a0){T.out+=.5*b.c;T.left=.5}   /* test option tp: sell half once price is this many ATR above the buy */
       const tsx=opt.ts&&i-T.i>=opt.ts&&T.hc<T.entry+(opt.tsp||1)*T.a0;   /* ts: time stop, sell if after this many candles price never got tsp (default 1) ATR above the buy */
-      if(b.c<T.stop||xe||dn||topx||tsx){   /* xe: also sell when a candle closes under the 50 average */
+      const mx=typeof opt.exf==='function'&&opt.exf(b.t);   /* exf (test only): a function(time)->true sells the open trade, used by the Lab market exit bx */
+      if(b.c<T.stop||xe||dn||topx||tsx||mx){   /* xe: also sell when a candle closes under the 50 average */
         T.out+=T.left*b.c;T.left=0;T.end=i;T.how=b.c<T.stop?'stop':topx?'top':tsx&&!xe?'time':'trend';T.xp=b.c;T.t1=b.t;
         T.ret=(T.out*(1-FEE)-T.entry*(1+FEE))/(T.entry*(1+FEE));const d=(T.entry-T.stop0)/T.entry;T.R=d>.002?T.ret/d:T.ret;
         trades.push(T);done=T;T=null;cool=i+(opt.cool||COOL);
