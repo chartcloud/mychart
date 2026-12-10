@@ -388,12 +388,28 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp{padding:8px 10px;flex-direction:column;gap:6px;min-width:min(340px,calc(100% - 20px))}#ewp.open,#cutp.open{display:flex}'+
  '#cutp{top:52px;padding:6px 8px 6px 12px;align-items:center;gap:8px;white-space:nowrap}'+
  '#ewp .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#ewp .r1 b{font-weight:700}#ewp .r1 span{color:var(--mut)}#ewp .r1 i{margin-left:auto;font-style:normal;color:var(--mut);font-size:11.5px}'+
+ '#ewp .r1{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#ewp .r1::before{content:"⠿";color:var(--mut)}#ewp .r1 em{font-style:normal;font-weight:600}#ewp .r1 .mx{display:none}#ewp.min .r1 .mx{display:inline-block}'+
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
  '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
-function place(){ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight-42)+'px';cutp.style.top=(mb.offsetTop+52)+'px'}
+/* the panel can be dragged by its title; the spot is remembered */
+let POS=null;try{POS=JSON.parse(localStorage.getItem('pos_ew'))}catch(e){}
+function placeEW(){
+  if(!POS){ewp.style.left=ewp.style.transform='';ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight-42)+'px';return}
+  ewp.style.transform='none';ewp.style.left='0px';
+  const x=Math.max(0,Math.min(POS.x,$('#stack').clientWidth-ewp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POS.y,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight));
+  ewp.style.transform='none';ewp.style.left=x+'px';ewp.style.top=y+'px'}
+window.placeEW=placeEW;
+function place(){placeEW();cutp.style.top=(mb.offsetTop+52)+'px'}
+{let dg=null;
+ ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;dg={x:e.clientX-ewp.offsetLeft,y:e.clientY-ewp.offsetTop,l:ewp.offsetLeft,t:ewp.offsetTop};
+   if(getComputedStyle(ewp).transform!=='none'){const r=ewp.getBoundingClientRect(),s=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-s.left),y:e.clientY-(r.top-s.top)}}
+   try{ewp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+ ewp.addEventListener('pointermove',e=>{if(dg){POS={x:e.clientX-dg.x,y:e.clientY-dg.y};placeEW()}});
+ const up=()=>{if(!dg)return;dg=null;if(POS){POS={x:ewp.offsetLeft,y:ewp.offsetTop};try{localStorage.setItem('pos_ew',JSON.stringify(POS))}catch(x){}}};
+ ewp.addEventListener('pointerup',up);ewp.addEventListener('pointercancel',up)}
 ['pointerdown','mousedown','touchstart'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});
 
 /* ----- drawings ----- */
@@ -410,6 +426,11 @@ function countDr(c){
   if(abc){const cp=pts.slice(5),lb=(c.combo?['','W','X','Y']:['','A','B','C']).slice(0,cp.length);o.push(Object.assign(newD('ew2',cp),{c:'#ff9800',w:2,au:'ew',lb:live?q(lb):lb},live?{dl:1}:{}))}
   return o;
 }
+function tChance(c){                              /* % chance price reaches the target range within 48 candles; null = not measured */
+  const K=CAL(),L=K&&K.lv,g=c.next&&c.next.legs[0];if(!g)return null;const r=tRng(g.p);if(!r)return null;
+  if(rIn(r))return 100;return L?lvP(L.h48,L.ks,r.k):null}
+const unlikely=c=>{const p=tChance(c);return p!=null&&p<30?`<em class="tu">Target unlikely (${lvT(p)})</em>`:''};
+const mx='<button class="x mx" data-a="x" title="Remove count">✕</button>';
 function nextDr(c){
   const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;if(!n.legs.length&&!n.inv)return o;
   if(n.legs.length){
@@ -423,9 +444,12 @@ function nextDr(c){
     o.push(Object.assign(newD('hray',[{t:t0,p:n.inv.p}]),{c:'#f23645',w:1,ds:1,au:'ewn'}));
     o.push(Object.assign(newD('text',[{t:lToT(Math.max(0,n0-Math.round(n.md))),p:n.inv.p}]),{c:'#f23645',s:'Invalid',au:'ewn'}));
   }
-  /* likely range: where price stayed for the next 12 candles half the time on this coin and timeframe */
-  const lk=likeRng(c);
-  if(lk){o.push(Object.assign(newD('box',[{t:lToT(n0),p:lk.lo},{t:lToT(n0+lk.h),p:lk.hi}]),{c:'#2962ff',w:1,au:'ewn',tags:[lk.lo,lk.hi]}));}
+  /* small target box: strong, faded or hidden by the chance of reaching it within 48 candles */
+  const ch=tChance(c);
+  if(n.legs.length&&(ch==null||ch>=30)){
+    const r=tRng(n.legs[0].p),at=n0+Math.max(2,Math.round(n.md*.5)),strong=ch==null||ch>=50,col=n.curDir>=0?'#089981':'#f23645';
+    if(r)o.push(Object.assign(newD('box',[{t:lToT(at-2),p:r.lo},{t:lToT(at+2),p:r.hi}]),{c:strong?col:col+'59',w:strong?2:1,fa:strong?.35:.1,au:'ewn'},strong?{tags:[r.lo,r.hi]}:{}));
+  }
   return o;
 }
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
@@ -461,7 +485,7 @@ function panelDetail(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>{const r=j?null:tRng(g.p);return`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${r?rngT(r):pr(g.p)}</b>`});
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+(lk0?`<div class="r2"><b style="color:#2962ff">Likely range</b> (next 12 candles): <b>${pr(lk0.lo)} – ${pr(lk0.hi)}</b> · price stayed inside about half the time</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i>${unlikely(c)}${mx}</div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+(lk0?`<div class="r2"><b style="color:#2962ff">Likely range</b> (next 12 candles): <b>${pr(lk0.lo)} – ${pr(lk0.hi)}</b> · price stayed inside about half the time</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
@@ -544,7 +568,7 @@ function panel(){
   if(c.draft)rows.push('<b class="fit w">Reliability:</b> draft counts are not tested.');
   else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">Reliability:</b> ${edge?'slightly better than a coin flip':'not proven better than a coin flip'} (${Math.round(b.right)}% right, chance ${Math.round(b.chance)}%). A map, not a prediction.`)}
   else rows.push('<b class="fit w">Reliability:</b> not enough tests. A map, not a prediction.');
-  ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i></div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
+  ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i>${unlikely(c)}${mx}</div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }

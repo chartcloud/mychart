@@ -180,7 +180,7 @@ const R={
  hs(P){fillP(P,.1);poly(P);ray(P[2],P[4],1)},
  tripat(P){fillP(P,.1);poly(P);dash(1);ray(P[0],P[2]);ray(P[1],P[3]);dash(0)},
  three(P){poly(P)},ew1(P){poly(P)},ew2(P){poly(P)},ew3(P){poly(P)},ew4(P){poly(P)},ew5(P){poly(P)},
- box(P){const[a,b]=P,c={x:b.x,y:a.y},e={x:a.x,y:b.y};fillP([a,c,b,e],.15);L(a,c);L(c,b);L(b,e);L(e,a)},
+ box(P,d){const[a,b]=P,c={x:b.x,y:a.y},e={x:a.x,y:b.y};fillP([a,c,b,e],d.fa||.15);L(a,c);L(c,b);L(b,e);L(e,a)},
  measure(P,d){const[A,B]=P,[a,b]=d.p,dp=b.p-a.p,col=dp>=0?'#2962ff':'#f23645',mx=(A.x+B.x)/2,my=(A.y+B.y)/2;cx.strokeStyle=col;cx.lineWidth=1;
   fillP([A,{x:B.x,y:A.y},B,{x:A.x,y:B.y}],.12,col);seg(mx,A.y,mx,B.y);arrowHead({x:mx,y:A.y},{x:mx,y:B.y});seg(A.x,my,B.x,my);arrowHead({x:A.x,y:my},{x:B.x,y:my});
   card([`${dp>=0?'+':''}${fmt(dp)} (${(dp/a.p*100).toFixed(2)}%)`,`${bars(a,b)} bars · ${dur(b.t-a.t)}`],mx,dp>=0?Math.min(A.y,B.y)-50:Math.max(A.y,B.y)+8,col,1)},

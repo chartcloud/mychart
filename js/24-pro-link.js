@@ -39,7 +39,7 @@ function foldable(el,headSel,id){
   const add=()=>{const h=el.querySelector(headSel);if(!h||h.querySelector('button.fold'))return;
     const b=document.createElement('button');b.className='fold';b.type='button';
     b.onclick=e=>{e.stopPropagation();min=!min;try{localStorage.setItem(id,min?'1':'0')}catch(x){}set();
-      el.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-el.offsetHeight-42)+'px'};
+      if(el.id==='ewp'&&window.placeEW)placeEW();else el.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-el.offsetHeight-42)+'px'};
     h.insertBefore(b,h.querySelector('button.x'));set()};
   new MutationObserver(add).observe(el,{childList:true});set();add();
 }
