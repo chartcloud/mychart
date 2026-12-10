@@ -416,17 +416,16 @@ function nextDr(c){
     const lb=[''],p=[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
     n.legs.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(j?'Then':'Target');at+=n.md});
     const up=n.curDir>=0;
-    o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb,tags:n.legs.map(g=>g.p)}));
+    o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
   }
   if(n.inv){
     const t0=c.pts[0].t;
     o.push(Object.assign(newD('hray',[{t:t0,p:n.inv.p}]),{c:'#f23645',w:1,ds:1,au:'ewn'}));
     o.push(Object.assign(newD('text',[{t:lToT(Math.max(0,n0-Math.round(n.md))),p:n.inv.p}]),{c:'#f23645',s:'Invalid',au:'ewn'}));
   }
-  /* likely range: where price stayed for the next 12 candles 70% of the time on this coin and timeframe */
+  /* likely range: where price stayed for the next 12 candles half the time on this coin and timeframe */
   const lk=likeRng(c);
-  if(lk){o.push(Object.assign(newD('box',[{t:lToT(n0),p:lk.lo},{t:lToT(n0+lk.h),p:lk.hi}]),{c:'#2962ff',w:1,au:'ewn',tags:[lk.lo,lk.hi]}));
-    o.push(Object.assign(newD('text',[{t:lToT(n0),p:lk.hi}]),{c:'#2962ff',s:'Likely range',au:'ewn'}))}
+  if(lk){o.push(Object.assign(newD('box',[{t:lToT(n0),p:lk.lo},{t:lToT(n0+lk.h),p:lk.hi}]),{c:'#2962ff',w:1,au:'ewn',tags:[lk.lo,lk.hi]}));}
   return o;
 }
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
@@ -462,7 +461,7 @@ function panelDetail(){
   if(EW.next){const n=c.next;
     const parts=n.legs.map((g,j)=>{const r=j?null:tRng(g.p);return`<b>${j?(g.v*c.dir>n.legs[j-1].v*c.dir?'▲':'▼'):(n.curDir>=0?'▲':'▼')} ${wl(c,g.l)} ${r?rngT(r):pr(g.p)}</b>`});
     r2=`<div class="r2">${parts.length?'Next: '+parts.join(' → '):n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
-  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+(lk0?`<div class="r2"><b style="color:#2962ff">Likely range</b> (next 12 candles): <b>${pr(lk0.lo)} – ${pr(lk0.hi)}</b> · price stayed inside about 70% of the time</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
+  ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i></div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+(lk0?`<div class="r2"><b style="color:#2962ff">Likely range</b> (next 12 candles): <b>${pr(lk0.lo)} – ${pr(lk0.hi)}</b> · price stayed inside about half the time</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
@@ -472,13 +471,13 @@ const lvT=p=>p<1?'under 1%':Math.round(p)+'%';
 /* target shown as a narrow range: target ± half an ATR, because price rarely hits one exact number */
 function tRng(p){const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;const lo=p-a/2,hi=p+a/2,near=p>cur?lo:hi;return{lo,hi,k:Math.max(0,(near-cur)*(p>cur?1:-1))/a}}
 let LKC={k:'',v:null};
-function likeRng(c){                              /* 70% of past 12-candle windows on this chart stayed within k ATR of their start, both sides */
+function likeRng(c){                              /* half of past 12-candle windows on this chart stayed within k ATR of their start, both sides */
   const n=BARS.length,h=12;if(n<200)return null;
   const key=n+'|'+BARS[n-1].c+'|'+IV;let k;
   if(LKC.k===key)k=LKC.v;else{const A=[];let a=0;
     for(let i=0;i<n;i++){const b=BARS[i],q=i?BARS[i-1].c:b.c,t=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));a=i<14?(a*i+t)/(i+1):(a*13+t)/14;A[i]=a}
     const ms=[];for(let i=Math.max(20,n-1500);i<n-h;i++){let hi=-1e300,lo=1e300;for(let j=i+1;j<=i+h;j++){if(BARS[j].h>hi)hi=BARS[j].h;if(BARS[j].l<lo)lo=BARS[j].l}if(A[i]>0)ms.push(Math.max(hi-BARS[i].c,BARS[i].c-lo)/A[i])}
-    if(ms.length<100)return null;ms.sort((x,y)=>x-y);k=ms[Math.floor(ms.length*.7)];k={k,a:A[n-1]};LKC={k:key,v:k}}
+    if(ms.length<100)return null;ms.sort((x,y)=>x-y);k=ms[Math.floor(ms.length*.5)];k={k,a:A[n-1]};LKC={k:key,v:k}}
   /* wave 3 swings more, wave 5 moves less: only where this held in tests (1h and 1d) */
   const m=c&&c.kind==='impulse'&&(IV===36e5||IV===864e5)?(c.phase==='3'?1.1:c.phase==='5'?.9:1):1,cur=BARS[n-1].c,w=k.k*k.a*m;
   return{lo:Math.max(cur-w,cur*.01),hi:cur+w,h}}
@@ -531,7 +530,7 @@ function panel(){
     rows.push(`<b>${ex}:</b> ${d0} to <b>${r?rngT(r):pr(g[0].p)}</b>`+(g[1]?`, then ${g[1].v*c.dir>g[0].v*c.dir?'up':'down'} to <b>${pr(g[1].p)}</b>`:'')+ch)}
   else rows.push(n.far?`<b>${ex}:</b> ${farTxt(c,n)}`:`<b>${ex}:</b> no clear level ahead of price`);
   if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
-  {const lk=likeRng(c);if(lk)rows.push(`<b style="color:#2962ff">Likely range</b> (next ${tf(12)}): <b>${pr(lk.lo)} – ${pr(lk.hi)}</b> <span style="opacity:.8">· price stayed inside about 70% of the time</span>`)}
+  {const lk=likeRng(c);if(lk)rows.push(`<b style="color:#2962ff">Likely range</b> (next ${tf(12)}): <b>${pr(lk.lo)} – ${pr(lk.hi)}</b> <span style="opacity:.8">· price stayed inside about half the time</span>`)}
   if(waveNote(c))rows.push(waveNote(c));
   if(c.draft)rows.push('<span style="color:#f23645">Choppy price: this is a rough count, not a signal</span>');
   if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
