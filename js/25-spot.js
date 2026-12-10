@@ -82,7 +82,7 @@ function buyAt(b,P,i,opt){
     return stop<x.c?{kind:'bottom',stop}:null;
   }
   const x=b[i],q=b[i-1],a=P.A[i];let kind=null;
-  if(opt.brk&&x.c>P.HH[i]&&x.c-P.E20[i]<=4*a&&(!opt.vol||!P.VA[i]||x.v>=1.3*P.VA[i]))kind='breakout';   /* vol: a breakout needs 30% more volume than usual */
+  if(opt.brk&&x.c>P.HH[i]&&x.c-P.E20[i]<=4*a&&(!opt.vol||!P.VA[i]||x.v>=(opt.vm||1.3)*P.VA[i])&&(!opt.cl||x.h<=x.l||(x.c-x.l)>=opt.cl*(x.h-x.l)))kind='breakout';   /* test options (off by default): vm = volume must be vm times the usual (1.3 if off); cl = the breakout candle must close in its top part, e.g. cl:0.7 = in the top 30% of its range (fewer fake breakouts) */   /* vol: a breakout needs 30% more volume than usual */
   if(!kind&&opt.pull){
     let touch=false;for(let k=Math.max(1,i-2);k<=i;k++)if(b[k].l<=P.E20[k]+.25*a)touch=true;
     if(touch&&x.c>P.E20[i]&&x.c>x.o&&x.c>q.c)kind='pullback';
