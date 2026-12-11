@@ -571,7 +571,7 @@ const lvT=p=>p==null||isNaN(p)?'no data':p<1?'under 1%':Math.round(p)+'%';
 /* realistic zone: how far (in ATR) price moved in the first 65% to 50% of past cases, learned on the first 70% of the data and checked on the unseen 30% (Lab test, all patterns together, 48 candles). p = % that reached it on the unseen part. Shown only where the tool has no target. Only timeframes that were tested. */
 const RZ={18e5:{lo:2.2,hi:3.2,p:63},36e5:{lo:1.4,hi:2.2,p:79},144e5:{lo:2,hi:2.8,p:63},864e5:{lo:1.8,hi:2.8,p:63}};
 function rzone(c){const z=LAB.rz[LTF[IV]]||RZ[IV],n=c&&c.next;if(!z||!n||!(n.off||n.far)||legHits(c).length)return null;const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;
-  const up=n.far&&n.far.p!=null?n.far.p>cur:c.dir>0,s=up?1:-1,x=cur+s*z.lo*a,y=cur+s*z.hi*a;return{up,lo:Math.min(x,y),hi:Math.max(x,y),p:z.p}}
+  const lp=c.pts&&c.pts.length?c.pts[c.pts.length-1].p:null,up=n.far&&n.far.p!=null?n.far.p>cur:lp!=null&&lp!==cur?cur>lp:c.dir>0,s=up?1:-1,x=cur+s*z.lo*a,y=cur+s*z.hi*a;return{up,lo:Math.min(x,y),hi:Math.max(x,y),p:z.p}}
 /* reliability per timeframe: [cases, % direction right, % by chance, margin] for the next 12 candles, from the Lab tests on 59 coins (last run 2026-12-09). Only patterns with 30 or more cases; the rest use the built-in file. */
 const REL={18e5:{'abc-C':[34,47,51,17],'abc-X':[80,55,51,11],'abc-Y':[57,54,50,13],'impulse-3':[249,55,50,6],'impulse-4':[214,49,47,7]},
   36e5:{'abc-C':[77,47,49,11],'abc-X':[76,49,51,11],'abc-Y':[101,50,49,10],'impulse-3':[477,43,50,4],'impulse-4':[369,58,50,5]},
