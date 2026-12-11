@@ -393,12 +393,15 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;flex-wrap:wrap;gap:5px}'+
  '#ewp button,#cutp button{height:30px;padding:0 9px;border-radius:9px;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on,#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
+st.textContent+='#ewp.stale{opacity:.6;transition:opacity .15s}#ewp.stale button{pointer-events:none}';
+st.textContent+='#cutp .dgh{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#cutp .gr{padding:4px 2px}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
 let DRAG=0,LAST=null,PSIG='';                                /* DRAG: a panel is being dragged now; LAST: the one touched last */
 /* the panel can be dragged by its title; the spot is remembered */
 let POS=null;try{POS=JSON.parse(localStorage.getItem('pos_ew'))}catch(e){}
 function placeEW(){
+  if(DRAG&&LAST==='ew')return;
   if(!POS){ewp.style.left=ewp.style.transform='';ewp.style.top=Math.max(8,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight-42)+'px';return}
   ewp.style.transform='none';ewp.style.left='0px';
   const x=Math.max(0,Math.min(POS.x,$('#stack').clientWidth-ewp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POS.y,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight));
@@ -406,6 +409,7 @@ function placeEW(){
 window.placeEW=placeEW;
 let POSC=null;try{POSC=JSON.parse(localStorage.getItem('pos_cut'))}catch(e){}
 function placeCut(){
+  if(DRAG&&LAST==='cut')return;
   if(!POSC){cutp.style.left=cutp.style.transform='';cutp.style.top=(mb.offsetTop+52)+'px';return}
   const x=Math.max(0,Math.min(POSC.x,$('#stack').clientWidth-cutp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POSC.y,mb.offsetTop+mb.offsetHeight-cutp.offsetHeight));
   cutp.style.transform='none';cutp.style.left=x+'px';cutp.style.top=y+'px'}
@@ -432,7 +436,7 @@ function mkDrag(el,grip,who,getPos,setPos,key,placeFn){
    if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){
      dg={x:st.ox,y:st.oy};DRAG=1;LAST=who;try{el.setPointerCapture(st.id)}catch(x){}
      const lo=mb.offsetTop;B={w:$('#stack').clientWidth-el.offsetWidth,lo:lo,hi:lo+mb.offsetHeight-el.offsetHeight};   /* measured once */
-     el.style.willChange='transform';el.style.left='0px';el.style.top='0px'}
+     el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
    if(dg){nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));
      if(!raf)raf=requestAnimationFrame(frame)}});
  const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;if(raf){cancelAnimationFrame(raf);raf=0}
@@ -592,6 +596,7 @@ ewp.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if
 ['keydown','keyup','keypress'].forEach(ev=>ewp.addEventListener(ev,e=>e.stopPropagation()));
 /* ----- simple view: plain words, no jargon. The technical view stays one tap away under "Details" ----- */
 function panel(){
+  ewp.classList.remove('stale');
   const c=EW.list[EW.idx];
   if(!c||EW.det)return panelDetail();
   return panelClean(c);
@@ -686,7 +691,7 @@ function panelClean(c){
    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open','cl');ewp.classList.toggle('min',!!EW.fold);place();
 }
-function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
+function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open','stale')}
 ewp.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='x'){REEW=0;if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
@@ -738,7 +743,7 @@ addEventListener('pointerup',e=>{
 let pick=false,pick0=false;
 const HZ=48,LOGK='cutLog_v1';
 let FC={k:'',v:[]},MENU=false,PLAY=null,WB=null,REEW=0,RECNT=null;
-let PATV=false,CFOLD=false,CAUTO=false;try{CAUTO=localStorage.getItem('cutAuto2')==='1'}catch(e){}try{CFOLD=localStorage.getItem('cutFold')==='1'}catch(e){}
+let PATV=false,CFOLD=false,CAUTO=false,TAPMV=true;try{TAPMV=localStorage.getItem('cutTap')!=='0'}catch(e){}try{CAUTO=localStorage.getItem('cutAuto2')==='1'}catch(e){}try{CFOLD=localStorage.getItem('cutFold')==='1'}catch(e){}
 const full=()=>{const k=BASE.length+'|'+S.ex+'|'+S.sym+'|'+S.tf;if(FC.k!==k)FC={k,v:TFD.agg?agg(BASE,TFD.ms,TFD.w):BASE.slice()};return FC.v};
 const tAt=(F,i)=>i<F.length-1?F[i+1].t-1:F[i].t+IV-1;
 const fdt=t=>new Date(t).toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:IV<864e5?'2-digit':undefined,minute:IV<864e5?'2-digit':undefined});
@@ -789,7 +794,7 @@ function runInfo(){
   else if(RUN)tx='Counting…';
   const st=logStats();
   return{ch,tx,sb:st.n?`${st.n} tests · target first ${st.hit} · fails first ${st.fail} · neither ${st.none}`:'No scores yet'}}
-const menuHTML=(sb,tx)=>`<div class="mn xx">${tx?`<div class="sb">${tx}</div>`:''}<div class="sb">${sb}</div><label>Go to date<input type="date" id="cutd"></label><button data-a="au">Auto-run after cut<span>${CAUTO?'on':'off'}</span></button><button data-a="pt">Pattern results<span>${PATV?'hide':'show'}</span></button>${PATV?patHTML():''}<button data-a="wb">Auto walk-back<span>20 tests</span></button><button data-a="csv">Export CSV</button><button data-a="rs">Reset scores</button></div>`;
+const menuHTML=(sb,tx)=>`<div class="mn xx">${tx?`<div class="sb">${tx}</div>`:''}<div class="sb">${sb}</div><label>Go to date<input type="date" id="cutd"></label><button data-a="tp">Tap chart to move cut<span>${TAPMV?'on':'off'}</span></button><button data-a="au">Auto-run after cut<span>${CAUTO?'on':'off'}</span></button><button data-a="pt">Pattern results<span>${PATV?'hide':'show'}</span></button>${PATV?patHTML():''}<button data-a="wb">Auto walk-back<span>20 tests</span></button><button data-a="csv">Export CSV</button><button data-a="rs">Reset scores</button></div>`;
 function cutUI(){
   $('#cut').classList.toggle('on',pick||CUT!=null);
   cutp.classList.remove('cutx','min');
@@ -827,13 +832,13 @@ function ghostUpd(){                               /* the hidden (later) candles
 function moveCut(t,keep){
   const vr=chart.timeScale().getVisibleLogicalRange(),w=vr?vr.to-vr.from:182;
   pick=false;CUT=t;CUTK=S.ex+'|'+S.sym;
-  if(!keep){const was=ewp.classList.contains('open');if(DR.some(isAuto)){snap();clearDr();saveDR()}closeEW();if(was&&t!=null)REEW=1}
+  if(!keep){const was=ewp.classList.contains('open');if(DR.some(isAuto)){snap();clearDr();saveDR()}if(was&&t!=null){REEW=1;EW.next=false;ewp.classList.add('stale')}else closeEW()}   /* the panel stays up (dimmed) until the new count replaces it: no off / on flicker */
   rebuild(false);
   const n=BARS.length;if(t!=null&&n)chart.timeScale().setVisibleLogicalRange({from:n-1+12-w,to:n-1+12});
   NEED=1;
   if(keep&&EW.list.length){const c=EW.list[EW.idx];clearDr();DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c));saveDR();NEED=1;panel()}   /* same count, more candles */
   cutUI();
-  if(REEW&&!keep&&t!=null){clearTimeout(RECNT);RECNT=setTimeout(()=>{if(!REEW)return;REEW=0;if(CUT!=null&&!RUN&&!WB)countEW(null)},250)}   /* the Elliott panel was open: count again at the new cut by itself */
+  if(REEW&&!keep&&t!=null){clearTimeout(RECNT);RECNT=setTimeout(()=>{if(!REEW)return;REEW=0;if(CUT!=null&&!RUN&&!WB)countEW(null);else closeEW()},250)}   /* the Elliott panel was open: count again at the new cut by itself */
 }
 function setCut(t){stopPlay();RUN=null;WB=null;moveCut(t,false)}
 function step(d){const F=full(),j=BARS.length-1,lo=Math.max(0,Math.min(120,F.length-2)),i=Math.max(lo,Math.min(F.length-1,j+d));if(i===j)return false;moveCut(tAt(F,i),!!RUN);return true}
@@ -878,6 +883,7 @@ cutp.addEventListener('click',async e=>{
   else if(a==='cnt'){stopPlay();await startRun()}
   else if(a==='mn'){MENU=!MENU;cutUI()}
   else if(a==='pt'){PATV=!PATV;cutUI()}
+  else if(a==='tp'){TAPMV=!TAPMV;try{localStorage.setItem('cutTap',TAPMV?'1':'0')}catch(x){}cutUI()}
   else if(a==='au'){CAUTO=!CAUTO;try{localStorage.setItem('cutAuto2',CAUTO?'1':'0')}catch(x){}cutUI()}
   else if(a==='gh'){GON=!GON;try{localStorage.setItem('cutGhost',GON?'1':'0')}catch(x){}cutUI()}
   else if(a==='fold'){CFOLD=!CFOLD;try{localStorage.setItem('cutFold',CFOLD?'1':'0')}catch(x){}cutUI()}
@@ -896,26 +902,43 @@ cutp.addEventListener('change',e=>{
   if(e.target.id==='cutr'){const F=full(),i=+e.target.value;if(F[i])setCut(tAt(F,i))}
   else if(e.target.id==='cutd'&&e.target.value){const end=new Date(e.target.value+'T23:59:59').getTime(),F=full();let i=-1;for(let k=0;k<F.length;k++){if(F[k].t<=end)i=k;else break}if(i>=2){MENU=false;setCut(tAt(F,i))}}
 });
+function candleAtX(x){                              /* the candle whose centre is nearest to x: does not depend on how the chart rounds its logical index */
+  const ts=chart.timeScale(),l=ts.coordinateToLogical(x);if(l==null||!BARS.length)return null;
+  const b=Math.round(l);let best=null,bd=1e9;
+  for(let k=b-2;k<=b+2;k++){if(k<0||k>=BARS.length)continue;const c=ts.logicalToCoordinate(k);if(c==null)continue;const d=Math.abs(c-x);if(d<bd){bd=d;best=k}}
+  return best==null?Math.max(0,Math.min(BARS.length-1,b)):best}
+function candleAtXF(x){                            /* like candleAtX, but also the later (faint) candles to the right of the cut */
+  const ts=chart.timeScale(),F=full(),n=BARS.length;if(!n)return null;const j=fIdx(F,BARS[n-1].t);if(j<0)return null;
+  const l=ts.coordinateToLogical(x);if(l==null)return null;const b=Math.round(l);let best=null,bd=1e9;
+  for(let k=b-2;k<=b+2;k++){const f=j+(k-(n-1));if(k<0||f<0||f>=F.length)continue;const c=ts.logicalToCoordinate(k);if(c==null)continue;const d=Math.abs(c-x);if(d<bd){bd=d;best=f}}
+  return best}
+function fIdx(F,t){let lo=0,hi=F.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(F[m].t<=t){r=m;lo=m+1}else hi=m-1}return r}
 function pickAt(i){
   if(i==null||!BARS.length)return;
   if(pick0){const j=Math.max(0,Math.min(BARS.length-5,i));pick0=false;cutUI();countEW(j);return}
   if(!pick)return;
-  const F=full();i=Math.max(0,Math.min(F.length-1,i));if(i<2)return;
+  const F=full();i=Math.max(0,Math.min(BARS.length-1,i));const k=fIdx(F,BARS[i].t);i=k>=0?k:Math.max(0,Math.min(F.length-1,i));if(i<2)return;   /* same candle by its time, not by its position */
   setCut(tAt(F,i));
   if(CAUTO)setTimeout(async()=>{await startRun();if(RUN&&RUN.s&&RUN.s.lo!=null)startPlay(200)},0);   /* only when Auto-run is switched on in the menu */
 }
-chart.subscribeClick(p=>{if(!(pick||pick0))return;let i=null;if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);pickAt(i)});
+chart.subscribeClick(p=>{if(!(pick||pick0))return;let i=null;if(p.point&&p.point.x!=null)i=candleAtX(p.point.x);else if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);pickAt(i)});
+{let tm=null;                                      /* while a cut is on, every tap on a candle (also a faint later one) moves the cut there: no need to press Cut again */
+ mainBox.addEventListener('pointerdown',e=>{tm=(CUT!=null&&TAPMV&&!pick&&!pick0&&!tool&&e.isPrimary&&e.button===0)?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
+ mainBox.addEventListener('pointerup',e=>{const q=tm;tm=null;if(!q||CUT==null||pick||pick0||tool)return;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||Date.now()-q.t>500)return;
+   const r=rel(e);if(!(r.x<W&&r.y<H))return;try{if(hit(r.x,r.y,e.pointerType==='touch',true))return}catch(x){}
+   const F=full(),i=candleAtXF(r.x);if(i==null||i<2||i===fIdx(F,BARS[BARS.length-1].t))return;
+   stopPlay();RUN=null;WB=null;moveCut(tAt(F,i),false)},false)}
 {let pt=null;                                      /* a finger tap while picking is read here too, so it never depends on the chart's own click */
  mainBox.addEventListener('pointerdown',e=>{pt=(pick||pick0)&&e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
  mainBox.addEventListener('pointerup',e=>{const q=pt;pt=null;if(!q||!(pick||pick0))return;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||Date.now()-q.t>700)return;
-   const r=rel(e);if(!(r.x<W&&r.y<H))return;const l=chart.timeScale().coordinateToLogical(r.x);if(l!=null)pickAt(Math.round(l))},true)}
+   const r=rel(e);if(!(r.x<W&&r.y<H))return;const ci=candleAtX(r.x);if(ci!=null)pickAt(ci)},true)}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(pick||pick0)){pick=false;pick0=false;cutUI()}});
 setInterval(()=>{                                 /* symbol, exchange, timeframe or cut changed: the old count no longer fits, remove it at once */
-  if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
+  if(!REEW&&(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key())){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
 },120);
 setInterval(()=>{
   if(CUT==null&&cutp.classList.contains('open')&&!pick&&!pick0)cutUI();
-  if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key())closeEW();
+  if(!REEW&&(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()))closeEW();
   if(ewp.classList.contains('open')||cutp.classList.contains('open')){const g=[ewp.offsetHeight,cutp.offsetHeight,mb.offsetTop,mb.offsetHeight,$('#stack').clientWidth].join();if(g!==PSIG){PSIG=g;place()}}
 },800);
 })();
