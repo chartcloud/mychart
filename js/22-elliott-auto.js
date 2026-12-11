@@ -340,10 +340,12 @@ function runMulti(bars,o){
   const iv=bars[bars.length-1].t-bars[bars.length-2].t;
   const off=(c,why)=>{c.next.legs=[];c.next.alts=[];c.next.zone=null;c.next.curDir=0;c.next.off=why};
   counts.forEach(c=>{if(c.kind==='impulse'&&c.phase==='5'&&iv<=36e5)off(c,'wave 5 targets are not used on 1h and lower (no edge in tests)');   /* tests: below luck */
-    else if(c.kind!=='impulse'&&c.phase==='B')off(c,'wave B targets are not used (below luck in tests)')});
+    else if(c.kind!=='impulse'&&c.phase==='B')off(c,'wave B targets are not used (below luck in tests)');
+    else if(c.kind!=='impulse'&&c.phase==='A'&&iv<=36e5)off(c,'wave A targets are not used on 1h and lower (lost money in tests)')});
   /* direction signal only where tests beat luck more than once: impulse wave 3 on 4h, impulse wave 5 on 4h and 1d */
-  const edge=c=>c.kind==='impulse'&&((c.phase==='3'&&iv===144e5)||(c.phase==='5'&&(iv===144e5||iv===864e5)));
-  counts.forEach(c=>{c.edge=edge(c);c.vote=c.edge?vote(c,counts,tr,hn):{d:0,yes:0,no:0,total:0,label:'none',ok:[],miss:['no edge in tests for this pattern']};c.trend=tr});
+  const cur=bars[bars.length-1].c,back=c=>c.kind==='impulse'&&c.phase==='3'&&(cur-c.pts[1].p)*c.dir<0;   /* wave 3 with price back below the wave 1 end: fails 20% in tests */
+  const edge=c=>c.kind==='impulse'&&((c.phase==='3'&&iv===144e5&&!back(c))||(c.phase==='5'&&(iv===144e5||iv===864e5)));
+  counts.forEach(c=>{c.edge=edge(c);c.vote=c.edge?vote(c,counts,tr,hn):{d:0,yes:0,no:0,total:0,label:'none',ok:[],miss:[back(c)?'price is back past the wave 1 end':'no edge in tests for this pattern']};c.trend=tr});
   return{counts,why:''};
 }
 

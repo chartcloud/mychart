@@ -122,7 +122,7 @@ const sec = (title, groups, toShort = true) => { (toShort ? both : onlyFull)(`\n
 both(`Elliott outcome test · ${new Date().toISOString().slice(0, 10)}`);
 both(`Waits ${HZ} candles after each count. Counts with a target: ${got} of ${tried} tested moments (${(100 * got / Math.max(1, tried)).toFixed(0)}%).`);
 both(ALLM ? `Every tested moment is counted (${rows.length}).` : `Tests counted: ${MAIN.length} different counts (${rows.length} moments, the same count seen again is not counted twice).`);
-both('edge = hit minus luck, in points · profit = average result in R (risk = distance to the "idea fails" level; target first = reward/risk, fail first = -1R, neither = close after the wait; fees ${(FEE * 100).toFixed(2)}% per side taken off) · trail = same, but after the target the stop moves to entry, then follows 1 ATR behind the best price');
+both(`edge = hit minus luck, in points · profit = average result in R (risk = distance to the "idea fails" level; target first = reward/risk, fail first = -1R, neither = close after the wait; fees ${(FEE * 100).toFixed(2)}% per side taken off) · trail = same, but after the target the stop moves to entry, then follows 1 ATR behind the best price`);
 both('hit = target range touched first · fail = "idea fails" level first · part = half way or more · stall = nothing · ran-past = of the hits, price went 2+ ATR beyond (target too small) · luck = same levels at random moments');
 both('\n== ALL'); const all = agg(MAIN); J.groups.ALL = all; both(line('ALL', all));
 both(`avg best move for you ${all.mfe.toFixed(1)} ATR · avg move against you ${all.mae.toFixed(1)} ATR · hits take ${all.hitAt ? all.hitAt.toFixed(0) : '-'} candles · fails take ${all.failAt ? all.failAt.toFixed(0) : '-'}`);

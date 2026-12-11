@@ -1,7 +1,7 @@
 "use strict";
 /* Runs the Elliott "Test" button off the screen thread: real past Binance prices, walk-forward.
    Every prediction uses only the candles up to that moment and is scored on what price did in the next 12 candles. */
-importScripts('05-indicator-math.js?v=20261206','22-elliott-auto.js?v=202612111500','29-elliott-old.js?v=20270113');
+importScripts('05-indicator-math.js?v=20261206','22-elliott-auto.js?v=202612111610','29-elliott-old.js?v=20270113');
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'],COUNT=4000,H=12,WIN=1000,PER=80;
 async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
 async function history(sym,iv){

@@ -1,6 +1,6 @@
 "use strict";
 /* Runs the Test button off the screen thread: real past Binance prices, the same rules as the Pro panel, after fees. */
-importScripts('22-elliott-auto.js?v=202612111500','25-spot.js?v=20270207');
+importScripts('22-elliott-auto.js?v=202612111610','25-spot.js?v=20270207');
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'],COUNT=5000,WARM=SPOT.WARM;
 async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
 async function history(sym,iv){
