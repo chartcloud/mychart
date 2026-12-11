@@ -368,27 +368,35 @@ const EW={list:[],idx:0,next:false,key:'',tOn:false,T:{w:null,step:'',res:null,e
 const CAL=()=>{let l=null;try{l=JSON.parse(localStorage.getItem('ewCal_'+IV/1000)||'null')}catch(e){}return l?Object.assign({},window.EW_CAL||{},l):window.EW_CAL};   /* your own test on this timeframe wins over the built-in file */
 const BIV={36e5:'1h',144e5:'4h',864e5:'1d',6048e5:'1w'};
 function stopT(){if(EW.T.w){EW.T.w.terminate();EW.T.w=null}}
-function startT(){
-  stopT();const T=EW.T,iv=BIV[IV];T.res=null;T.err='';
-  if(!iv){T.err='Pick 1h, 4h, 1D or 1W to run the test.';return}
-  const own=S.sym.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USD$/,'USDT'),syms=[...new Set([own,'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT'])].slice(0,8);
-  T.step='Loading past prices…';
-  try{T.w=new Worker('js/28-ew-test-worker.js?v=20270114')}catch(e){T.err='The test could not start.';return}
-  T.w.onmessage=e=>{const m=e.data;
-    if(m.step)T.step=m.step;
-    else{stopT();T.step='';if(m.done.all){T.res=m.done;try{localStorage.setItem('ewCal_'+IV/1000,JSON.stringify({by:m.done.by,vote:m.done.vote,all:m.done.all,built:m.done.built}))}catch(x){}}else T.err='Could not load past prices or find counts. Check your connection and try again.'}
-    if(EW.tOn)panel()};
-  T.w.onerror=()=>{stopT();T.err='The test could not run.';if(EW.tOn)panel()};
-  T.w.postMessage({syms,iv});
-}
+/* The Test button reads the Lab results saved in this browser (the Lab page is on the same site). A new Lab run shows up here by itself. Without one, the built-in Lab numbers are shown; a timeframe Lab does not cover says "Not applicable". */
+const LTF={18e5:'30m',36e5:'1h',144e5:'4h',864e5:'1d',6048e5:'1w'};
+let LAB={rel:{},rz:{},st:{},at:{}};
+function labLoad(){
+  const o={rel:{},rz:{},st:{},at:{}};
+  try{const m=JSON.parse(localStorage.getItem('lab:mres')||'null')||{},st=JSON.parse(localStorage.getItem('lab:mst')||'null')||{};
+    for(const tf in m){for(const id in m[tf]){const r=m[tf][id],ln=r&&r.res&&r.res.lines;if(!ln)continue;
+      for(const x of ln){let q=/^\s*(\S+)\s+n=(\d+)\s+direction right\s+(\d+)% \(chance\s+(\d+)%, ±(\d+)%\)/.exec(x);
+        if(q&&q[1]!=='all'&&+q[2]>=30){(o.rel[tf]=o.rel[tf]||{})[q[1]]=[+q[2],+q[3],+q[4],+q[5]];o.at[tf]=Math.max(o.at[tf]||0,r.at||0)}
+        q=/ZONE\s+([\d.]+) to ([\d.]+) ATR · unseen n=(\d+)\s+reached R65\s+(\d+)%/.exec(x);
+        if(q){o.rz[tf]={lo:+q[1],hi:+q[2],p:+q[4]};o.at[tf]=Math.max(o.at[tf]||0,r.at||0)}}}
+      o.st[tf]=st[tf]||''}}catch(e){}
+  LAB=o}
+labLoad();
+try{window.addEventListener('storage',e=>{if(e.key==='lab:mres'||e.key===null){labLoad();if(EW.tOn)panel()}})}catch(e){}
+function startT(){labLoad()}
 function testBox(){
-  const T=EW.T;if(T.err)return`<div class="r2">${T.err}</div>`;
-  const r=T.res;if(!r)return`<div class="r2">${T.step||'Starting…'}<br>This can take a minute or two. You can close this and come back.</div>`;
-  const line=(nm,s)=>s?`${nm}: right <b>${Math.round(s.right)}%</b> vs ${Math.round(s.chance)}% by chance (${s.n} cases)`:`${nm}: no cases`;
-  const cv=r.vote.confirmed,good=cv&&cv.n>=30&&cv.right-cv.chance>1.5*cv.moe,tiny=!cv||cv.n<30;
-  return`<div class="r2"><b class="fit ${good?'g':tiny?'a':'w'}">${good?'Confirmed calls beat chance':tiny?'Too few confirmed calls to judge':'No proven edge: do not trade on direction'}</b></div>`+
-   `<div class="r2">${line('All counts',r.all)}<br>${line('Confirmed',r.vote.confirmed)}<br>${line('Leaning',r.vote.lean)}<br>${line('No call',r.vote.mixed)}<br>New engine: count found at <b>${Math.round(100*r.got/Math.max(1,r.tried))}%</b> of tested moments.${r.old?`<br>Old engine (before the updates): count found at <b>${Math.round(100*r.old.got/Math.max(1,r.tried))}%</b>, direction ${r.old.all?`right <b>${Math.round(r.old.all.right)}%</b> vs ${Math.round(r.old.all.chance)}% by chance (${r.old.all.n} cases)`:'no cases'}.`:''} ${r.coins.length} coins, next ${r.horizon} candles after each prediction, only past candles used. Saved on this device for this timeframe.</div>`;
-}
+  labLoad();const tf=LTF[IV],c=EW.list[EW.idx],lab='<a href="tools/lab.html" target="_blank" rel="noopener" style="text-decoration:underline">Open Lab</a>';
+  if(!tf)return`<div class="r2"><b class="fit a">Not applicable</b> Lab has no data for ${EWE.lbl(IV)}. Use 30m, 1h, 4h, 1D or 1W. ${lab}</div>`;
+  const rel=Object.assign({},REL[IV],LAB.rel[tf]),z=LAB.rz[tf]||RZ[IV],ks=Object.keys(rel);
+  if(!ks.length&&!z)return`<div class="r2"><b class="fit a">Not applicable</b> No Lab results for ${tf} yet. Run the Lab tests on ${tf}. ${lab}</div>`;
+  const cur=c?c.kind+'-'+c.phase:'',nm=k=>k.replace('abc-','Correction wave ').replace('impulse-','Impulse wave '),ed=r=>r[1]-r[2]>1.5*r[3];
+  ks.sort((x,y)=>(y===cur)-(x===cur)||x.localeCompare(y));
+  const any=ks.some(k=>ed(rel[k])),fresh=LAB.rel[tf]||LAB.rz[tf];
+  const src=fresh?'Lab run on this device'+(LAB.st[tf]?' · '+LAB.st[tf]:''):'Built-in Lab numbers (run 2026-12-09). Run the Lab to update them.';
+  return`<div class="r2"><b class="fit ${any?'g':'w'}">${any?'Some patterns beat chance':'No proven edge: do not trade on direction'}</b></div>`+
+   `<div class="r2">${ks.map(k=>{const r=rel[k],e=ed(r);return`${k===cur?'<b>':''}${nm(k)}${k===cur?'</b>':''}: <b class="fit ${e?'g':'w'}">${r[1]}% right</b> vs ${r[2]}% by chance (${r[0]} cases) · ${e?'Edge':'No edge'}`}).join('<br>')}</div>`+
+   (z?`<div class="r2">Realistic zone on ${tf}: <b>${z.lo} to ${z.hi} ATR</b>, reached ${z.p}% on unseen data</div>`:'')+
+   `<div class="r2" style="opacity:.75">${src} · ${lab}</div>`}
 let RUN=null;                                    /* a cut test in progress: the count stays while candles are revealed */
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(RUN?RUN.t0:CUT==null?'':CUT);
 const pr=x=>fmt(x);
@@ -532,7 +540,7 @@ function paint(){
 }
 const farTxt=(c,n)=>`No realistic target: the usual level (${wl(c,n.far.l)} at ${pr(n.far.p)}) is ${Math.round(n.far.k)} ATR away, too far to expect`;
 function voteRow(c){                              /* direction is only called when trend, bigger chart and the other counts agree */
-  const v=c.vote,K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let out;
+  const v=c.vote,K=CAL(),b=relOf(c,K);let out;
   const a=v&&v.d?(v.d>0?'▲':'▼'):'';
   if(!v||!v.d)out='<b class="fit w">No direction call</b>: '+(v&&v.miss&&v.miss[0]||'no level ahead of price');
   else if(v.label==='confirmed')out=`<b class="fit g">Trend agrees ${a}</b>: ${v.ok.join(', ')}`;
@@ -562,8 +570,15 @@ const lvT=p=>p==null||isNaN(p)?'no data':p<1?'under 1%':Math.round(p)+'%';
 /* target shown as a narrow range: target ± half an ATR, because price rarely hits one exact number */
 /* realistic zone: how far (in ATR) price moved in the first 65% to 50% of past cases, learned on the first 70% of the data and checked on the unseen 30% (Lab test, all patterns together, 48 candles). p = % that reached it on the unseen part. Shown only where the tool has no target. Only timeframes that were tested. */
 const RZ={18e5:{lo:2.2,hi:3.2,p:63},36e5:{lo:1.4,hi:2.2,p:79},144e5:{lo:2,hi:2.8,p:63},864e5:{lo:1.8,hi:2.8,p:63}};
-function rzone(c){const z=RZ[IV],n=c&&c.next;if(!z||!n||!(n.off||n.far)||legHits(c).length)return null;const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;
+function rzone(c){const z=LAB.rz[LTF[IV]]||RZ[IV],n=c&&c.next;if(!z||!n||!(n.off||n.far)||legHits(c).length)return null;const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;
   const up=n.far&&n.far.p!=null?n.far.p>cur:c.dir>0,s=up?1:-1,x=cur+s*z.lo*a,y=cur+s*z.hi*a;return{up,lo:Math.min(x,y),hi:Math.max(x,y),p:z.p}}
+/* reliability per timeframe: [cases, % direction right, % by chance, margin] for the next 12 candles, from the Lab tests on 59 coins (last run 2026-12-09). Only patterns with 30 or more cases; the rest use the built-in file. */
+const REL={18e5:{'abc-C':[34,47,51,17],'abc-X':[80,55,51,11],'abc-Y':[57,54,50,13],'impulse-3':[249,55,50,6],'impulse-4':[214,49,47,7]},
+  36e5:{'abc-C':[77,47,49,11],'abc-X':[76,49,51,11],'abc-Y':[101,50,49,10],'impulse-3':[477,43,50,4],'impulse-4':[369,58,50,5]},
+  144e5:{'abc-A':[99,58,53,10],'abc-C':[87,45,50,11],'abc-X':[91,46,50,10],'abc-Y':[76,58,50,11],'impulse-3':[381,48,50,5],'impulse-4':[370,44,50,5],'impulse-5':[110,45,51,9]},
+  864e5:{'abc-A':[65,65,60,12],'abc-C':[67,45,51,12],'abc-X':[87,55,52,11],'abc-Y':[59,56,49,13],'impulse-3':[285,46,50,6],'impulse-4':[165,53,50,8],'impulse-5':[133,48,51,8]},
+  6048e5:{'impulse-3':[93,53,49,10],'impulse-4':[51,49,49,14]}};
+function relOf(c,K){const k=c.kind+'-'+c.phase,t=LAB.rel[LTF[IV]],r=t&&t[k]||REL[IV]&&REL[IV][k];return r?{n:r[0],right:r[1],chance:r[2],moe:r[3]}:K&&K.by&&K.by[k]}
 function tRng(p){const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;const lo=p-a/2,hi=p+a/2,near=p>cur?lo:hi;return{lo,hi,k:Math.max(0,(near-cur)*(p>cur?1:-1))/a}}
 let LKC={k:'',v:null};
 function likeRng(c){                              /* half of past 12-candle windows on this chart stayed within k ATR of their start, both sides */
@@ -588,7 +603,7 @@ function lvRow(c){                                  /* how often price reaches a
   const rows=[],AL=actLegs(c);if(AL.length)rows.push(one('Target',AL[0].p,tRng(AL[0].p)));if(n.inv)rows.push(one('Invalid level',n.inv.p));
   return rows.length?`<div class="r2" style="opacity:.85">Chance price touches the level, from ${K.markets} past markets:<br>${rows.join('<br>')}</div>`:''}
 function calRow(c){                                /* direction: measured results of past predictions of this kind; never a promise */
-  const K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];
+  const K=CAL(),b=relOf(c,K);
   if(!b||b.n<30)return'<div class="r2" style="opacity:.7">Shape quality only, not a forecast. Not enough past tests for this setup.</div>';
   const edge=b.right-b.chance>1.5*b.moe,ok=edge?'g':'w';
   return`<div class="r2" style="opacity:.85">Direction in past tests (${b.n} cases): predicted way <b class="fit ${ok}">${Math.round(b.right)}%</b> vs ${Math.round(b.chance)}% by chance · <b class="fit ${ok}">${edge?'better than chance':'no proven edge'}</b></div>`}
@@ -641,7 +656,7 @@ function panel(){
   const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)more.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
   const h=EW.htf;if(h&&!h.short&&h.c)more.push(`Bigger chart (${h.l.replace(/^Higher TF \(|\)$/g,'')}): ${h.c.dir===c.dir?'same direction':'opposite direction'}`);
   more.push(`Pattern score ${Math.round(c.score)}/100: how neatly the waves match the rules. It is not a forecast`);
-  const b=K&&K.by&&K.by[c.kind+'-'+c.phase];
+  const b=relOf(c,K);
   if(c.draft)rows.push('<b class="fit w">Reliability:</b> draft counts are not tested.');
   else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">Reliability:</b> ${edge?'slightly better than a coin flip':'not proven better than a coin flip'} (${Math.round(b.right)}% right, chance ${Math.round(b.chance)}%). A map, not a prediction.`)}
   else rows.push('<b class="fit w">Reliability:</b> not enough tests. A map, not a prediction.');
@@ -691,7 +706,7 @@ function panelClean(c){
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
     fl=`<div class="tl"><h6>Fails ${dr}</h6><div class="big ${close?'cw':''}">${pr(n.inv.p)}</div><div class="sm ${close?'cw':''}">${pcn?pcn+' in '+hz:''}${close?(pcn?' · ':'')+'too close':''}</div></div>`}
-  const lk=likeRng(c),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let rw='Not enough tests',rc='ca',rs='';
+  const lk=likeRng(c),b=relOf(c,K);let rw='Not enough tests',rc='ca',rs='';
   if(c.draft){rw='Not tested';rc='cw';rs='draft count'}
   else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rw=edge?'Edge':'No edge';rc=edge?'cg':b.right<b.chance?'cw':'ca';rs=`<b class="${rc}">${Math.round(b.right)}% right</b> · luck ${Math.round(b.chance)}%`}
   const mo=[];if(EW.more){if(why)mo.push(`<div class="r2">Idea fails because ${why}.</div>`);if(v&&v.d)mo.push(`<div class="r2">${voteRow(c)}</div>`);mo.push(htfRow(c),dirRow());if(waveNote(c))mo.push(`<div class="r2">${waveNote(c)}</div>`);
