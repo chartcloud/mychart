@@ -485,6 +485,8 @@ function legHits(c){                              /* targets price already touch
 const actLegs=c=>c.next.legs.slice(legHits(c).length);
 /* fast trend: wave 3 already 1.618x wave 1. Lab tests: no direction is reliable here (about 46% right), so show both sides */
 const pv=q=>q.v!=null?q.v:q.p,isFast=c=>!!(c&&c.kind==='impulse'&&c.pts&&c.pts.length>=4&&Math.abs(pv(c.pts[3])-pv(c.pts[2]))>=1.618*Math.abs(pv(c.pts[1])-pv(c.pts[0])));
+const FASTGAP=5;   /* fast trend: bold only when the two % differ by at least this many points */
+const fastHi=(a,b)=>a==null||b==null||Math.abs(a-b)<FASTGAP?-1:(a>b?0:1);
 const sides=c=>{const cur=BARS[BARS.length-1].c,g=actLegs(c);return{u:g.find(x=>x.p>cur)||null,d:g.find(x=>x.p<cur)||null}};
 function tChance(c){                              /* % chance price reaches the target range within 48 candles; null = not measured */
   const K=CAL(),L=K&&K.lv,g=c.next&&actLegs(c)[0];if(!g)return null;const r=tRng(g.p);if(!r)return null;
@@ -509,8 +511,9 @@ function nextDr(c){
     AL.forEach(g=>{p.push({t:lToT(at),p:g.p});at+=n.md});
     o.push(Object.assign(newD('ew2',p),{c:'#787b8699',w:1,ds:1,au:'ewn',lb:p.map(()=>'')}));
     const S=sides(c),at0=n0+Math.max(2,Math.round(n.md*.5));
-    [[S.u,'#089981','▲ If it continues'],[S.d,'#f23645','▼ If it turns']].forEach(([g,col,tx])=>{if(!g)return;const r=tRng(g.p);if(!r)return;const K=CAL(),LL=K&&K.lv,fd=LL&&!rIn(r)&&lvP(LL.h12,LL.ks,r.k)<UNLIKELY,cc=fd?col+'59':col;
-      o.push(Object.assign(newD('box',[{t:lToT(at0-2),p:r.lo},{t:lToT(at0+6),p:r.hi}]),{c:cc,w:1,fa:fd?.08:.18,au:'ewn',tags:[r.lo,r.hi]}));
+    const K0=CAL(),LL0=K0&&K0.lv,fp=g=>{const r=g&&tRng(g.p);return r&&LL0?(rIn(r)?100:lvP(LL0.h12,LL0.ks,r.k)):null},fh=fastHi(fp(S.u),fp(S.d));
+    [[S.u,'#089981','▲ If it continues',0],[S.d,'#f23645','▼ If it turns',1]].forEach(([g,col,tx,si])=>{if(!g)return;const r=tRng(g.p);if(!r)return;const K=CAL(),LL=K&&K.lv,un=LL&&!rIn(r)&&lvP(LL.h12,LL.ks,r.k)<UNLIKELY,st=fh===si&&!un,fd=un||(fh>=0&&fh!==si),cc=fd?col+'59':col;
+      o.push(Object.assign(newD('box',[{t:lToT(at0-2),p:r.lo},{t:lToT(at0+6),p:r.hi}]),{c:cc,w:st?2:1,fa:st?.35:fd?.08:.18,au:'ewn',tags:[r.lo,r.hi]}));
       o.push(Object.assign(newD('text',[{t:lToT(at0+2),p:g.p>cur0?r.hi:r.lo}]),{c:cc,s:tx,au:'ewn'}))});
   }
   if(AL.length&&!F){
@@ -704,7 +707,7 @@ const REASON={'Wave 1 start':"wave 2 can't pass the start of wave 1",'Wave 1 end
 '#ewp.cl{width:min(720px,calc(100% - 16px))}#ewp.cl.min{width:auto;min-width:0}#ewp.min>*:not(.r1){display:none}#ewp.min .r1>span{display:none}'+
 '#ewp .gd{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}'+
 '#ewp .tl{border-radius:9px;padding:6px 8px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
-'#ewp .tl h6{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:12.5px;font-weight:600}#ewp .tl .sm{font-size:11px;color:var(--mut);margin-top:2px}'+
+'#ewp .tl h6{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--mut)}#ewp .tl h6.ft{font-size:12px;font-weight:700;color:#e8590c}#ewp.dk .tl h6.ft{color:#ff8a4c}#ewp .tl .big{font-size:12.5px;font-weight:600}#ewp .tl .sm{font-size:11px;color:var(--mut);margin-top:2px}'+
 '#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{font-weight:700;font-size:13px}#ewp .tr em.ewpc.cg{color:#089981}#ewp .tr em.ewpc.cw{color:#f23645}#ewp .ewban{margin:3px 0 4px;padding:3px 9px;border-radius:7px;font-size:11px;font-weight:600;white-space:nowrap;background:rgba(242,54,69,.12);color:#f23645}#ewp.dk .tr em.ewpc.cg{color:#5fcf7a}#ewp.dk .tr em.ewpc.cw{color:#f28b8b}'+
 '#ewp.dk .cg,#cutp.dk .cg{color:#5fcf7a}#ewp.dk .cw,#cutp.dk .cw{color:#f28b8b}#ewp.dk .ca,#cutp.dk .ca{color:#e8a317}#ewp.dk .wn.cw{background:rgba(242,139,139,.14)}#ewp.dk .wn.ca{background:rgba(232,163,23,.14)}#ewp .tl .sm b{font-size:12.5px;font-weight:700}#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
 '#ewp .r1 i{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#ewp .wn.cg{background:rgba(8,153,129,.15)}#ewp.dk .wn.cg{background:rgba(95,207,122,.15)}#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
@@ -720,8 +723,9 @@ function panelClean(c){
   const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c),LP=!fast&&g.length?legPs(c):null;let rows='',rzT=null;const fastUnl=fast&&g.length&&L&&g.every(x=>{const r=tRng(x.p);return r&&!rIn(r)&&lvP(L.h12,L.ks,r.k)<UNLIKELY});
-  if(g.length)rows=(LP&&LP.unl?`<div class="ewban">⚠ Far target · under ${UNLIKELY}%</div>`:fastUnl?`<div class="ewban">⚠ Far target · not a wrong call</div>`:'')+g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=LP&&j?(LP.p[1]==null?'then':LP.p[1]<1?'<1%':Math.round(LP.p[1])+'%'):r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'',fd=LP?(j||LP.unl):(fast&&L&&r&&!rIn(r)&&lvP(L.h12,L.ks,r.k)<UNLIKELY),rg=r?rngT(r):pr(x.p);
-    return`<div class="tr"${fd?' style="opacity:.55"':''}><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${LP&&!j?'<b>'+rg+'</b>':rg}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">%${LP&&g.length>1?'':' = chance'} in ${hz}${LP&&g.length>1?(LP.unl?' · second row = if the first doesn\'t happen':' · bold = likely first · faded = after the first'):''}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
+  const fRaw=fast?g.map(x=>{const r=tRng(x.p);return r&&L?(rIn(r)?100:lvP(L.h12,L.ks,r.k)):null}):[],fH=fast&&g.length>1?fastHi(fRaw[0],fRaw[1]):-1;
+  if(g.length)rows=(LP&&LP.unl?`<div class="ewban">⚠ Far target · under ${UNLIKELY}%</div>`:fastUnl?`<div class="ewban">⚠ Far target · not a wrong call</div>`:'')+g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=LP&&j?(LP.p[1]==null?'then':LP.p[1]<1?'<1%':Math.round(LP.p[1])+'%'):r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'',un=fast&&L&&r&&!rIn(r)&&lvP(L.h12,L.ks,r.k)<UNLIKELY,fd=LP?(j||LP.unl):(un||(fH>=0&&fH!==j)),fb=fast&&fH===j&&!un,rg=r?rngT(r):pr(x.p);
+    return`<div class="tr"${fd?' style="opacity:.55"':''}><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${(LP&&!j)||fb?'<b>'+rg+'</b>':rg}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">%${LP&&g.length>1?'':' = chance'} in ${hz}${fH>=0?' · bold = reached first more often':''}${LP&&g.length>1?(LP.unl?' · second row = if the first doesn\'t happen':' · bold = likely first · faded = after the first'):''}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
   else if(rzT=rzone(c)){const mxp=Math.max(...rzT.zs.map(z=>z.p)),weak=mxp<(RZMIN[IV]||60);rows=rzT.zs.map(z=>{const hi=!weak&&z.p>=mxp,rg=pr(z.lo)+' – '+pr(z.hi);return`<div class="tr"${hi?'':' style="opacity:.55"'}><span><b>${z.up?'▲':'▼'}</b> ${hi?'<b>'+rg+'</b>':rg}</span><em class="ewpc">${z.p}%</em></div>`}).join('')+`<div class="sm ca"><b>⚠ Warning:</b> not a forecast, direction has no edge. % = chance price reaches that distance in ${EWE.lbl(IV*12)} (12 candles), from ${rzT.zs[0].n?rzT.zs[0].n+' similar past situations':'a fixed past test'}, either way</div>`}
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
@@ -733,9 +737,9 @@ function panelClean(c){
   const mo=[];if(EW.more){if(why)mo.push(`<div class="r2">Idea fails because ${why}.</div>`);if(v&&v.d)mo.push(`<div class="r2">${voteRow(c)}</div>`);mo.push(htfRow(c),dirRow());if(waveNote(c))mo.push(`<div class="r2">${waveNote(c)}</div>`);
     if(c.trunc)mo.push('<div class="r2">The last wave is cut short: a sign of weakness</div>');if(c.relaxed)mo.push('<div class="r2" style="opacity:.75">Relaxed count: short corrections allowed, check it by eye</div>');if(c.man)mo.push('<div class="r2" style="opacity:.75">Wave 0 is the candle you picked</div>');
     mo.push(lvRow(c),`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`)}
-  ewp.innerHTML=`<div class="r1"><b class="${up?'cg':'cw'}">${up?'Rising':'Falling'} ${up?'▲':'▼'}</b><span>${ph}</span><i><b class="wn ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${fitW(c.score)[0].split(' ')[0]}</b>${wn?`<b class="wn ${wn[0]}">${wn[1]}</b>`:''}</i><button class="x fold" data-a="fold" title="${EW.fold?'Expand':'Collapse'}">${EW.fold?'⌄':'⌃'}</button>${mx}</div>`+
+  ewp.innerHTML=`<div class="r1">${c.draft?`<b class="wn cw">${wn[1]}</b>`:''}<b class="${up?'cg':'cw'}">${up?'Rising':'Falling'} ${up?'▲':'▼'}</b><span>${ph}</span><i><b class="wn ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${fitW(c.score)[0].split(' ')[0]}</b>${wn&&!c.draft?`<b class="wn ${wn[0]}">${wn[1]}</b>`:''}</i><button class="x fold" data-a="fold" title="${EW.fold?'Expand':'Collapse'}">${EW.fold?'⌄':'⌃'}</button>${mx}</div>`+
    `<div class="r2">${tr}</div>`+
-   `<div class="gd"><div class="tl t1"><h6>${rzT?'Realistic zone':fast?'Fast trend: either way':'If the count is right'}</h6>${rows}</div>${fl}`+
+   `<div class="gd"><div class="tl t1"><h6${fast&&!rzT?' class="ft"':''}>${rzT?'Realistic zone':fast?'Fast trend: either way':'If the count is right'}</h6>${rows}</div>${fl}`+
    `<div class="tl"><h6>Likely range</h6><div class="big">${lk?rngT(lk):'–'}</div><div class="sm">next ${hz}</div></div>`+
    `<div class="tl"><h6>Reliability</h6><div class="big ${rc}">${rw}</div><div class="sm">${rs}</div></div>`+
    `<div class="tl"><h6>Pattern score</h6><div class="big ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${Math.round(c.score)} / 100</div><div class="sm">shape fit</div></div></div>`+
