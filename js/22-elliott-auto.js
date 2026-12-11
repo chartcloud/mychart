@@ -392,34 +392,37 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
  '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}'+
- '#ewp{width:min(430px,calc(100% - 20px));padding:12px;gap:10px}#ewp .r1{gap:10px}#ewp .r1::before{display:none}'+
- '#ewp .ew-dir{font-size:18px;font-weight:800}#ewp .ew-dir.u{color:#089981}#ewp .ew-dir.d{color:#f23645}#ewp .r1 span{font-size:13px}'+
- '#ewp .bd{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;white-space:nowrap}#ewp .bd.w{background:rgba(242,54,69,.13);color:#f23645}#ewp .bd.a{background:rgba(255,152,0,.16);color:#e08a00}'+
- '#ewp .r2.vt{font-size:13px}#ewp .r2.vt b.fit{font-weight:700;font-size:13.5px}'+
+ '#ewp{width:min(520px,calc(100% - 20px));padding:12px 14px;gap:10px}#ewp .r1{flex-wrap:nowrap;gap:8px}'+
+ '#ewp .ew-dir{font-size:18px;font-weight:800;white-space:nowrap}#ewp .ew-dir.ew-u{color:#089981}#ewp .ew-dir.ew-d{color:#f23645}'+
+ '#ewp .r1 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}#ewp .r1 i{margin-left:0;flex:none}'+
+ '#ewp .ew-bd{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;white-space:nowrap}#ewp .ew-bd.ew-bw{background:rgba(242,54,69,.13);color:#f23645}#ewp .ew-bd.ew-ba{background:rgba(255,152,0,.16);color:#e08a00}'+
+ '#ewp .r2.ew-vt{font-size:13px}#ewp .r2.ew-vt b.fit{font-weight:700;font-size:13.5px}'+
  '#ewp .ew-box,#ewp .ew-t{background:var(--hi);border-radius:12px}#ewp .ew-box{padding:8px 12px}'+
- '#ewp .ew-box .hd{color:var(--mut);font-size:12.5px;padding-bottom:6px;border-bottom:1px solid var(--line)}'+
+ '#ewp .ew-hd{color:var(--mut);font-size:12.5px;padding-bottom:6px;border-bottom:1px solid var(--line)}'+
  '#ewp .ew-row{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:15px;color:var(--txt)}#ewp .ew-row+.ew-row{border-top:1px solid var(--line)}'+
- '#ewp .ew-row .tg{color:var(--mut);font-size:13px;min-width:30px}#ewp .ew-row .ar{font-size:11px}#ewp .ew-row .ar.u{color:#089981}#ewp .ew-row .ar.d{color:#f23645}'+
- '#ewp .ew-row b{font-weight:500}#ewp .ew-row .pc{margin-left:auto;font-style:normal;font-size:17px;color:var(--mut)}#ewp .ew-row .pc.hi{color:var(--acc);font-weight:700}#ewp .ew-row .pc.w0{font-size:12.5px}'+
+ '#ewp .ew-tg{color:var(--mut);font-size:13px;min-width:30px}#ewp .ew-ar{font-size:11px}#ewp .ew-ar.ew-u{color:#089981}#ewp .ew-ar.ew-d{color:#f23645}'+
+ '#ewp .ew-row b{font-weight:500;white-space:nowrap}#ewp .ew-pc{margin-left:auto;font-style:normal;font-size:17px;color:var(--mut)}#ewp .ew-pc.ew-hi{color:var(--acc);font-weight:700}#ewp .ew-pc2{font-size:12.5px}'+
  '#ewp .ew-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ewp .ew-t{padding:8px 12px;min-width:0}#ewp .ew-t small{display:block;color:var(--mut);font-size:12px}'+
- '#ewp .ew-t strong{display:block;font-size:16px;font-weight:600;margin:1px 0}#ewp .ew-t strong.g{color:#089981}#ewp .ew-t strong.a{color:#e08a00}#ewp .ew-t strong.w{color:#f23645}'+
- '#ewp .ew-note{color:var(--mut);font-size:12px}#ewp .r3{flex-wrap:wrap}'+
- '#cutp.rp{flex-direction:column;align-items:stretch;gap:12px;white-space:normal;width:min(440px,calc(100% - 20px));padding:14px 16px;border-radius:20px;font-size:14px}'+
- '#cutp .ch{display:flex;align-items:center;gap:12px}#cutp .ci{color:var(--acc);display:flex}#cutp .ct{flex:1;min-width:0}#cutp .ct b{display:block;font-size:19px;font-weight:600}#cutp .ct small{color:var(--mut);font-size:13px}'+
- '#cutp button.sq{width:44px;height:44px;min-width:44px;padding:0;border-radius:12px;font-size:20px;line-height:1}#cutp button.wide{height:44px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:500}#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}'+
- '#cutp .cb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#cutp .sp{flex:1}'+
- '#cutp input[type=range]{width:100%;margin:0;height:26px;accent-color:var(--acc);background:transparent;touch-action:none}#cutp .cl{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}'+
- '#cutp input[type=date]{height:30px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);padding:0 6px;font-size:13px}'+
- '#cutp .cres{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:15px}#cutp .rr{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}'+
- '#cutp .rr button{height:30px;border-radius:9px}#cutp .pill{font-style:normal;font-size:13px;padding:5px 10px;border-radius:9px;white-space:nowrap}#cutp .pill.t{background:rgba(8,153,129,.16);color:#089981}#cutp .pill.f{background:rgba(242,54,69,.15);color:#f23645}#cutp .pill.n{background:var(--hi);color:var(--mut)}'+
- '#cutp .tl{color:var(--mut);font-size:13px}#cutp .det{color:var(--mut);font-size:12.5px;line-height:1.6}#cutp .det b{color:var(--txt)}#cutp .det b.ok{color:#089981}#cutp .det b.no{color:#f23645}'+
- '#cutp .mn{display:flex;flex-direction:column}#cutp .mi{display:flex;align-items:center;gap:12px;padding:12px 0;font-size:15.5px;cursor:pointer}#cutp .mi+.mi{border-top:1px solid var(--line)}#cutp .mi i{font-style:normal;width:22px;text-align:center;color:var(--mut)}#cutp .mi b{font-weight:500;flex:1}#cutp .mi>span{color:var(--mut);font-size:13.5px}'+
- '#cutp .tg{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}#cutp .tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}#cutp .tg.on{background:var(--acc)}#cutp .tg.on::after{left:21px}'+
- '#cutp .sbt{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px;font-size:14.5px}#cutp .sbt .h{color:var(--mut);font-size:12px}'+
+ '#ewp .ew-t strong{display:block;font-size:15.5px;font-weight:600;margin:1px 0;white-space:nowrap}#ewp .ew-t strong.ew-cg{color:#089981}#ewp .ew-t strong.ew-ca{color:#e08a00}#ewp .ew-t strong.ew-cw{color:#f23645}'+
+ '#ewp .ew-note{color:var(--mut);font-size:12px}#ewp .r3{flex-wrap:wrap}#ewp .r3 button{height:34px;min-width:0;padding:0 10px}#ewp .r3 button.x{width:34px;min-width:34px;padding:0}'+
+ '#cutp.rp{flex-direction:column;align-items:stretch;gap:8px;white-space:normal;width:min(350px,calc(100% - 20px));padding:10px 12px;border-radius:16px;font-size:13px}#cutp.rp.cu-min{width:auto;min-width:220px}'+
+ '#cutp .cu-h{display:flex;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#cutp .cu-h::before{content:"⠿";color:var(--mut)}'+
+ '#cutp .cu-i{color:var(--acc);display:flex}#cutp .cu-i svg{width:22px;height:22px}#cutp .cu-t{flex:1;min-width:0}#cutp .cu-t b{display:block;font-size:16px;font-weight:600;line-height:1.2}#cutp .cu-t small{color:var(--mut);font-size:12px}'+
+ '#cutp button.cu-sq{width:36px;height:36px;min-width:36px;padding:0;border-radius:10px;font-size:17px;line-height:1}#cutp button.cu-fold{width:30px;min-width:30px;height:30px;font-size:14px}#cutp button.cu-wide{height:36px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:500}'+
+ '#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#cutp .cu-b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#cutp .cu-sp{flex:1}'+
+ '#cutp input[type=range]{width:100%;margin:0;height:22px;accent-color:var(--acc);background:transparent;touch-action:none}#cutp .cu-l{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}'+
+ '#cutp input[type=date]{height:28px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--txt);padding:0 6px;font-size:12.5px}'+
+ '#cutp.cu-min .cu-s,#cutp.cu-min .cu-ctl,#cutp.cu-min .cu-res,#cutp.cu-min .cu-t small{display:none}'+
+ '#cutp .cu-res{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;max-height:min(40vh,260px);overflow-y:auto}#cutp .cu-rr{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}'+
+ '#cutp .cu-rr button{height:28px;border-radius:8px}#cutp .cu-pill{font-style:normal;font-size:12px;padding:4px 9px;border-radius:8px;white-space:nowrap}#cutp .cu-pt{background:rgba(8,153,129,.16);color:#089981}#cutp .cu-pf{background:rgba(242,54,69,.15);color:#f23645}#cutp .cu-pn{background:var(--hi);color:var(--mut)}'+
+ '#cutp .cu-tl{color:var(--mut);font-size:12px}#cutp .cu-det{color:var(--mut);font-size:12px;line-height:1.55}#cutp .cu-det b{color:var(--txt)}#cutp .cu-det b.ok{color:#089981}#cutp .cu-det b.no{color:#f23645}'+
+ '#cutp .cu-mn{display:flex;flex-direction:column}#cutp .cu-mi{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;cursor:pointer}#cutp .cu-mi+.cu-mi{border-top:1px solid var(--line)}#cutp .cu-mi i{font-style:normal;width:18px;text-align:center;color:var(--mut)}#cutp .cu-mi b{font-weight:500;flex:1}#cutp .cu-mi>span{color:var(--mut);font-size:12.5px}'+
+ '#cutp .cu-tgl{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;flex:none}#cutp .cu-tgl::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}#cutp .cu-tgl.on{background:var(--acc)}#cutp .cu-tgl.on::after{left:19px}'+
+ '#cutp .cu-sbt{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:6px;font-size:13px}#cutp .cu-h2{color:var(--mut);font-size:11.5px}'+
  '#cutfl{position:absolute;z-index:28;touch-action:none;display:none;width:52px;height:52px}#cutfl .b{width:52px;height:52px;min-width:52px;padding:0;border-radius:50%;background:var(--pan);color:var(--txt);border:1px solid var(--line);box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}'+
  '#cutfl .b.on{color:var(--acc);border-color:var(--acc)}#cutfl .b svg{width:26px;height:26px}#cutfl .lbl,#side #cut .lbl{display:none}'+
  '#cutpl{position:fixed;z-index:60;display:none;box-sizing:border-box;width:min(300px,calc(100% - 16px));padding:12px;border-radius:16px;background:var(--pan);color:var(--txt);border:1px solid var(--line);box-shadow:var(--sh);font-size:13px}#cutpl.open{display:block}'+
- '#cutpl small{display:block;color:var(--mut);margin-bottom:8px}#cutpl small.h2{margin:8px 0 0}#cutpl .sg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}#cutpl .sg button{flex:1;height:40px;border:0;background:transparent;color:var(--txt);font-size:13.5px;cursor:pointer}#cutpl .sg button.on{background:var(--hi);color:var(--acc);font-weight:600}';
+ '#cutpl small{display:block;color:var(--mut);margin-bottom:8px}#cutpl small.h2{margin:8px 0 0}#cutpl .cu-sg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}#cutpl .cu-sg button{flex:1;height:40px;border:0;background:transparent;color:var(--txt);font-size:13.5px;cursor:pointer}#cutpl .cu-sg button.on{background:var(--hi);color:var(--acc);font-weight:600}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
 /* the panel can be dragged by its title; the spot is remembered */
@@ -430,7 +433,7 @@ function placeEW(){
   const x=Math.max(0,Math.min(POS.x,$('#stack').clientWidth-ewp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POS.y,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight));
   ewp.style.transform='none';ewp.style.left=x+'px';ewp.style.top=y+'px'}
 window.placeEW=placeEW;
-function place(){placeEW();cutp.style.top=(mb.offsetTop+52)+'px'}
+function place(){placeEW();placeCut()}
 {let dg=null;
  ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;dg={x:e.clientX-ewp.offsetLeft,y:e.clientY-ewp.offsetTop,l:ewp.offsetLeft,t:ewp.offsetTop};
    if(getComputedStyle(ewp).transform!=='none'){const r=ewp.getBoundingClientRect(),s=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-s.left),y:e.clientY-(r.top-s.top)}}
@@ -599,8 +602,8 @@ function panel(){
   const nh=legHits(c).length,vl=c.vote&&c.vote.label,ex=vl==='confirmed'||vl==='lean'?'Expected':'If the count is right';
   const dist=k=>k<1?'close':k<2.5?'medium':'far';
   const pcOf=g=>{const r=tRng(g.p);if(!r)return{r:null,t:'',v:null};if(rIn(r))return{r,t:'now',v:100,now:1};const v=L?lvP(L.h12,L.ks,r.k):null;return{r,v,t:v==null?'':lvT(v)}};
-  const row=(tag,tcol,arrow,g,right)=>{const q=pcOf(g);const rr=right!=null?`<span class="pc w0">${right}</span>`:q.t?`<em class="pc${q.v>=50?' hi':''}"${q.now?' title="Price is inside this range now"':''}>${q.t}</em>`:'';
-    return`<div class="ew-row"><span class="tg"${tcol?` style="color:${tcol}"`:''}>${tag}</span>${arrow?`<span class="ar ${arrow==='▲'?'u':'d'}">${arrow}</span>`:''}<b>${q.r?rngT(q.r):pr(g.p)}</b>${rr}</div>`};
+  const row=(tag,tcol,arrow,g,right)=>{const q=pcOf(g);const rr=right!=null?`<span class="ew-pc ew-pc2">${right}</span>`:q.t?`<em class="ew-pc${q.v>=50?' ew-hi':''}"${q.now?' title="Price is inside this range now"':''}>${q.t}</em>`:'';
+    return`<div class="ew-row"><span class="ew-tg"${tcol?` style="color:${tcol}"`:''}>${tag}</span>${arrow?`<span class="ew-ar ${arrow==='▲'?'ew-u':'ew-d'}">${arrow}</span>`:''}<b>${q.r?rngT(q.r):pr(g.p)}</b>${rr}</div>`};
   let head,body='',pcShown=false;const cg=actLegs(c);
   if(isFast(c)&&cg.length){const S=sides(c);head='Expected · fast trend, may go either way';
     if(S.u){body+=row('▲ If it continues','#089981','',S.u);pcShown=true}
@@ -609,7 +612,7 @@ function panel(){
     body+=row('1st','',cg[0].p>cur?'▲':'▼',cg[0]);pcShown=true;
     if(cg[1])body+=row('then','',cg[1].p>cg[0].p?'▲':'▼',cg[1],'after the 1st')}
   else{head=nh?'Target reached':ex;body=`<div class="ew-row"><span style="color:var(--mut)">${nh?'No further target':n.far?farTxt(c,n):'No clear level ahead of price'}</span></div>`}
-  const box=`<div class="ew-box"><div class="hd">${head}</div>${body}${pcShown?`<div class="ew-note">Small % = chance in the next ${tf(12)}, counted from today's price.</div>`:''}</div>`;
+  const box=`<div class="ew-box"><div class="ew-hd">${head}</div>${body}${pcShown?`<div class="ew-note">Small % = chance in the next ${tf(12)}, counted from today's price.</div>`:''}</div>`;
   /* four tiles */
   const tiles=[];
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:null,pc=k!=null&&L?lvP(L.h12,L.ks,k):null;
@@ -620,7 +623,7 @@ function panel(){
   else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;tiles.push(['Reliability',edge?'Slight edge':'No proven edge',edge?'g':'a',`${Math.round(b.right)}% vs ${Math.round(b.chance)}% chance`])}
   else tiles.push(['Reliability','Not enough tests','a','a map, not a prediction']);
   tiles.push(['Pattern score',`${Math.round(c.score)} / 100`,'',pat.replace(/^Draft · /,'')]);
-  const grid=`<div class="ew-grid">${tiles.map(t=>`<div class="ew-t"><small>${t[0]}</small><strong class="${t[2]}">${t[1]}</strong><small>${t[3]}</small></div>`).join('')}</div>`;
+  const grid=`<div class="ew-grid">${tiles.map(t=>`<div class="ew-t"><small>${t[0]}</small><strong class="ew-c${t[2]}">${t[1]}</strong><small>${t[3]}</small></div>`).join('')}</div>`;
   /* small notes under the tiles */
   const notes=[];
   if(waveNote(c))notes.push(waveNote(c));
@@ -636,12 +639,12 @@ function panel(){
   more.push('Pattern score = how neatly the waves match the rules. It is not a forecast');
   /* badge, top right: most important warning first */
   const tp=tChance(c);let bd='';
-  if(tp!=null&&tp<30)bd=`<span class="bd w">Target unlikely (${lvT(tp)})</span>`;
-  else if(dis)bd=`<span class="bd a">${EW.list.length>2?EW.list.length+' options disagree':'Options disagree'}</span>`;
-  else if(c.draft||f[1]==='w')bd=`<span class="bd w">${c.draft?'Draft':'Loose pattern'}</span>`;
-  const vt=voteRow(c).replace('</b>: ','</b> · ');
-  ewp.innerHTML=`<div class="r1"><b class="ew-dir ${up?'u':'d'}">${up?'Rising ▲':'Falling ▼'}</b><span>${what}</span><i>${bd}</i>${mx}</div>`+
-    `<div class="r2 vt">${vt}</div>`+box+grid+
+  if(tp!=null&&tp<30)bd=`<span class="ew-bd ew-bw">Target unlikely (${lvT(tp)})</span>`;
+  else if(dis)bd=`<span class="ew-bd ew-ba">${EW.list.length>2?EW.list.length+' options disagree':'Options disagree'}</span>`;
+  else if(c.draft||f[1]==='w')bd=`<span class="ew-bd ew-bw">${c.draft?'Draft':'Loose pattern'}</span>`;
+  const vts=voteRow(c).split('<br>'),vt=vts[0].replace('</b>: ','</b> · ');vts.slice(1).forEach(x=>more.unshift(x));
+  ewp.innerHTML=`<div class="r1"><b class="ew-dir ${up?'ew-u':'ew-d'}">${up?'Rising ▲':'Falling ▼'}</b><span>${what}</span><i>${bd}</i>${mx}</div>`+
+    `<div class="r2 ew-vt">${vt}</div>`+box+grid+
     notes.map(x=>`<div class="ew-note">${x}</div>`).join('')+
     (EW.more?more.map(x=>`<div class="ew-note">${x}</div>`).join('')+`<div class="ew-note"><a data-a="det" style="cursor:pointer;text-decoration:underline">Technical view</a></div>`:'')+
     (EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
@@ -711,7 +714,7 @@ addEventListener('pointerup',e=>{
 /* ----- cut: hide every candle after the chosen one ----- */
 /* ----- replay tools for testing counts on history ----- */
 const RP={play:false,speed:1,auto:true,res:null,log:[],tm:null,fk:'',fb:null,menu:false,sb:false,det:false,walk:false,wn:0,ghost:true,gk:''};
-try{RP.log=JSON.parse(localStorage.getItem('ewLog')||'[]')||[];RP.ghost=localStorage.getItem('ewGhost')!=='0'}catch(x){}
+try{RP.log=JSON.parse(localStorage.getItem('ewLog')||'[]')||[];RP.ghost=localStorage.getItem('ewGhost')!=='0';RP.fold=localStorage.getItem('cutFold')==='1'}catch(x){}
 const saveLog=()=>{try{localStorage.setItem('ewLog',JSON.stringify(RP.log.slice(-500)))}catch(x){}};
 function fullBars(){                              /* every candle, including the hidden ones after the cut */
   const k=S.ex+'|'+S.sym+'|'+S.tf+'|'+BASE.length+'|'+(BASE.length?BASE[0].t:0);
@@ -791,41 +794,39 @@ function rpCsv(){
 const SCIS='<svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8 17a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.5 9.5L23 21M10.5 18.5L23 7"/></svg>';
 function cutRes(){
   const L=RP.log;let h='';
-  if(RP.walk)h=`<div class="rr" style="cursor:default"><span>Walking back… <b>${RP.wn}</b> tests so far</span><button data-a="wk">Stop</button></div>`;
+  if(RP.walk)h=`<div class="cu-rr" style="cursor:default"><span>Walking back… <b>${RP.wn}</b> tests so far</span><button data-a="wk">Stop</button></div>`;
   else if(RP.res){const R=RP.res;
-    if(R.none)h='<div class="rr" style="cursor:default"><span>No clean count at this point</span></div>';
-    else if(R.short)h='<div class="rr" style="cursor:default"><span>Not enough candles after this point</span></div>';
-    else h=`<div class="rr" data-a="det" title="Tap for details"><span>Count ${R.arrow} · ${R.tg!=null?'target '+pr(R.tg):'no target'}</span><em class="pill ${R.o}">${R.txt}</em></div>`+(RP.det?`<div class="det">${R.lines.join('<br>')}</div>`:'')}
-  else h='<div class="tl">Press Count to count Elliott at this point and see what price did next.</div>';
-  if(L.length){const c=L.reduce((m,x)=>(m[OC(x)]++,m),{t:0,f:0,n:0});h+=`<div class="tl">${L.length} test${L.length>1?'s':''} · target first ${c.t} · fails first ${c.f} · neither ${c.n}</div>`}
+    if(R.none)h='<div class="cu-rr" style="cursor:default"><span>No clean count at this point</span></div>';
+    else if(R.short)h='<div class="cu-rr" style="cursor:default"><span>Not enough candles after this point</span></div>';
+    else h=`<div class="cu-rr" data-a="det" title="Tap for details"><span>Count ${R.arrow} · ${R.tg!=null?'target '+pr(R.tg):'no target'}</span><em class="cu-pill cu-p${R.o}">${R.txt}</em></div>`+(RP.det?`<div class="cu-det">${R.lines.join('<br>')}</div>`:'')}
+  else h='<div class="cu-tl">Press Count to count Elliott here and see what price did next.</div>';
+  if(L.length){const c=L.reduce((m,x)=>(m[OC(x)]++,m),{t:0,f:0,n:0});h+=`<div class="cu-tl">${L.length} test${L.length>1?'s':''} · target first ${c.t} · fails first ${c.f} · neither ${c.n}</div>`}
   return h}
 function cutSb(){
   const L=RP.log,gr=[['All',()=>true],['Confirmed',x=>x.lab==='confirmed'],['Leaning',x=>x.lab==='lean'],['No call',x=>x.lab!=='confirmed'&&x.lab!=='lean']];
-  let g='<span class="h"></span><span class="h">Tests</span><span class="h">Target</span><span class="h">Fails</span>';
+  let g='<span class="cu-h2"></span><span class="cu-h2">Tests</span><span class="cu-h2">Target</span><span class="cu-h2">Fails</span>';
   gr.forEach(([nm,fn])=>{const a=L.filter(fn),n=a.length,pc=k=>n?Math.round(100*a.filter(x=>OC(x)===k).length/n)+'%':'–';g+=`<span>${nm}</span><span>${n}</span><span>${pc('t')}</span><span>${pc('f')}</span>`});
-  return`<div class="sbt">${g}</div><div class="tl">Target = target reached before the failure level, within 12 candles. If target and fails are both near 50%, the count adds nothing.</div><div class="cb"><button class="wide" data-a="csv">Export CSV</button><button class="wide" data-a="clr">Clear all</button><span class="sp"></span><button class="wide" data-a="sbx">Back</button></div>`}
+  return`<div class="cu-sbt">${g}</div><div class="cu-tl">Target = target reached before the failure level, within 12 candles. Both near 50% means the count adds nothing.</div><div class="cu-b"><button class="cu-wide" data-a="csv">Export CSV</button><button class="cu-wide" data-a="clr">Clear</button><span class="cu-sp"></span><button class="cu-wide" data-a="sbx">Back</button></div>`}
 function cutMenu(){
   const dt=new Date(BARS[BARS.length-1].t),z=x=>String(x).padStart(2,'0'),dv=dt.getFullYear()+'-'+z(dt.getMonth()+1)+'-'+z(dt.getDate());
-  return`<div class="mn"><label class="mi"><i>📅</i><b>Go to date</b><input type="date" id="cutdate" value="${dv}"></label>`+
-   `<div class="mi" data-a="wk"><i>⟲</i><b>Auto walk-back</b><span>every 10 candles</span></div>`+
-   `<div class="mi" data-a="sb"><i>▥</i><b>Scoreboard and export</b><span>CSV</span></div>`+
-   `<div class="mi" data-a="gh"><i>◉</i><b>Show hidden candles faded</b><span class="tg${RP.ghost?' on':''}"></span></div>`+
-   `<div class="mi" data-a="au"><i>↻</i><b>Recount after each step</b><span class="tg${RP.auto?' on':''}"></span></div>`+
-   `<div class="mi" data-a="sp"><i>⏩</i><b>Play speed</b><span>${RP.speed}×</span></div>`+
-   `<div class="mi" data-a="cp"><i>⌖</i><b>Cut button location</b><span>${CB_NAMES[CPL]}</span></div></div>`}
+  const row=(a,i,t,r)=>`<div class="cu-mi" data-a="${a}"><i>${i}</i><b>${t}</b>${r}</div>`,tg=on=>`<span class="cu-tgl${on?' on':''}"></span>`;
+  return`<div class="cu-mn"><label class="cu-mi"><i>◷</i><b>Go to date</b><input type="date" id="cutdate" value="${dv}"></label>`+
+   row('wk','⟲','Auto walk-back','<span>every 10 candles</span>')+row('sb','▥','Scoreboard and export','<span>CSV</span>')+
+   row('gh','◉','Show hidden candles faded',tg(RP.ghost))+row('au','↻','Recount after each step',tg(RP.auto))+
+   row('sp','»','Play speed',`<span>${RP.speed}×</span>`)+row('cp','⌖','Cut button location',`<span>${CB_NAMES[CPL]}</span>`)+`</div>`}
 function cutBar(){
   const FB=fullBars(),i=lastIdx(FB,CUT),last=BARS[BARS.length-1],hid=Math.max(0,FB.length-1-i);
-  return`<div class="ch"><span class="ci">${SCIS}</span><div class="ct"><b id="cutt">${fmtD(last.t)}</b><small id="cuts">${S.sym} ${S.tf} · ${hid} candles hidden</small></div><button class="sq" data-a="r" title="Restore all candles">✕</button></div>`+
-   `<div class="cs"><input type="range" id="cutsl" min="2" max="${Math.max(3,FB.length-1)}" value="${i}"><div class="cl"><span>${fmtS(FB[Math.min(2,FB.length-1)].t)}</span><span>Now</span></div></div>`+
-   `<div class="cb"><button class="sq" data-a="b1" title="Back 1 candle">‹</button><button class="sq" data-a="f1" title="Forward 1 candle">›</button><button class="sq${RP.play?' on':''}" data-a="pl" title="Play / pause">${RP.play?'❚❚':'▷'}</button><span class="sp"></span><button class="wide" data-a="cnt" title="Count Elliott here and check what happened next">✦ Count</button><button class="sq${RP.menu?' on':''}" data-a="mn" title="More">⋯</button></div>`+
-   `<div class="cres">${RP.menu?cutMenu():RP.sb?cutSb():cutRes()}</div>`}
+  return`<div class="cu-h" title="Drag to move · double-tap to reset"><span class="cu-i">${SCIS}</span><div class="cu-t"><b id="cutt">${fmtD(last.t)}</b><small id="cuts">${S.sym} ${S.tf} · ${hid} candles hidden</small></div><button class="cu-sq cu-fold" data-a="fold" title="Collapse / open">${RP.fold?'▴':'▾'}</button><button class="cu-sq" data-a="r" title="Restore all candles">✕</button></div>`+
+   `<div class="cu-s"><input type="range" id="cutsl" min="2" max="${Math.max(3,FB.length-1)}" value="${i}"><div class="cu-l"><span>${fmtS(FB[Math.min(2,FB.length-1)].t)}</span><span>Now</span></div></div>`+
+   `<div class="cu-b cu-ctl"><button class="cu-sq" data-a="b1" title="Back 1 candle">‹</button><button class="cu-sq" data-a="f1" title="Forward 1 candle">›</button><button class="cu-sq${RP.play?' on':''}" data-a="pl" title="Play / pause">${RP.play?'❚❚':'▷'}</button><span class="cu-sp"></span><button class="cu-wide" data-a="cnt" title="Count Elliott here and check what happened next">✦ Count</button><button class="cu-sq${RP.menu?' on':''}" data-a="mn" title="More">⋯</button></div>`+
+   `<div class="cu-res">${RP.menu?cutMenu():RP.sb?cutSb():cutRes()}</div>`}
 let pick=false,pick0=false;
 function cutUI(){
-  cutp.classList.remove('rp');
+  cutp.classList.remove('rp','cu-min');
   $('#cut').classList.toggle('on',pick||CUT!=null);
   if(pick){cutp.innerHTML='Tap the last candle to keep <button data-a="c">Cancel</button>';cutp.classList.add('open')}
   else if(pick0){cutp.innerHTML='Tap the candle where wave 0 should start <button data-a="c0">Cancel</button>';cutp.classList.add('open')}
-  else if(CUT!=null&&BARS.length){cutp.classList.add('rp');cutp.innerHTML=cutBar();cutp.classList.add('open')}
+  else if(CUT!=null&&BARS.length){cutp.classList.add('rp');cutp.classList.toggle('cu-min',!!RP.fold);cutp.innerHTML=cutBar();cutp.classList.add('open')}
   else cutp.classList.remove('open');
   place();
 }
@@ -853,6 +854,7 @@ cutp.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)ret
   else if(a==='csv')rpCsv();
   else if(a==='clr'){RP.log=[];saveLog();cutUI()}
   else if(a==='det'){RP.det=!RP.det;cutUI()}
+  else if(a==='fold'){RP.fold=!RP.fold;try{localStorage.setItem('cutFold',RP.fold?'1':'0')}catch(x){}cutUI()}
   else if(a==='cp'){cutMove({float:'left',left:'top',top:'float'}[CPL]);cutUI()}
   else{pick=false;pick0=false;cutUI();if(EW.list.length)panel()}});
 cutp.addEventListener('input',e=>{if(e.target.id!=='cutsl')return;const FB=fullBars(),v=+e.target.value;               /* dragging: update the labels only, cut when released */
@@ -887,7 +889,7 @@ function cutMove(m){
   else CFL.appendChild(CB);
   CFL.style.display=m==='float'?'block':'none';if(m==='float')flPos()}
 function cutPop(){
-  CPOP.innerHTML='<small>Cut button goes to</small><div class="sg">'+Object.keys(CB_NAMES).map(k=>`<button data-m="${k}"${k===CPL?' class="on"':''}>${CB_NAMES[k]}</button>`).join('')+'</div><small class="h2">Drag the floating button to move it</small>';
+  CPOP.innerHTML='<small>Cut button goes to</small><div class="cu-sg">'+Object.keys(CB_NAMES).map(k=>`<button data-m="${k}"${k===CPL?' class="on"':''}>${CB_NAMES[k]}</button>`).join('')+'</div><small class="h2">Drag the floating button to move it</small>';
   CPOP.classList.add('open');
   const r=CB.getBoundingClientRect(),w=CPOP.offsetWidth,h=CPOP.offsetHeight;
   let l=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),t=r.bottom+8;if(t+h>innerHeight-8)t=Math.max(8,r.top-h-8);
@@ -907,6 +909,17 @@ CFL.addEventListener('pointerdown',e=>{cd={sx:e.clientX,sy:e.clientY,l:CFL.offse
 ['pointerdown','mousedown','touchstart'].forEach(ev=>CFL.addEventListener(ev,e=>e.stopPropagation()));
 addEventListener('resize',()=>{if(CPL==='float')flPos()});
 cutMove(CPL);setTimeout(()=>{if(CPL==='float')flPos()},600);
+/* the cut panel can be dragged by its header; double-tap the header to put it back */
+var CPOS=null,cd2=null;try{CPOS=JSON.parse(localStorage.getItem('pos_cut'))}catch(x){}
+function placeCut(){
+  if(!CPOS||!cutp.classList.contains('rp')){cutp.style.left=cutp.style.transform='';cutp.style.top=(mb.offsetTop+52)+'px';return}
+  const st=$('#stack'),x=Math.max(0,Math.min(CPOS.x,st.clientWidth-cutp.offsetWidth)),y=Math.max(0,Math.min(CPOS.y,st.clientHeight-60));
+  CPOS={x,y};cutp.style.transform='none';cutp.style.left=x+'px';cutp.style.top=y+'px'}
+cutp.addEventListener('pointerdown',e=>{if(!e.target.closest('.cu-h')||e.target.closest('button,input'))return;
+  const r=cutp.getBoundingClientRect(),s0=$('#stack').getBoundingClientRect();cd2={sx:e.clientX,sy:e.clientY,l:r.left-s0.left,t:r.top-s0.top};e.preventDefault()});
+addEventListener('pointermove',e=>{if(!cd2)return;CPOS={x:cd2.l+e.clientX-cd2.sx,y:cd2.t+e.clientY-cd2.sy};placeCut()});
+['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,()=>{if(!cd2)return;cd2=null;if(CPOS)try{localStorage.setItem('pos_cut',JSON.stringify(CPOS))}catch(x){}}));
+cutp.addEventListener('dblclick',e=>{if(!e.target.closest('.cu-h')||e.target.closest('button,input'))return;CPOS=null;try{localStorage.removeItem('pos_cut')}catch(x){}placeCut()});
 setInterval(()=>{const gk=CUT==null?'':key()+'|'+BARS.length+'|'+RP.ghost;if(gk!==RP.gk){RP.gk=gk;ghostUpdate()}},300);
 setInterval(()=>{                                 /* symbol, exchange, timeframe or cut changed: the old count no longer fits, remove it at once */
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
