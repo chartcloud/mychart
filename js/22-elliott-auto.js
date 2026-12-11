@@ -1,4 +1,5 @@
 "use strict";
+const UNLIKELY=10;   /* first target under this % = "Unlikely scenario" (Lab: under 10% really happens 0-6%; try 15 or 20) */
 /* ---------- Elliott auto count (rules-first search, graded confidence) + Cut ---------- */
 const EWE=(function(){
 const TH=80;
@@ -489,6 +490,13 @@ function tChance(c){                              /* % chance price reaches the 
   const K=CAL(),L=K&&K.lv,g=c.next&&actLegs(c)[0];if(!g)return null;const r=tRng(g.p);if(!r)return null;
   if(rIn(r))return 100;return L?lvP(L.h48,L.ks,r.k):null}
 const unlikely=c=>{const p=tChance(c);return p!=null&&p<30?`<em class="tu">Target unlikely (${lvT(p)})</em>`:''};
+const RZMIN={18e5:60,36e5:60,144e5:50,864e5:40};   /* Realistic zone: if both % are below this, both zones are faded (Lab: first level where it really happens) */
+function legPs(c){                                /* % of the first target (12 candles) and of the second AFTER the first: P(first) x chance to go on from the first target to the second */
+  const K=CAL(),L=K&&K.lv,a=atr14(),cur=BARS[BARS.length-1].c,g=actLegs(c).slice(0,2);if(!L||!a||!g.length)return null;
+  const r=g.map(x=>tRng(x.p));if(!r[0])return null;
+  const p1=rIn(r[0])?100:lvP(L.h12,L.ks,r[0].k);let p2=null;
+  if(g[1]&&r[1]){const n1=g[0].p>cur?r[0].lo:r[0].hi,n2=g[1].p>cur?r[1].lo:r[1].hi;p2=p1*lvP(L.h12,L.ks,Math.abs(n2-n1)/a)/100}
+  return{p:[p1,p2],unl:p1<UNLIKELY}}
 const mx='<button class="x mx" data-a="x" title="Remove count">✕</button>';
 function nextDr(c){
   const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;const rz=rzone(c);if(!n.legs.length&&!n.inv&&!rz)return o;
@@ -496,7 +504,7 @@ function nextDr(c){
   hits.forEach((i,k)=>{const a=atr14(),p=n.legs[k].p;
     o.push(Object.assign(newD('box',[{t:lToT(i-2),p:p-a/2},{t:lToT(i+2),p:p+a/2}]),{c:'#787b86',w:1,fa:.08,au:'ewn'}));
     o.push(Object.assign(newD('text',[{t:lToT(i),p:p+a/2}]),{c:'#787b86',s:'Reached ✓',au:'ewn'}))});
-  const F=isFast(c)&&AL.length;
+  const F=isFast(c)&&AL.length,LP=AL.length&&!F?legPs(c):null,pt=q=>q==null?'':q<1?'<1%':Math.round(q)+'%';
   if(F){const p=[hits.length?{t:BARS[n0].t,p:cur0}:{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
     AL.forEach(g=>{p.push({t:lToT(at),p:g.p});at+=n.md});
     o.push(Object.assign(newD('ew2',p),{c:'#787b8699',w:1,ds:1,au:'ewn',lb:p.map(()=>'')}));
@@ -507,25 +515,25 @@ function nextDr(c){
   }
   if(AL.length&&!F){
     const lb=[''],p=hits.length?[{t:BARS[n0].t,p:cur0}]:[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
-    AL.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(j?'Then':'Target');at+=n.md});
-    o.push(Object.assign(newD('ew2',p),{c:up?'#089981':'#f23645',w:2,ds:1,au:'ewn',lb}));
+    AL.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(LP?(j?'Then · '+pt(LP.p[1])+' (after Target)':'Target · '+pt(LP.p[0])+(LP.unl?'':' · likely first')):j?'Then':'Target');at+=n.md});
+    o.push(Object.assign(newD('ew2',p),{c:(up?'#089981':'#f23645')+(LP&&LP.unl?'59':''),w:2,ds:1,au:'ewn',lb}));
+    if(LP&&LP.unl)o.push(Object.assign(newD('text',[{t:lToT(n0+Math.max(2,Math.round(n.md*.5))-2),p:(cur0+AL[0].p)/2}]),{c:'#f23645',s:'⚠ Unlikely scenario · first target under '+UNLIKELY+'%',au:'ewn'}));
   }
   if(n.inv){
     const t0=c.pts[0].t;
     o.push(Object.assign(newD('hray',[{t:t0,p:n.inv.p}]),{c:'#f23645',w:1,ds:1,au:'ewn'}));
     o.push(Object.assign(newD('text',[{t:lToT(Math.max(0,n0-Math.round(n.md))),p:n.inv.p}]),{c:'#f23645',s:'Invalid',au:'ewn'}));
   }
-  /* small target box: strong, faded or hidden by the chance of reaching it within 48 candles */
-  const ch=tChance(c);
+  /* small target box: the first (higher %) is strong, the second and an unlikely first are faded */
   if(F)return o;
   AL.forEach((g,j)=>{
-    if(!j&&!(ch==null||ch>=30))return;
-    const r=tRng(g.p),at=n0+Math.max(2,Math.round(n.md*.5))+j*n.md,strong=!j&&(ch==null||ch>=50),col=g.p>(j?AL[j-1].p:cur0)?'#089981':'#f23645';
+    const r=tRng(g.p),at=n0+Math.max(2,Math.round(n.md*.5))+j*n.md,strong=!j&&!(LP&&LP.unl),col=g.p>(j?AL[j-1].p:cur0)?'#089981':'#f23645';
     if(r)o.push(Object.assign(newD('box',[{t:lToT(at-2),p:r.lo},{t:lToT(at+2),p:r.hi}]),{c:strong?col:col+'59',w:strong?2:1,fa:strong?.35:.1,au:'ewn'},strong?{tags:[r.lo,r.hi]}:{}))});
   if(rz&&!AL.length){const at=n0+Math.max(2,Math.round((n.md||6)*.5)),col='#787b86';
-    rz.zs.forEach(z=>{
-      o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:(z.lo+z.hi)/2}]),{c:col,w:1,ds:1,au:'ewn',lb:['','⚠ Zone '+(z.up?'▲ ':'▼ ')+z.p+'%']}));
-      o.push(Object.assign(newD('box',[{t:lToT(at-2),p:z.lo},{t:lToT(at+2),p:z.hi}]),{c:col,w:1,fa:.15,au:'ewn',tags:[z.lo,z.hi]}))})}
+    const mxp=Math.max(...rz.zs.map(z=>z.p)),weak=mxp<(RZMIN[IV]||60);
+    rz.zs.forEach(z=>{const hi=!weak&&z.p>=mxp,cc=hi?col:col+'59';
+      o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:(z.lo+z.hi)/2}]),{c:cc,w:1,ds:1,au:'ewn',lb:['','⚠ Zone '+(z.up?'▲ ':'▼ ')+z.p+'%']}));
+      o.push(Object.assign(newD('box',[{t:lToT(at-2),p:z.lo},{t:lToT(at+2),p:z.hi}]),{c:cc,w:hi?2:1,fa:hi?.25:.08,au:'ewn',tags:[z.lo,z.hi]}))})}
   return o;
 }
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
@@ -697,7 +705,7 @@ const REASON={'Wave 1 start':"wave 2 can't pass the start of wave 1",'Wave 1 end
 '#ewp .gd{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}'+
 '#ewp .tl{border-radius:9px;padding:6px 8px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
 '#ewp .tl h6{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:12.5px;font-weight:600}#ewp .tl .sm{font-size:11px;color:var(--mut);margin-top:2px}'+
-'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{font-weight:700;font-size:13px}#ewp .tr em.ewpc.cg{color:#089981}#ewp .tr em.ewpc.cw{color:#f23645}#ewp.dk .tr em.ewpc.cg{color:#5fcf7a}#ewp.dk .tr em.ewpc.cw{color:#f28b8b}'+
+'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{font-weight:700;font-size:13px}#ewp .tr em.ewpc.cg{color:#089981}#ewp .tr em.ewpc.cw{color:#f23645}#ewp .tg{margin-left:8px;font-size:10.5px;font-weight:600;padding:1px 8px;border-radius:8px;background:rgba(41,98,255,.12);color:#2962ff}#ewp .tg.g{background:rgba(120,123,134,.16);color:var(--mut)}#ewp .tw{margin:4px 0;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;background:rgba(242,54,69,.12);color:#f23645}#ewp.dk .tr em.ewpc.cg{color:#5fcf7a}#ewp.dk .tr em.ewpc.cw{color:#f28b8b}'+
 '#ewp.dk .cg,#cutp.dk .cg{color:#5fcf7a}#ewp.dk .cw,#cutp.dk .cw{color:#f28b8b}#ewp.dk .ca,#cutp.dk .ca{color:#e8a317}#ewp.dk .wn.cw{background:rgba(242,139,139,.14)}#ewp.dk .wn.ca{background:rgba(232,163,23,.14)}#ewp .tl .sm b{font-size:12.5px;font-weight:700}#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
 '#ewp .r1 i{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#ewp .wn.cg{background:rgba(8,153,129,.15)}#ewp.dk .wn.cg{background:rgba(95,207,122,.15)}#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
 '#ewp .r1 button.fold{width:28px;padding:0}'+
@@ -711,10 +719,10 @@ function panelClean(c){
   const wn=c.draft?['cw','Draft · low confidence']:c.score<62?['cw','Loose pattern']:c.loose?['cw','Unclear start']:dis?['ca','Options disagree']:null;
   const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
-  const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='',rzT=null;
-  if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
-    return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
-  else if(rzT=rzone(c))rows=rzT.zs.map(z=>`<div class="tr"><span><b>${z.up?'▲':'▼'}</b> ${pr(z.lo)} – ${pr(z.hi)}</span><em class="ewpc">${z.p}%</em></div>`).join('')+`<div class="sm ca"><b>⚠ Warning:</b> not a forecast, direction has no edge. % = chance price reaches that distance in ${EWE.lbl(IV*12)} (12 candles), from ${rzT.zs[0].n?rzT.zs[0].n+' similar past situations':'a fixed past test'}, either way</div>`;
+  const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c),LP=!fast&&g.length?legPs(c):null;let rows='',rzT=null;
+  if(g.length)rows=(LP&&LP.unl?`<div class="tw">⚠ Unlikely scenario · first target under ${UNLIKELY}%</div>`:'')+g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=LP&&j?(LP.p[1]==null?'then':LP.p[1]<1?'<1%':Math.round(LP.p[1])+'%'):r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'',fd=LP&&(j||LP.unl),rg=r?rngT(r):pr(x.p),tg=LP?(j?'<span class="tg g">after the first</span>':LP.unl?'':'<span class="tg">likely first</span>'):'';
+    return`<div class="tr"${fd?' style="opacity:.55"':''}><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${LP&&!j?'<b>'+rg+'</b>':rg}${tg}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}${LP&&g.length>1?' · second row needs the first to happen':''}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
+  else if(rzT=rzone(c)){const mxp=Math.max(...rzT.zs.map(z=>z.p)),weak=mxp<(RZMIN[IV]||60);rows=rzT.zs.map(z=>{const hi=!weak&&z.p>=mxp,rg=pr(z.lo)+' – '+pr(z.hi);return`<div class="tr"${hi?'':' style="opacity:.55"'}><span><b>${z.up?'▲':'▼'}</b> ${hi?'<b>'+rg+'</b>':rg}</span><em class="ewpc">${z.p}%</em></div>`}).join('')+`<div class="sm ca"><b>⚠ Warning:</b> not a forecast, direction has no edge. % = chance price reaches that distance in ${EWE.lbl(IV*12)} (12 candles), from ${rzT.zs[0].n?rzT.zs[0].n+' similar past situations':'a fixed past test'}, either way</div>`}
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
