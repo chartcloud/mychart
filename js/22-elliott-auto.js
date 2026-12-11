@@ -63,36 +63,36 @@ function evalImpulse(Q,dir,full,X,prevSame,hardOnly,tr){
       if(!tr||!(L3>=1.618*L1)||!(L5>=.5*(v[3]-v[4])))return null;trunc=true}
     if(L3<L1&&L3<L5)return null}  /* wave 3 never the shortest */
   if(hardOnly)return{e:1,p:1,trunc};
-  let e=0,p=0;const add=(a,b)=>{e+=a;p+=b};
-  const r2=(v[1]-v[2])/L1;add(r2>=.5&&r2<=.65?15:r2>=.382&&r2<=.786?11:r2>=.236&&r2<=.9?6:2,15);
-  const r3=L3/L1;add(r3>=1.5&&r3<=2.7?20:r3>=1&&r3<1.5?13:r3>2.7&&r3<=4.3?14:r3>4.3?8:4,20);
+  let e=0,p=0;const P={},add=(a,b,n)=>{e+=a;p+=b;if(n){const q=P[n]||(P[n]=[0,0]);q[0]+=a;q[1]+=b}};   /* P: each score part (earned, possible), so tests can check which parts help */
+  const r2=(v[1]-v[2])/L1;add(r2>=.5&&r2<=.65?15:r2>=.382&&r2<=.786?11:r2>=.236&&r2<=.9?6:2,15,'w2 depth');
+  const r3=L3/L1;add(r3>=1.5&&r3<=2.7?20:r3>=1&&r3<1.5?13:r3>2.7&&r3<=4.3?14:r3>4.3?8:4,20,'w3 length');
   let r4=null;
-  if(k>=4){r4=(v[3]-v[4])/L3;add(r4>=.236&&r4<=.5?15:r4>.5&&r4<=.618?9:r4>=.1&&r4<.236?8:r4>.618?2:4,15);
+  if(k>=4){r4=(v[3]-v[4])/L3;add(r4>=.236&&r4<=.5?15:r4>.5&&r4<=.618?9:r4>=.1&&r4<.236?8:r4>.618?2:4,15,'w4 depth');
     const dd=r2-r4,t2=Q[2].i-Q[1].i,t4=Math.max(1,Q[4].i-Q[3].i),tr=t2/t4;
-    add((dd>=.2?6:dd>=.1?4:dd<=-.1?1:2)+(tr>=1.5||tr<=.67?4:2),10)}
-  if(k>=5&&full){const r5=L5/L1;add(r5>=.618&&r5<=1.0?10:r5>=.382&&r5<=1.618?8:3,10)}
+    add((dd>=.2?6:dd>=.1?4:dd<=-.1?1:2)+(tr>=1.5||tr<=.67?4:2),10,'alternation')}
+  if(k>=5&&full){const r5=L5/L1;add(r5>=.618&&r5<=1.0?10:r5>=.382&&r5<=1.618?8:3,10,'w5 length')}
   if(X.mult){
     const mot=[[0,1,4]];if(k>=4)mot.push([2,3,8]);if(k>=5&&full)mot.push([4,5,4]);
-    for(const[a,b,w]of mot)add(subMotive(X.pre,Q[a].i,Q[b].i,dir,X.mult)?w:0,w);
+    for(const[a,b,w]of mot)add(subMotive(X.pre,Q[a].i,Q[b].i,dir,X.mult)?w:0,w,'inner 5 waves');
   }
-  if(X.mult){add(subCorr(X.pre,Q[1].i,Q[2].i,X.mult)?4:0,4);if(k>=5)add(subCorr(X.pre,Q[3].i,Q[4].i,X.mult)?4:0,4)}
-  if(X.rsi){const a=rng(X.rsi,Q[0].i,Q[1].i,dir),b=rng(X.rsi,Q[2].i,Q[3].i,dir);if(a!=null&&b!=null&&k>=3)add(b>=a?5:1,5);
-    if(full){const c=rng(X.rsi,Q[4].i,Q[5].i,dir);if(b!=null&&c!=null)add(c<b?5:1,5)}}
-  if(k>=3){const a=avgV(X.bars,Q[0].i,Q[1].i),b=avgV(X.bars,Q[2].i,Q[3].i);if(a>0&&b>0){add(b>=a?3:1,3);if(full){const c=avgV(X.bars,Q[4].i,Q[5].i);if(c>0)add(b>=c?2:1,2)}}}
-  if(k>=3){let path=0;for(let i=Q[2].i;i<=Q[3].i;i++)path+=X.pre.H[i]-X.pre.L[i];const ef=path>0?L3/path:0;add(ef>=.45?5:ef>=.3?3:1,5)}
-  if(k>=4){const sl=(v[2]-v[0])/Math.max(1,Q[2].i-Q[0].i);add(v[4]>=v[0]+sl*(Q[4].i-Q[0].i)-.05*L1?4:1,4)}      /* wave 4 holds the 0-2 trendline */
-  if(k>=5&&full){const sl=(v[4]-v[2])/Math.max(1,Q[4].i-Q[2].i);add(v[5]<=v[3]+sl*(Q[5].i-Q[3].i)+.15*L3?4:1,4)}   /* wave 5 ends inside the wave 3 parallel of the 2-4 channel */
-  if(prevSame)add(v[0]<prevSame.v*dir?5:2,5);
-  return{e,p,r2,r3,r4,trunc};
+  if(X.mult){add(subCorr(X.pre,Q[1].i,Q[2].i,X.mult)?4:0,4,'inner 3 waves');if(k>=5)add(subCorr(X.pre,Q[3].i,Q[4].i,X.mult)?4:0,4,'inner 3 waves')}
+  if(X.rsi){const a=rng(X.rsi,Q[0].i,Q[1].i,dir),b=rng(X.rsi,Q[2].i,Q[3].i,dir);if(a!=null&&b!=null&&k>=3)add(b>=a?5:1,5,'rsi');
+    if(full){const c=rng(X.rsi,Q[4].i,Q[5].i,dir);if(b!=null&&c!=null)add(c<b?5:1,5,'rsi')}}
+  if(k>=3){const a=avgV(X.bars,Q[0].i,Q[1].i),b=avgV(X.bars,Q[2].i,Q[3].i);if(a>0&&b>0){add(b>=a?3:1,3,'volume');if(full){const c=avgV(X.bars,Q[4].i,Q[5].i);if(c>0)add(b>=c?2:1,2,'volume')}}}
+  if(k>=3){let path=0;for(let i=Q[2].i;i<=Q[3].i;i++)path+=X.pre.H[i]-X.pre.L[i];const ef=path>0?L3/path:0;add(ef>=.45?5:ef>=.3?3:1,5,'w3 straight')}
+  if(k>=4){const sl=(v[2]-v[0])/Math.max(1,Q[2].i-Q[0].i);add(v[4]>=v[0]+sl*(Q[4].i-Q[0].i)-.05*L1?4:1,4,'channel')}      /* wave 4 holds the 0-2 trendline */
+  if(k>=5&&full){const sl=(v[4]-v[2])/Math.max(1,Q[4].i-Q[2].i);add(v[5]<=v[3]+sl*(Q[5].i-Q[3].i)+.15*L3?4:1,4,'channel')}   /* wave 5 ends inside the wave 3 parallel of the 2-4 channel */
+  if(prevSame)add(v[0]<prevSame.v*dir?5:2,5,'prev swing');
+  return{e,p,P,r2,r3,r4,trunc};
 }
 function evalCorr(Qi,Qc,dir){
   const v0=Qi[0].v*dir,v5=Qi[5].v*dir,c=Qc.map(q=>q.v*dir),R=v5-v0,j=Qc.length-1,vA=c[1];
   if(!(vA<v5)||!(vA>v0))return null;
-  let e=0,p=0;const add=(a,b)=>{e+=a;p+=b};
-  const rA=(v5-vA)/R;add(rA>=.236&&rA<=.618?8:rA>.618&&rA<=.786?5:rA>=.1&&rA<.236?4:1,8);
-  if(j>=2){const vB=c[2];if(!(vB>vA)||!(vB<v5))return null;const rB=(vB-vA)/(v5-vA);add(rB>=.382&&rB<=.786?8:rB>.786?6:3,8)}
-  if(j>=3){const vB=c[2],vC=c[3];if(!(vC<vB)||!(vC>v0))return null;if(vC<vA){const rC=(vB-vC)/(v5-vA);add(rC>=.9&&rC<=1.15?8:(rC>=.58&&rC<.9)||(rC>1.15&&rC<=1.7)?6:2,8)}}
-  return{e,p};
+  let e=0,p=0;const P={},add=(a,b,n)=>{e+=a;p+=b;if(n){const q=P[n]||(P[n]=[0,0]);q[0]+=a;q[1]+=b}};
+  const rA=(v5-vA)/R;add(rA>=.236&&rA<=.618?8:rA>.618&&rA<=.786?5:rA>=.1&&rA<.236?4:1,8,'A depth');
+  if(j>=2){const vB=c[2];if(!(vB>vA)||!(vB<v5))return null;const rB=(vB-vA)/(v5-vA);add(rB>=.382&&rB<=.786?8:rB>.786?6:3,8,'B depth')}
+  if(j>=3){const vB=c[2],vC=c[3];if(!(vC<vB)||!(vC>v0))return null;if(vC<vA){const rC=(vB-vC)/(v5-vA);add(rC>=.9&&rC<=1.15?8:(rC>=.58&&rC<.9)||(rC>1.15&&rC<=1.7)?6:2,8,'C length')}}
+  return{e,p,P};
 }
 
 /* what is most likely next: the standard Fibonacci target, the move after it, and the level that kills the count */
@@ -110,7 +110,7 @@ function project(c,pre,bars){
   if(c.kind==='impulse'){
     const k=Q.length-1;
     if(k===3){
-      const T=[1,1.618,2.618,4.236].map(r=>({r,x:v[2]+r*L1})),pr=first(T,t=>t.x>cur+.02*L1)||T[3];
+      const T=[1.618,2.618,4.236].map(r=>({r,x:v[2]+r*L1})),pr=first(T,t=>t.x>cur+.02*L1)||T[2];   /* tests: price ran 2+ ATR past the old 1.0 target too often, so wave 3 aims at 1.618 or more */
       push(pr.x,pr.r+'×W1');T.filter(t=>t!==pr&&t.x>cur).slice(0,2).forEach(t=>push(t.x,t.r+'×W1',1));
       const top=pr.x,len=top-v[2],w4=[.382,.236].map(r=>({r,x:top-r*len})).find(t=>t.x>v[1]);
       if(w4)push(w4.x,w4.r+' W3 pullback');
@@ -119,12 +119,12 @@ function project(c,pre,bars){
       const L3=v[3]-v[2],T=[.236,.382,.5,.618].map(r=>({r,x:v[3]-r*L3})).filter(t=>t.x>v[1]),pref=(v[1]-v[2])/L1>=.5?.382:.5,   /* alternation: deep wave 2 -> shallow wave 4, shallow wave 2 -> deeper wave 4 */
         pr=T.find(t=>t.r===pref&&t.x<cur-1e-12)||first(T,t=>t.x<cur-1e-12)||null;
       if(pr){push(pr.x,pr.r+' of W3');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of W3',1));
-        const r31=L3/L1,C=[r31>=1.618?{l:'1.0×W1',x:pr.x+L1}:{l:'0.618×(0→3)',x:pr.x+.618*(v[3]-v[0])},{l:'1.0×W1',x:pr.x+L1},{l:'1.618×W1',x:pr.x+1.618*L1}],w5=first(C,t=>t.x>v[3]);
+        const r31=L3/L1,C=[r31>=1.618?{l:'1.272×W1',x:pr.x+1.272*L1}:{l:'0.786×(0→3)',x:pr.x+.786*(v[3]-v[0])},{l:'1.272×W1',x:pr.x+1.272*L1},{l:'1.618×W1',x:pr.x+1.618*L1}],w5=first(C,t=>t.x>v[3]);   /* tests: wave 5 ran past the old (smaller) targets too often */
         if(w5)push(w5.x,'W5 '+w5.l)}
       inv={v:v[1],l:'Wave 1 end'};
     }else{
-      const r31=(v[3]-v[2])/L1,base=v[4],pref=r31>=1.618?{l:'1.0×W1',x:base+L1}:{l:'0.618×(0→3)',x:base+.618*(v[3]-v[0])},
-        C=[{l:'0.618×W1',x:base+.618*L1},{l:'1.0×W1',x:base+L1},{l:'1.618×W1',x:base+1.618*L1},{l:'0.618×(0→3)',x:base+.618*(v[3]-v[0])}].filter(t=>t.x>cur+.02*L1).sort((a,b)=>a.x-b.x),
+      const r31=(v[3]-v[2])/L1,base=v[4],pref=r31>=1.618?{l:'1.272×W1',x:base+1.272*L1}:{l:'0.786×(0→3)',x:base+.786*(v[3]-v[0])},
+        C=[{l:'1.0×W1',x:base+L1},{l:'1.272×W1',x:base+1.272*L1},{l:'1.618×W1',x:base+1.618*L1},{l:'0.786×(0→3)',x:base+.786*(v[3]-v[0])}].filter(t=>t.x>cur+.02*L1).sort((a,b)=>a.x-b.x),
         pr=pref.x>cur+.02*L1?pref:(C[0]||null);
       if(pr){push(pr.x,pr.l);C.filter(t=>t.l!==pr.l).slice(0,2).forEach(t=>push(t.x,t.l,1))}
       const top=pr?pr.x:cur;push(top-.382*(top-v[0]),'0.382 correction');alts.push({v:top-.618*(top-v[0]),p:mk(top-.618*(top-v[0])),l:'0.618 correction'});
@@ -136,7 +136,7 @@ function project(c,pre,bars){
       const T=[.236,.382,.5,.618,.786].map(r=>({r,x:v5-r*R})),pr=first(T,t=>t.r>=.382&&t.x<cur-1e-12);   /* 0.236 is only a checkpoint: the usual first correction is 0.382-0.5 */
       if(pr){push(pr.x,pr.r+' of impulse');T.filter(t=>t!==pr&&t.x<cur).slice(0,2).forEach(t=>push(t.x,t.r+' of impulse',1));push(pr.x+.5*(v5-pr.x),'B 0.5 of A');
         if(pr.r<=.5)zone={a:mk(T[1].x),b:mk(T[2].x),cp:T[0].x<cur-1e-12?mk(T[0].x):null}}
-      inv={v:v5,l:'Impulse end'};
+      inv={v:v5+AT,l:'Impulse end'};                  /* 1 ATR beyond the impulse end: tests showed A failed 33% with the level right on it */
     }else if(j===2){
       const vA=v[6],T=[.382,.5,.618,.786].map(r=>({r,x:vA+r*(v5-vA)})),pr=first(T,t=>t.x>cur+1e-12);
       if(pr){push(pr.x,'B '+pr.r+' of A');T.filter(t=>t!==pr&&t.x>cur).slice(0,2).forEach(t=>push(t.x,'B '+t.r+' of A',1));
@@ -236,19 +236,19 @@ function rate(c,U,pre,bars,rsi,deep){
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
   const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev,false,true);if(!ei)return null;
   if(ei.trunc&&deep&&!subMotive(pre,Q[4].i,Q[5].i,dir,X.mult))return null;      /* a truncated fifth must still hold its own 5-wave structure */
-  let e=ei.e,p=ei.p;
+  let e=ei.e,p=ei.p;const parts=Object.assign({},ei.P);
   let combo=false;
-  if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p;
+  if(c.kind==='abc'){const ec=evalCorr(iq,Q.slice(5),dir);if(!ec)return null;e+=ec.e;p+=ec.p;Object.assign(parts,ec.P);
     /* W-X-Y (double three) instead of A-B-C: the first leg is itself a 3-wave correction, not a 5-wave motive, and so is the last leg if it exists.
        Legs under 9 candles can't be judged, so they never flip the label. */
     if(X.mult&&Q.length>=8&&Q[6].i-Q[5].i>=9){
       const wM=subMotive(pre,Q[5].i,Q[6].i,-dir,X.mult),yM=Q.length>8&&Q[8].i-Q[7].i>=9?subMotive(pre,Q[7].i,Q[8].i,-dir,X.mult):false;
       combo=!wM&&!yM}}
-  e+=tp.e;p+=tp.p;
+  e+=tp.e;p+=tp.p;parts.proportion=[tp.e,tp.p];
   if(START==null&&LB>=0&&!isExtreme(pre,iq,dir))return rj('extreme');e+=LB>=0?4:0;p+=4;
   let sc=e/p*100;if(ei.trunc)sc*=.92;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
-  return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc};
+  return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc,parts};
 }
 function runOne(bars,o){
   o=o||{};
@@ -263,7 +263,7 @@ function runOne(bars,o){
   /* strictest start rule first; looser tiers only fill the list up to 3 alternatives, so a long one-way trend still gets counts */
   let last=null;const ph=['','','','3','4','5'],counts=[],seenS=new Set(),pool=[];
   const mk=c=>{const Q=c.Q,q=Q.length-1,cnt={scale:c.dg.name,kind:c.kind,dir:c.dir,pts:Q.map(x=>({i:x.i,v:x.v,p:pre.inv(x.v),prov:!!x.prov})),
-    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,man:START!=null,relaxed:RELAX,fine:FINE,score:c.score,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
+    phase:c.kind==='impulse'?ph[q]:(c.combo?'WXY':'ABC')[q-6],combo:!!c.combo,trunc:!!c.trunc,loose:!!c.loose,man:START!=null,relaxed:RELAX,fine:FINE,score:c.score,parts:c.parts,need:FLOOR,conf:grade(c.score)};cnt.next=project(cnt,pre,bars);return cnt};
   for(const lb of[.8]){
     if(counts.length>=3)break;
     LB=lb;
@@ -285,7 +285,7 @@ function runOne(bars,o){
     const seen2=new Set(counts.map(c=>c.kind+c.pts[0].i+'|'+c.pts[1].i));
     for(const c of pool){const k=c.kind+c.Q[0].i+'|'+c.Q[1].i;if(seen2.has(k))continue;seen2.add(k);counts.push(mk(c));if(counts.length>=3)break}
   }
-  const hb=o.htf&&o.htf.score>=62?o.htf.dir:0,key=c=>c.score+(hb?(c.dir===hb?4:-4):0);   /* a Fair+ higher-timeframe count nudges same-direction counts up */
+  const key=c=>c.score;                               /* no higher-timeframe nudge: tests showed agreement adds no edge */
   counts.sort((x,y)=>key(y)-key(x));                  /* Alt 1 = best fit, then lower and lower */
   if(counts.length)return{counts,why:''};
   const mr=more();if(mr)return mr;
@@ -334,9 +334,11 @@ function runMulti(bars,o){
     try{const r=scales(bars,o);all=r.all;all.forEach(c=>c.draft=true)}finally{MAXCTR=.4;DRAFT=false;BRMIN=4;BRF=.1}
   }
   if(!all.length)return{counts:[],why};
-  const hb=o.htf&&o.htf.score>=62?o.htf.dir:0,key=c=>c.score+(hb?(c.dir===hb?4:-4):0)-(c.relaxed?3:0);
+  const key=c=>c.score-(c.relaxed?3:0);
   all.sort((x,y)=>key(y)-key(x));
   const counts=all.slice(0,3),tr=trendDir(bars),hn=o.htf&&o.htf.score>=62?o.htf.next||0:0;
+  const iv=bars[bars.length-1].t-bars[bars.length-2].t;
+  if(iv<=36e5)counts.forEach(c=>{if(c.kind==='impulse'&&c.phase==='5'){c.next.legs=[];c.next.alts=[];c.next.zone=null;c.next.curDir=0;c.next.off=true}});   /* wave 5 targets on 1h and lower: tests showed no edge (below luck), so no target */
   counts.forEach(c=>{c.vote=vote(c,counts,tr,hn);c.trend=tr});
   return{counts,why:''};
 }
@@ -540,7 +542,7 @@ function panelDetail(){
   let r2='';const lk0=likeRng(c);
   if(EW.next){const n=c.next;
     const AL=actLegs(c),cu=BARS[BARS.length-1].c,nh=legHits(c).length,parts=AL.map((g,j)=>`<b>${g.p>(j?AL[j-1].p:cu)?'▲':'▼'} ${wl(c,g.l)} ${rngT(tRng(g.p))}</b>`);
-    r2=`<div class="r2">${parts.length?(nh?'Reached ✓ · ':'')+'Next: '+parts.join(' → '):nh?'Target reached, no further target':n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
+    r2=`<div class="r2">${parts.length?(nh?'Reached ✓ · ':'')+'Next: '+parts.join(' → '):n.off?'No target: wave 5 targets are not used on 1h and lower (no edge in tests)':nh?'Target reached, no further target':n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
   ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i>${unlikely(c)}${mx}</div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+(lk0?`<div class="r2"><b style="color:#2962ff">Likely range</b> (next 12 candles): <b>${pr(lk0.lo)} – ${pr(lk0.hi)}</b> · price stayed inside about half the time</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
@@ -671,7 +673,7 @@ function panelClean(c){
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
   if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
     return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
-  else rows=`<div class="big">${nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
+  else rows=`<div class="big">${n.off?'No target on this timeframe':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
     fl=`<div class="tl"><h6>Fails ${dr}</h6><div class="big ${close?'cw':''}">${pr(n.inv.p)}</div><div class="sm ${close?'cw':''}">${pcn?pcn+' in '+hz:''}${close?(pcn?' · ':'')+'too close':''}</div></div>`}

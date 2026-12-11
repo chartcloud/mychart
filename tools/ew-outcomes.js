@@ -24,7 +24,7 @@ const WIN = 1000, START = 250, CUTAT = .7, NR = 12, RANK = 3, MINN = 30, DIR = p
 /* same inputs as the app's countEW(): RSI, higher timeframe, visible span */
 function count(b) {
   const iv = b[b.length - 1].t - b[b.length - 2].t, hb = EWE.htf(b, EWE.hk(iv)); let ht = null;
-  if (hb.length >= 80) { const t = EWE.run(hb, { rsi: rsiCalc(hb, 14) }).counts[0]; if (t) ht = { dir: t.dir, score: t.score, next: t.next.curDir }; }
+  if (hb.length >= 80) { const t = EWE.run(hb, { rsi: rsiCalc(hb, 14) }).counts[0]; if (t) ht = { dir: t.dir, score: t.score, next: t.next.curDir, w3: t.kind === 'impulse' && t.phase === '3' }; }
   return { r: EWE.run(b, { rsi: rsiCalc(b, 14), span: 182 * 1.3, htf: ht }), ht };
 }
 
@@ -44,8 +44,10 @@ function scan(bars, i, tgt, inv, dir, a) {
     if (res === 'hit') { const x = dir > 0 ? b.h - hi : lo - b.l; if (x > beyond) beyond = x; }
   }
   if (!res) res = mfe >= Math.abs(tgt - cur) / 2 ? 'part' : 'stall';
-  return { r: res, n: at, mfe: mfe / a, mae: mae / a, ran: res === 'hit' && beyond >= 2 * a ? 1 : 0 };
+  return { r: res, n: at, mfe: mfe / a, mae: mae / a, ran: res === 'hit' && beyond >= 2 * a ? 1 : 0, end: (bars[end].c - cur) * dir / a };
 }
+/* profit in R (risk units): target first = reward / risk, fail first = -1, neither = where price closed after the wait. No fees */
+const rOf = (q, rw, rk) => !(rk > 0) ? null : q.r === 'hit' ? rw / rk : q.r === 'fail' ? -1 : Math.max(-1, Math.min(rw, q.end) / rk);
 let seed = 1; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
 /* ----- run ----- */
@@ -75,11 +77,11 @@ for (const tf of tfList) {
       const m0 = res[0]; if (!m0) continue; got++;
       const tgt = nx.legs[0].p, dir = tgt > cur ? 1 : -1, inv = nx.inv && nx.inv.p;
       /* luck check: the same levels (same ATR distance) at random other moments of the same market and period */
-      const un = i >= cut, lo = un ? cut : START, hi = un ? bars.length - HZ - 1 : cut - HZ; let bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0;
-      if (hi > lo) for (let k = 0; k < NR; k++) { const j = lo + Math.floor(rand() * (hi - lo)), mv = p => bars[j].c + (p - cur) / a * A[j]; const q = scan(bars, j, mv(tgt), inv == null ? null : mv(inv), dir, A[j]); if (q) { bm++; if (q.r === 'hit') { bh++; br += q.ran; } else if (q.r === 'fail') bf++; else if (q.r === 'part') bp++; else bs++; } }
+      const un = i >= cut, lo = un ? cut : START, hi = un ? bars.length - HZ - 1 : cut - HZ; let bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0, bR = 0, bRn = 0;
+      if (hi > lo) for (let k = 0; k < NR; k++) { const j = lo + Math.floor(rand() * (hi - lo)), mv = p => bars[j].c + (p - cur) / a * A[j]; const q = scan(bars, j, mv(tgt), inv == null ? null : mv(inv), dir, A[j]); if (q) { bm++; const rr = rOf(q, Math.abs(tgt - cur) / a, inv == null ? null : Math.abs(inv - cur) / a); if (rr != null) { bR += rr; bRn++; } if (q.r === 'hit') { bh++; br += q.ran; } else if (q.r === 'fail') bf++; else if (q.r === 'part') bp++; else bs++; } }
       const ht = out.ht;
       const dist = Math.abs(tgt - cur) / a, ws = Math.max(0, i + 1 - WIN), cid = coin + '|' + tf + '|' + c.kind + '-' + c.phase + '|' + c.dir + '|' + c.pts.length + '|' + (ws + c.pts[0].i);   /* a count is the same count while it starts at the same candle (points hold window positions, so ws turns them into real candle numbers) */
-      rows.push({ tf, coin, un, cid, dist, key: c.kind + '-' + c.phase + (c.combo ? '-wxy' : ''), score: c.score, dir, htf: ht ? (ht.dir === c.dir ? 'agrees' : 'disagrees') : 'none', ...m0, bm, bh, bf, bp, bs, br, alt: res.slice(1).map(x => x && x.r) });
+      rows.push({ tf, coin, un, cid, dist, key: c.kind + '-' + c.phase + (c.combo ? '-wxy' : ''), score: c.score, dir, htf: ht ? (ht.dir === c.dir ? 'agrees' : 'disagrees') : 'none', htf3: ht ? (ht.w3 ? (ht.dir === c.dir ? 'in wave 3, same direction' : 'in wave 3, opposite') : 'not in wave 3') : 'none', parts: c.parts || {}, R: rOf(m0, dist, inv == null ? null : Math.abs(inv - cur) / a), bR, bRn, ...m0, bm, bh, bf, bp, bs, br, alt: res.slice(1).map(x => x && x.r) });
     }
     console.log(`${tf} ${coin}: ${rows.filter(r => r.tf === tf && r.coin === coin).length} tests · ${Math.round((Date.now() - t0) / 1000)}s`);
   }
@@ -89,17 +91,19 @@ if (!rows.length) { console.log('No counts with a target were found.'); process.
 /* ----- numbers ----- */
 const pc = (x, n) => n ? (100 * x / n).toFixed(0) + '%' : '-';
 function agg(a) {
-  const n = a.length, c = { hit: 0, fail: 0, part: 0, stall: 0, ran: 0 }; let mfe = 0, mae = 0, hn = 0, hsum = 0, fn = 0, fsum = 0, bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0, ds = 0;
-  a.forEach(x => { c[x.r]++; c.ran += x.ran; mfe += x.mfe; mae += x.mae; ds += x.dist; bm += x.bm; bh += x.bh; bf += x.bf; bp += x.bp; bs += x.bs; br += x.br; if (x.r === 'hit') { hn++; hsum += x.n; } if (x.r === 'fail') { fn++; fsum += x.n; } });
+  const n = a.length, c = { hit: 0, fail: 0, part: 0, stall: 0, ran: 0 }; let mfe = 0, mae = 0, hn = 0, hsum = 0, fn = 0, fsum = 0, bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0, ds = 0, rs = 0, rn = 0, bR = 0, bRn = 0;
+  a.forEach(x => { c[x.r]++; c.ran += x.ran; mfe += x.mfe; mae += x.mae; ds += x.dist; bm += x.bm; bh += x.bh; bf += x.bf; bp += x.bp; bs += x.bs; br += x.br; if (x.R != null) { rs += x.R; rn++; } bR += x.bR || 0; bRn += x.bRn || 0; if (x.r === 'hit') { hn++; hsum += x.n; } if (x.r === 'fail') { fn++; fsum += x.n; } });
   const p = c.hit / n, pb = bm ? bh / bm : null;
   return { n, ...c, hitP: 100 * p, failP: 100 * c.fail / n, ranP: c.hit ? 100 * c.ran / c.hit : null, partP: 100 * c.part / n, stallP: 100 * c.stall / n,
     mfe: mfe / n, mae: mae / n, dist: ds / n, base: pb == null ? null : 100 * pb, bFail: bm ? 100 * bf / bm : null, bPart: bm ? 100 * bp / bm : null, bStall: bm ? 100 * bs / bm : null, bRan: bh ? 100 * br / bh : null,
     moe: 196 * Math.sqrt(Math.max(.01, p * (1 - p)) / n), sig: pb == null ? null : 258 * Math.sqrt((Math.max(.01, p * (1 - p)) + Math.max(.01, pb * (1 - pb))) / n),   /* sig: 99% margin of the difference, because many groups are compared */
+    R: rn ? rs / rn : null, bRavg: bRn ? bR / bRn : null,
     hitAt: hn ? hsum / hn : null, failAt: fn ? fsum / fn : null };
 }
 const flag = s => s.n < MINN ? ' (few tests)' : s.base == null ? '' : s.hitP - s.base > s.sig ? ' ▲ above luck' : s.hitP - s.base < -s.sig ? ' ▼ below luck' : '';
+const rr = x => x == null ? '-' : (x >= 0 ? '+' : '') + x.toFixed(2) + 'R';
 const lk = x => x == null ? '-' : x.toFixed(0) + '%';
-const line = (label, s) => s ? `${label.padEnd(34)} n=${String(s.n).padEnd(5)} hit ${s.hitP.toFixed(0)}% (luck ${lk(s.base)} ±${s.moe.toFixed(0)})  fail ${s.failP.toFixed(0)}% (luck ${lk(s.bFail)})  part ${s.partP.toFixed(0)}%  stall ${s.stallP.toFixed(0)}% (luck ${lk(s.bStall)})  ran-past ${lk(s.ranP)} (luck ${lk(s.bRan)})  dist ${s.dist.toFixed(1)} ATR${flag(s)}` : `${label.padEnd(34)} n=0`;
+const line = (label, s) => s ? `${label.padEnd(34)} n=${String(s.n).padEnd(5)} hit ${s.hitP.toFixed(0)}% (luck ${lk(s.base)} ±${s.moe.toFixed(0)})  fail ${s.failP.toFixed(0)}% (luck ${lk(s.bFail)})  part ${s.partP.toFixed(0)}%  stall ${s.stallP.toFixed(0)}% (luck ${lk(s.bStall)})  ran-past ${lk(s.ranP)} (luck ${lk(s.bRan)})  dist ${s.dist.toFixed(1)} ATR  edge ${s.base == null ? '-' : (s.hitP - s.base >= 0 ? '+' : '') + (s.hitP - s.base).toFixed(0)}  profit ${rr(s.R)} (luck ${rr(s.bRavg)})${flag(s)}` : `${label.padEnd(34)} n=0`;
 const by = (a, f) => { const m = {}; a.forEach(x => { const k = f(x); (m[k] = m[k] || []).push(x); }); return m; };
 const seen = new Set(), ONE = rows.filter(r => { if (seen.has(r.cid)) return false; seen.add(r.cid); return true; }), MAIN = ALLM ? rows : ONE;
 const sc = MAIN.map(r => r.score).sort((a, b) => a - b), q1 = sc[Math.floor(sc.length / 3)], q2 = sc[Math.floor(sc.length * 2 / 3)];
@@ -113,6 +117,7 @@ const sec = (title, groups, toShort = true) => { (toShort ? both : onlyFull)(`\n
 both(`Elliott outcome test · ${new Date().toISOString().slice(0, 10)}`);
 both(`Waits ${HZ} candles after each count. Counts with a target: ${got} of ${tried} tested moments (${(100 * got / Math.max(1, tried)).toFixed(0)}%).`);
 both(ALLM ? `Every tested moment is counted (${rows.length}).` : `Tests counted: ${MAIN.length} different counts (${rows.length} moments, the same count seen again is not counted twice).`);
+both('edge = hit minus luck, in points · profit = average result in R (risk = distance to the "idea fails" level; target first = reward/risk, fail first = -1R, neither = close after the wait; no fees)');
 both('hit = target range touched first · fail = "idea fails" level first · part = half way or more · stall = nothing · ran-past = of the hits, price went 2+ ATR beyond (target too small) · luck = same levels at random moments');
 both('\n== ALL'); const all = agg(MAIN); J.groups.ALL = all; both(line('ALL', all));
 both(`avg best move for you ${all.mfe.toFixed(1)} ATR · avg move against you ${all.mae.toFixed(1)} ATR · hits take ${all.hitAt ? all.hitAt.toFixed(0) : '-'} candles · fails take ${all.failAt ? all.failAt.toFixed(0) : '-'}`);
@@ -122,14 +127,19 @@ sec('By timeframe', by(MAIN, r => r.tf));
 sec('By direction', by(MAIN, r => r.dir > 0 ? 'up counts' : 'down counts'));
 sec('By score', by(MAIN, band));
 sec('By higher timeframe', by(MAIN, r => 'higher tf ' + r.htf));
+sec('By higher timeframe wave (is the bigger chart in wave 3?)', by(MAIN, r => 'higher tf ' + r.htf3));
 sec('By pattern (wave type - phase)', by(MAIN, r => r.key));
+/* each score part on its own: counts that earned most of that part (70%+) vs the rest. A part worth keeping shows a bigger edge when good */
+{ const names = [...new Set(MAIN.flatMap(r => Object.keys(r.parts)))].sort(), g = {};
+  names.forEach(nm => MAIN.forEach(r => { const q = r.parts[nm]; if (!q || !(q[1] > 0)) return; const k = nm.padEnd(16) + (q[0] / q[1] >= .7 ? ' good' : ' weak'); (g[k] = g[k] || []).push(r); }));
+  sec('By score part (good = 70%+ of that part earned)', g); }
 sec('By pattern and timeframe', by(MAIN, r => r.key + ' · ' + r.tf), false);
 sec('By coin', by(MAIN, r => r.coin), false);
 
 
 sec('By target distance and timeframe', by(MAIN, r => r.tf + ' · ' + bucket(r.dist)), false);
 /* where it is weakest / strongest: groups with enough tests, ranked by distance from luck */
-const cand = []; ['By pattern (wave type - phase)', 'By pattern and timeframe', 'By timeframe', 'By score', 'By higher timeframe'].forEach(t => Object.keys(J.groups).filter(k => k.startsWith(t + ' | ')).forEach(k => { const s = J.groups[k]; if (s.n >= MINN && s.base != null) cand.push({ k: k.replace(' | ', ': '), s, d: (s.hitP - s.base) / s.sig }); }));
+const cand = []; ['By pattern (wave type - phase)', 'By pattern and timeframe', 'By timeframe', 'By score', 'By higher timeframe', 'By score part'].forEach(t => Object.keys(J.groups).filter(k => k.startsWith(t + ' | ')).forEach(k => { const s = J.groups[k]; if (s.n >= MINN && s.base != null) cand.push({ k: k.replace(' | ', ': '), s, d: (s.hitP - s.base) / s.sig }); }));
 cand.sort((a, b) => a.d - b.d);
 both('\n== WEAKEST (at least ' + MINN + ' tests, hit rate minus luck, ranked by how sure the gap is)'); cand.slice(0, 8).forEach(x => both(line(x.k.replace(/^By /,'').slice(0, 34), x.s) + `  (${(x.s.hitP - x.s.base) >= 0 ? '+' : ''}${(x.s.hitP - x.s.base).toFixed(0)} pts)`));
 both('\n== STRONGEST'); cand.slice(-5).reverse().forEach(x => both(line(x.k.replace(/^By /,'').slice(0, 34), x.s) + `  (${(x.s.hitP - x.s.base) >= 0 ? '+' : ''}${(x.s.hitP - x.s.base).toFixed(0)} pts)`));
@@ -143,7 +153,7 @@ const failed = MAIN.filter(r => r.r === 'fail');
 both('\n== WHEN THE TOP COUNT FAILED, WAS THE 2ND / 3RD COUNT RIGHT? (looking back, so only a hint)');
 [0, 1].forEach(k => { const a = failed.filter(r => r.alt[k]); both(`${k ? '3rd' : '2nd'} ranked count hit its target first in ${pc(a.filter(r => r.alt[k] === 'hit').length, a.length)} of ${a.length} failed cases (its own fail: ${pc(a.filter(r => r.alt[k] === 'fail').length, a.length)})`); J.groups['alt rank ' + (k + 2)] = { n: a.length, hit: a.filter(r => r.alt[k] === 'hit').length }; });
 const okAlt = MAIN.filter(r => r.r === 'hit' && r.alt[0]); onlyFull(`for comparison, when the top count hit: the 2nd count hit in ${pc(okAlt.filter(r => r.alt[0] === 'hit').length, okAlt.length)}`);
-both('\nA group under ' + MINN + ' tests is a hint, not proof. "above / below luck" only shows when the gap is bigger than 2.6 error margins, because many groups are compared and a few look good by chance. This checks if the target is touched, not profit.');
+both('\nA group under ' + MINN + ' tests is a hint, not proof. "above / below luck" only shows when the gap is bigger than 2.6 error margins, because many groups are compared and a few look good by chance. Profit counts no fees or slippage.');
 
 fs.writeFileSync(path.join(__dirname, 'ew-outcomes-output.txt'), full.join('\n') + '\n');
 fs.writeFileSync(path.join(__dirname, 'ew-outcomes-short.txt'), short.join('\n') + '\n');
