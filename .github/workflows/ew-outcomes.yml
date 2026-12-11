@@ -1,0 +1,61 @@
+name: Elliott outcomes
+
+# Tests the Elliott counter on real history by itself and writes a report you can read:
+# which kinds of counts reach their target, which fail, which run past it, compared with luck.
+on:
+  workflow_dispatch:
+    inputs:
+      timeframes:
+        description: "candles to test, separated by spaces (1h 4h 1d 1w)"
+        default: "1h 4h 1d"
+      moments:
+        description: "tests per coin and timeframe (more = slower, more reliable)"
+        default: "200"
+      candles_to_wait:
+        description: "how many candles to wait for the target or the fail level"
+        default: "48"
+  schedule:
+    - cron: "0 3 * * 0"   # every Sunday, 03:00 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  outcomes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download prices
+        run: |
+          TFS="${{ github.event.inputs.timeframes }}"
+          [ -z "$TFS" ] && TFS="1h 4h 1d"
+          echo "TFS=$TFS" >> "$GITHUB_ENV"
+          node tools/download.js $TFS
+
+      - name: Run the outcome test
+        run: |
+          MAX="${{ github.event.inputs.moments }}"; [ -z "$MAX" ] && MAX=200
+          HZ="${{ github.event.inputs.candles_to_wait }}"; [ -z "$HZ" ] && HZ=48
+          TFLIST=$(echo $TFS | tr ' ' ',')
+          node tools/ew-outcomes.js --tf=$TFLIST --max=$MAX --hz=$HZ
+          cat tools/ew-outcomes-short.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/ew-outcomes-short.txt tools/ew-outcomes-output.txt tools/ew-outcomes.json
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Elliott outcome report"
+          git pull --rebase
+          git push
+          
