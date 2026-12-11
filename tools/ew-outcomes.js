@@ -78,7 +78,7 @@ for (const tf of tfList) {
       const un = i >= cut, lo = un ? cut : START, hi = un ? bars.length - HZ - 1 : cut - HZ; let bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0;
       if (hi > lo) for (let k = 0; k < NR; k++) { const j = lo + Math.floor(rand() * (hi - lo)), mv = p => bars[j].c + (p - cur) / a * A[j]; const q = scan(bars, j, mv(tgt), inv == null ? null : mv(inv), dir, A[j]); if (q) { bm++; if (q.r === 'hit') { bh++; br += q.ran; } else if (q.r === 'fail') bf++; else if (q.r === 'part') bp++; else bs++; } }
       const ht = out.ht;
-      const dist = Math.abs(tgt - cur) / a, cid = coin + '|' + tf + '|' + c.kind + '-' + c.phase + '|' + c.dir + '|' + c.pts.length + '|' + c.pts[0].t;
+      const dist = Math.abs(tgt - cur) / a, ws = Math.max(0, i + 1 - WIN), cid = coin + '|' + tf + '|' + c.kind + '-' + c.phase + '|' + c.dir + '|' + c.pts.length + '|' + (ws + c.pts[0].i);   /* a count is the same count while it starts at the same candle (points hold window positions, so ws turns them into real candle numbers) */
       rows.push({ tf, coin, un, cid, dist, key: c.kind + '-' + c.phase + (c.combo ? '-wxy' : ''), score: c.score, dir, htf: ht ? (ht.dir === c.dir ? 'agrees' : 'disagrees') : 'none', ...m0, bm, bh, bf, bp, bs, br, alt: res.slice(1).map(x => x && x.r) });
     }
     console.log(`${tf} ${coin}: ${rows.filter(r => r.tf === tf && r.coin === coin).length} tests · ${Math.round((Date.now() - t0) / 1000)}s`);
@@ -149,3 +149,4 @@ fs.writeFileSync(path.join(__dirname, 'ew-outcomes-output.txt'), full.join('\n')
 fs.writeFileSync(path.join(__dirname, 'ew-outcomes-short.txt'), short.join('\n') + '\n');
 fs.writeFileSync(path.join(__dirname, 'ew-outcomes.json'), JSON.stringify(J));
 console.log('\n' + short.join('\n') + `\n\nDone in ${Math.round((Date.now() - t0) / 1000)}s`);
+   
