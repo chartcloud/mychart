@@ -393,6 +393,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;flex-wrap:wrap;gap:5px}'+
  '#ewp button,#cutp button{height:30px;padding:0 9px;border-radius:9px;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on,#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
+st.textContent+='#ewp.drg,#cutp.drg{box-shadow:none!important;transition:none!important;contain:layout paint;-webkit-user-select:none;user-select:none}#ewp.drg *,#cutp.drg *{pointer-events:none}';
 st.textContent+='#ewp.stale{opacity:.6;transition:opacity .15s}#ewp.stale button{pointer-events:none}';
 st.textContent+='#cutp .dgh{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#cutp .gr{padding:4px 2px}';
 document.head.appendChild(st);
@@ -436,15 +437,15 @@ function mkDrag(el,grip,who,getPos,setPos,key,placeFn){
    if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){
      dg={x:st.ox,y:st.oy};DRAG=1;LAST=who;try{el.setPointerCapture(st.id)}catch(x){}
      const lo=mb.offsetTop;B={w:$('#stack').clientWidth-el.offsetWidth,lo:lo,hi:lo+mb.offsetHeight-el.offsetHeight};   /* measured once */
-     el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
+     el.classList.add('drg');document.documentElement.classList.add('pdrag');window.PDRAG=1;el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
    if(dg){nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));
      if(!raf)raf=requestAnimationFrame(frame)}});
  const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;if(raf){cancelAnimationFrame(raf);raf=0}
-   setPos({x:nx,y:ny});el.style.willChange='';try{localStorage.setItem(key,JSON.stringify(getPos()))}catch(x){}placeFn();place()};
+   setPos({x:nx,y:ny});el.classList.remove('drg');document.documentElement.classList.remove('pdrag');window.PDRAG=0;el.style.willChange='';try{localStorage.setItem(key,JSON.stringify(getPos()))}catch(x){}placeFn();place()};
  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))}
 mkDrag(cutp,'.dgh','cut',()=>POSC,v=>{POSC=v},'pos_cut',placeCut);
 mkDrag(ewp,'.r1','ew',()=>POS,v=>{POS=v},'pos_ew',placeEW);
-['pointerdown','mousedown','touchstart'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});
+['pointerdown','mousedown','touchstart','pointermove','mousemove','touchmove'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});   /* the chart never hears what happens on the panels */
 
 /* ----- drawings ----- */
 const isAuto=d=>d.au==='ew'||d.au==='ewn';
@@ -654,7 +655,7 @@ const REASON={'Wave 1 start':"wave 2 can't pass the start of wave 1",'Wave 1 end
 '#ewp .gd{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}'+
 '#ewp .tl{border-radius:9px;padding:6px 8px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
 '#ewp .tl h6{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:12.5px;font-weight:600}#ewp .tl .sm{font-size:11px;color:var(--mut);margin-top:2px}'+
-'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{font-weight:700;font-size:13px}'+
+'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{font-weight:700;font-size:13px}#ewp .tr em.ewpc.cg{color:#089981}#ewp .tr em.ewpc.cw{color:#f23645}#ewp.dk .tr em.ewpc.cg{color:#5fcf7a}#ewp.dk .tr em.ewpc.cw{color:#f28b8b}'+
 '#ewp.dk .cg,#cutp.dk .cg{color:#5fcf7a}#ewp.dk .cw,#cutp.dk .cw{color:#f28b8b}#ewp.dk .ca,#cutp.dk .ca{color:#e8a317}#ewp.dk .wn.cw{background:rgba(242,139,139,.14)}#ewp.dk .wn.ca{background:rgba(232,163,23,.14)}#ewp .tl .sm b{font-size:12.5px;font-weight:700}#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
 '#ewp .r1 i{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#ewp .wn.cg{background:rgba(8,153,129,.15)}#ewp.dk .wn.cg{background:rgba(95,207,122,.15)}#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
 '#ewp .r1 button.fold{width:28px;padding:0}'+
@@ -669,7 +670,7 @@ function panelClean(c){
   const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
-  if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=(fast||!j)&&r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
+  if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
     return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
   else rows=`<div class="big">${nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
