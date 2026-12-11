@@ -139,4 +139,9 @@ abc-X-wxy                          n=1279  hit 78% (luck 78% ±2)  fail 1% (luck
 2nd ranked count hit its target first in 31% of 283 failed cases (its own fail: 31%)
 3rd ranked count hit its target first in 34% of 119 failed cases (its own fail: 29%)
 
+== LIMIT ENTRY: wait for a pullback toward the "idea fails" level, instead of buying now (profit per signal, a missed trade = 0R)
+ALL                                n=13895  buy now +0.05R (luck +0.03R)  25% way: filled 51% · +0.00R (luck -0.01R) · per filled +0.00R  50% way: filled 31% · +0.00R (luck -0.02R) · per filled +0.00R
+no signal                          n=12256  buy now +0.05R (luck +0.03R)  25% way: filled 52% · -0.01R (luck -0.02R) · per filled -0.01R  50% way: filled 32% · -0.00R (luck -0.02R) · per filled -0.01R
+signal (edge group)                n=1639   buy now +0.07R (luck +0.03R)  25% way: filled 48% · +0.02R (luck -0.00R) · per filled +0.04R  50% way: filled 28% · +0.01R (luck -0.01R) · per filled +0.05R
+
 A group under 30 tests is a hint, not proof. "above / below luck" only shows when the gap is bigger than 2.6 error margins, because many groups are compared and a few look good by chance. Profit takes off fees, not slippage.
