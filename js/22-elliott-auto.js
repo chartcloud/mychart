@@ -385,16 +385,17 @@ let RUN=null;                                    /* a cut test in progress: the 
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(RUN?RUN.t0:CUT==null?'':CUT);
 const pr=x=>fmt(x);
 const st=document.createElement('style');
-st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;max-width:calc(100% - 20px);box-sizing:border-box;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:12.5px;line-height:1.35}'+
- '#ewp{padding:8px 10px;flex-direction:column;gap:6px;min-width:min(340px,calc(100% - 20px))}#ewp.open,#cutp.open{display:flex}'+
+st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;max-width:calc(100% - 20px);box-sizing:border-box;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:12px;line-height:1.3;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}'+
+ '#ewp{padding:6px 8px;flex-direction:column;gap:5px;min-width:min(300px,calc(100% - 20px));max-height:calc(100% - 70px);overflow-y:auto}#ewp.open,#cutp.open{display:flex}'+
  '#cutp{top:52px;padding:6px 8px 6px 12px;align-items:center;gap:8px;white-space:nowrap}'+
  '#ewp .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#ewp .r1 b{font-weight:700}#ewp .r1 span{color:var(--mut)}#ewp .r1 i{margin-left:auto;font-style:normal;color:var(--mut);font-size:11.5px}'+
  '#ewp .r1{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#ewp .r1::before{content:"⠿";color:var(--mut)}#ewp .r1 em{font-style:normal;font-weight:600}#ewp .r1 .mx{display:none}#ewp.min .r1 .mx{display:inline-block}'+
- '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
- '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
+ '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;flex-wrap:wrap;gap:5px}'+
+ '#ewp button,#cutp button{height:30px;padding:0 9px;border-radius:9px;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
+let DRAG=0,LAST=null;                                /* DRAG: a panel is being dragged now; LAST: the one touched last */
 /* the panel can be dragged by its title; the spot is remembered */
 let POS=null;try{POS=JSON.parse(localStorage.getItem('pos_ew'))}catch(e){}
 function placeEW(){
@@ -408,20 +409,31 @@ function placeCut(){
   if(!POSC){cutp.style.left=cutp.style.transform='';cutp.style.top=(mb.offsetTop+52)+'px';return}
   const x=Math.max(0,Math.min(POSC.x,$('#stack').clientWidth-cutp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POSC.y,mb.offsetTop+mb.offsetHeight-cutp.offsetHeight));
   cutp.style.transform='none';cutp.style.left=x+'px';cutp.style.top=y+'px'}
-function place(){placeEW();placeCut()}
+function place(){placeEW();placeCut();if(!DRAG)apart();
+  const c=(getComputedStyle(ewp).backgroundColor.match(/[\d.]+/g)||[255,255,255]).map(Number),dk=.299*c[0]+.587*c[1]+.114*c[2]<128;
+  ewp.classList.toggle('dk',dk);cutp.classList.toggle('dk',dk);
+  cutp.classList.toggle('up',cutp.offsetTop+cutp.offsetHeight/2>mb.offsetTop+mb.offsetHeight/2)}
+function apart(){                                    /* the Elliott and Cut panels never sit on top of each other: the one not touched last moves out of the way */
+  if(!ewp.classList.contains('open')||!cutp.classList.contains('open'))return;
+  const s=$('#stack').getBoundingClientRect(),R=el=>{const r=el.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}};
+  const a=R(cutp),b=R(ewp);
+  if(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t)return;
+  const lo=mb.offsetTop,hi=mb.offsetTop+mb.offsetHeight,g=6,mvE=LAST!=='ew',fix=mvE?a:b,mov=mvE?b:a,me=mvE?ewp:cutp,h=mov.b-mov.t;
+  if(fix.b+g+h<=hi)me.style.top=(fix.b+g)+'px';
+  else if(fix.t-g-h>=lo)me.style.top=(fix.t-g-h)+'px'}
 {let dg=null;
  cutp.addEventListener('pointerdown',e=>{if(!e.target.closest('.dgh')||e.target.closest('button'))return;
    const r=cutp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-q.left),y:e.clientY-(r.top-q.top)};
-   try{cutp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+   DRAG=1;LAST='cut';try{cutp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
  cutp.addEventListener('pointermove',e=>{if(dg){POSC={x:e.clientX-dg.x,y:e.clientY-dg.y};placeCut()}});
- const up=()=>{if(!dg)return;dg=null;try{localStorage.setItem('pos_cut',JSON.stringify(POSC))}catch(x){}};
+ const up=()=>{if(!dg)return;dg=null;DRAG=0;try{localStorage.setItem('pos_cut',JSON.stringify(POSC))}catch(x){}place()};
  cutp.addEventListener('pointerup',up);cutp.addEventListener('pointercancel',up)}
 {let dg=null;
  ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;dg={x:e.clientX-ewp.offsetLeft,y:e.clientY-ewp.offsetTop,l:ewp.offsetLeft,t:ewp.offsetTop};
    if(getComputedStyle(ewp).transform!=='none'){const r=ewp.getBoundingClientRect(),s=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-s.left),y:e.clientY-(r.top-s.top)}}
-   try{ewp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+   DRAG=1;LAST='ew';try{ewp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
  ewp.addEventListener('pointermove',e=>{if(dg){POS={x:e.clientX-dg.x,y:e.clientY-dg.y};placeEW()}});
- const up=()=>{if(!dg)return;dg=null;if(POS){POS={x:ewp.offsetLeft,y:ewp.offsetTop};try{localStorage.setItem('pos_ew',JSON.stringify(POS))}catch(x){}}};
+ const up=()=>{if(!dg)return;dg=null;DRAG=0;if(POS){POS={x:ewp.offsetLeft,y:ewp.offsetTop};try{localStorage.setItem('pos_ew',JSON.stringify(POS))}catch(x){}}place()};
  ewp.addEventListener('pointerup',up);ewp.addEventListener('pointercancel',up)}
 ['pointerdown','mousedown','touchstart'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});
 
@@ -526,7 +538,7 @@ function panelDetail(){
 }
 function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;i++){const b=BARS[i],q=BARS[i-1].c;a+=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));c++}return c?a/c:0}
 function lvP(arr,ks,k){if(k<=0)return 100;if(k>ks[ks.length-1])return 0;if(k<=ks[0])return 100-(100-arr[0])*k/ks[0];let i=1;while(ks[i]<k)i++;const t=(k-ks[i-1])/(ks[i]-ks[i-1]);return arr[i-1]+(arr[i]-arr[i-1])*t}
-const lvT=p=>p<1?'under 1%':Math.round(p)+'%';
+const lvT=p=>p==null||isNaN(p)?'no data':p<1?'under 1%':Math.round(p)+'%';
 /* target shown as a narrow range: target ± half an ATR, because price rarely hits one exact number */
 function tRng(p){const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;const lo=p-a/2,hi=p+a/2,near=p>cur?lo:hi;return{lo,hi,k:Math.max(0,(near-cur)*(p>cur?1:-1))/a}}
 let LKC={k:'',v:null};
@@ -628,15 +640,15 @@ function dirRow(){                                 /* do the counts agree on whe
 /* ----- compact panel: a header line, five small tiles, one button row; it can fold to a single line and be dragged ----- */
 const REASON={'Wave 1 start':"wave 2 can't pass the start of wave 1",'Wave 1 end':"wave 4 can't overlap wave 1",'Impulse end':"the correction can't pass the end of wave 5",'Impulse start':"price can't go back past the start of the move"};
 (()=>{const st=document.createElement('style');st.textContent=
-'#ewp.cl{width:min(600px,calc(100% - 20px))}#ewp.cl.min{width:auto;min-width:0}#ewp.min>*:not(.r1){display:none}#ewp.min .r1>span{display:none}'+
-'#ewp .gd{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px}'+
-'#ewp .tl{border-radius:10px;padding:8px 10px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
-'#ewp .tl h6{margin:0 0 3px;font-size:11.5px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:13.5px;font-weight:600}#ewp .tl .sm{font-size:11.5px;color:var(--mut);margin-top:2px}'+
-'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut)}#ewp .tr em.pc{color:#5b9cf5;font-weight:600}'+
-'#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
-'#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
+'#ewp.cl{width:min(720px,calc(100% - 16px))}#ewp.cl.min{width:auto;min-width:0}#ewp.min>*:not(.r1){display:none}#ewp.min .r1>span{display:none}'+
+'#ewp .gd{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}'+
+'#ewp .tl{border-radius:9px;padding:6px 8px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
+'#ewp .tl h6{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:12.5px;font-weight:600}#ewp .tl .sm{font-size:11px;color:var(--mut);margin-top:2px}'+
+'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.pc{color:#5b9cf5;font-weight:700;font-size:13px}'+
+'#ewp.dk .cg,#cutp.dk .cg{color:#5fcf7a}#ewp.dk .cw,#cutp.dk .cw{color:#f28b8b}#ewp.dk .ca,#cutp.dk .ca{color:#e8a317}#ewp.dk .wn.cw{background:rgba(242,139,139,.14)}#ewp.dk .wn.ca{background:rgba(232,163,23,.14)}#ewp .tl .sm b{font-size:12.5px;font-weight:700}#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
+'#ewp .r1 i{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#ewp .wn.cg{background:rgba(8,153,129,.15)}#ewp.dk .wn.cg{background:rgba(95,207,122,.15)}#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
 '#ewp .r1 button.fold{width:28px;padding:0}'+
-'@media(max-width:560px){#ewp .gd{grid-template-columns:1fr 1fr}#ewp .tl.t1{grid-column:1/-1;grid-row:auto}}';
+'@media(max-width:480px){#ewp .gd{grid-template-columns:1fr 1fr}#ewp .tl.t1{grid-column:1/-1;grid-row:auto}}';
 document.head.appendChild(st)})();
 function panelClean(c){
   const n=c.next,up=c.dir>0,K=CAL(),a=atr14(),cur=BARS[BARS.length-1].c,L=K&&K.lv,hz=EWE.lbl(IV*12);
@@ -647,24 +659,24 @@ function panelClean(c){
   const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
-  if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=(fast||!j)&&L&&r?(rIn(r)?'in range':lvT(lvP(L.h12,L.ks,r.k))):'';
-    return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'pc':''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'');
+  if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=(fast||!j)&&r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
+    return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'pc':''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
   else rows=`<div class="big">${nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
     fl=`<div class="tl"><h6>Fails ${dr}</h6><div class="big ${close?'cw':''}">${pr(n.inv.p)}</div><div class="sm ${close?'cw':''}">${pcn?pcn+' in '+hz:''}${close?(pcn?' · ':'')+'too close':''}</div></div>`}
   const lk=likeRng(c),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let rw='Not enough tests',rc='ca',rs='';
   if(c.draft){rw='Not tested';rc='cw';rs='draft count'}
-  else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rw=edge?'Edge':'No edge';rc=edge?'cg':'ca';rs=Math.round(b.right)+'% vs '+Math.round(b.chance)+'%'}
+  else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rw=edge?'Edge':'No edge';rc=edge?'cg':b.right<b.chance?'cw':'ca';rs=`<b class="${rc}">${Math.round(b.right)}% right</b> · luck ${Math.round(b.chance)}%`}
   const mo=[];if(EW.more){if(why)mo.push(`<div class="r2">Idea fails because ${why}.</div>`);if(v&&v.d)mo.push(`<div class="r2">${voteRow(c)}</div>`);mo.push(htfRow(c),dirRow());if(waveNote(c))mo.push(`<div class="r2">${waveNote(c)}</div>`);
     if(c.trunc)mo.push('<div class="r2">The last wave is cut short: a sign of weakness</div>');if(c.relaxed)mo.push('<div class="r2" style="opacity:.75">Relaxed count: short corrections allowed, check it by eye</div>');if(c.man)mo.push('<div class="r2" style="opacity:.75">Wave 0 is the candle you picked</div>');
     mo.push(lvRow(c),`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`)}
-  ewp.innerHTML=`<div class="r1"><b class="${up?'cg':'cw'}">${up?'Rising':'Falling'} ${up?'▲':'▼'}</b><span>${ph}</span>${wn?`<i><b class="wn ${wn[0]}">${wn[1]}</b></i>`:'<i></i>'}<button class="x fold" data-a="fold" title="${EW.fold?'Expand':'Collapse'}">${EW.fold?'⌄':'⌃'}</button>${mx}</div>`+
+  ewp.innerHTML=`<div class="r1"><b class="${up?'cg':'cw'}">${up?'Rising':'Falling'} ${up?'▲':'▼'}</b><span>${ph}</span><i><b class="wn ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${fitW(c.score)[0].split(' ')[0]}</b>${wn?`<b class="wn ${wn[0]}">${wn[1]}</b>`:''}</i><button class="x fold" data-a="fold" title="${EW.fold?'Expand':'Collapse'}">${EW.fold?'⌄':'⌃'}</button>${mx}</div>`+
    `<div class="r2">${tr}</div>`+
    `<div class="gd"><div class="tl t1"><h6>${fast?'Fast trend: either way':'If the count is right'}</h6>${rows}</div>${fl}`+
    `<div class="tl"><h6>Likely range</h6><div class="big">${lk?rngT(lk):'–'}</div><div class="sm">next ${hz}</div></div>`+
    `<div class="tl"><h6>Reliability</h6><div class="big ${rc}">${rw}</div><div class="sm">${rs}</div></div>`+
-   `<div class="tl"><h6>Pattern score</h6><div class="big">${Math.round(c.score)} / 100</div><div class="sm">${fitW(c.score)[0].split(' ')[0]}</div></div></div>`+
+   `<div class="tl"><h6>Pattern score</h6><div class="big ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${Math.round(c.score)} / 100</div><div class="sm">shape fit</div></div></div>`+
    mo.join('')+(EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
    `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open','cl');ewp.classList.toggle('min',!!EW.fold);place();
@@ -729,15 +741,15 @@ const sdt=t=>new Date(t).toLocaleDateString([], {month:'short',day:'numeric'});
 const SV=d=>`<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC={bk:'M17 6l-8 8 8 8',fw:'M11 6l8 8-8 8',pl:'M9 6l12 8-12 8z',ps:'M10 6v16M18 6v16',dt:'M6 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4M14 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4M22 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4',x:'M8 8l12 12M20 8L8 20',up:'M7 17l7-7 7 7',dn:'M7 11l7 7 7-7'};
 (()=>{const st=document.createElement('style');st.textContent=
-'#cutp.cutx{flex-wrap:wrap;align-items:center;white-space:normal;gap:6px 8px;padding:6px 10px;width:min(560px,calc(100% - 20px))}#cutp.cutx.min{width:auto}#cutp.min .xx{display:none}'+
+'#cutp.cutx{flex-wrap:nowrap;align-items:center;white-space:nowrap;gap:5px;padding:4px 8px;width:min(620px,calc(100% - 16px))}#cutp.cutx button{height:28px;padding:0 8px}#cutp.cutx button.ib{width:28px;padding:0}#cutp.cutx>*{min-width:0}#cutp.cutx.min{width:auto}#cutp.min .xx{display:none}'+
 '#cutp .dgh{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#cutp .gr{color:var(--mut)}#cutp .cd{font-weight:600;font-size:13px;white-space:nowrap}'+
-'#cutp input[type=range]{flex:1 1 120px;min-width:90px;margin:0;accent-color:var(--acc)}'+
+'#cutp input[type=range]{flex:1 1 80px;min-width:50px;margin:0;accent-color:var(--acc)}'+
 '#cutp button.ib{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}#cutp button svg{width:16px;height:16px}#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}'+
 '#cutp .ch{padding:3px 9px;border-radius:8px;font-size:11.5px;font-weight:600;white-space:nowrap}'+
 '#cutp .ch.g{background:rgba(8,153,129,.16);color:#089981}#cutp .ch.w{background:rgba(242,54,69,.16);color:#f23645}#cutp .ch.n{background:rgba(128,128,128,.18);color:var(--mut)}'+
 '#cutp .pt{font-size:12px;padding:4px 0}#cutp .pr{display:grid;grid-template-columns:1.6fr .6fr .7fr .7fr .9fr;gap:6px;padding:4px 0;border-top:1px solid var(--line);font-weight:500}#cutp .pr.h{color:var(--mut);font-weight:400;border-top:0}#cutp .pr.b{font-weight:700}#cutp .pr .cw{color:#f23645}#cutp .pr .cg{color:#089981}'+
 '#cutp .ln2{flex:1 1 100%;color:var(--mut);font-size:12px}'+
-'#cutp .mn{flex:1 1 100%;border-top:1px solid var(--line)}#cutp .mn>*{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:34px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--txt);font-size:13px;box-sizing:border-box}#cutp .mn span,#cutp .mn input{color:var(--mut);font-size:12px}#cutp .mn .sb{display:block;min-height:0;padding:6px 0;color:var(--mut);font-size:12px}';
+'#cutp .mn{position:absolute;left:0;right:0;top:100%;margin-top:6px;flex:none;white-space:normal;min-width:0;max-height:min(260px,40vh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:0 10px;box-shadow:var(--sh)}#cutp.up .mn{top:auto;bottom:100%;margin:0 0 6px}@media(max-width:520px){#cutp .ch{display:none}}#cutp .mn>*{min-width:0}#cutp .mn>*{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:34px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--txt);font-size:13px;box-sizing:border-box}#cutp .mn span,#cutp .mn input{color:var(--mut);font-size:12px}#cutp .mn .sb{display:block;min-height:0;padding:6px 0;color:var(--mut);font-size:12px}#cutp .mn>.pt{display:block;min-height:0;border:0;padding:2px 0 4px}#cutp .pr{font-size:11.5px}#cutp .pr span{min-width:0;overflow-wrap:anywhere}#cutp .mn label input{min-width:0;max-width:55%}';
 document.head.appendChild(st)})();
 function logGet(){try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return[]}}
 function logAdd(e){const a=logGet();if(a.some(x=>x.s===e.s&&x.f===e.f&&x.t===e.t&&x.a===e.a))return;a.push(e);try{localStorage.setItem(LOGK,JSON.stringify(a.slice(-500)))}catch(x){}}
@@ -772,7 +784,7 @@ function runInfo(){
   else if(RUN)tx='Counting…';
   const st=logStats();
   return{ch,tx,sb:st.n?`${st.n} tests · target first ${st.hit} · fails first ${st.fail} · neither ${st.none}`:'No scores yet'}}
-const menuHTML=sb=>`<div class="mn xx"><div class="sb">${sb}</div><label>Go to date<input type="date" id="cutd"></label><button data-a="au">Auto-run after cut<span>${CAUTO?'on':'off'}</span></button><button data-a="pt">Pattern results<span>${PATV?'hide':'show'}</span></button>${PATV?patHTML():''}<button data-a="wb">Auto walk-back<span>20 tests</span></button><button data-a="csv">Export CSV</button><button data-a="rs">Reset scores</button></div>`;
+const menuHTML=(sb,tx)=>`<div class="mn xx">${tx?`<div class="sb">${tx}</div>`:''}<div class="sb">${sb}</div><label>Go to date<input type="date" id="cutd"></label><button data-a="au">Auto-run after cut<span>${CAUTO?'on':'off'}</span></button><button data-a="pt">Pattern results<span>${PATV?'hide':'show'}</span></button>${PATV?patHTML():''}<button data-a="wb">Auto walk-back<span>20 tests</span></button><button data-a="csv">Export CSV</button><button data-a="rs">Reset scores</button></div>`;
 function cutUI(){
   $('#cut').classList.toggle('on',pick||CUT!=null);
   cutp.classList.remove('cutx','min');
@@ -787,7 +799,7 @@ function cutUI(){
      `<input class="xx" type="range" id="cutr" min="${lo}" max="${F.length-1}" value="${j}" aria-label="Cut point">`+
      `<button class="xx ${RUN?'on':''}" data-a="cnt" title="Count the waves at this point">Count</button><button class="ib xx" data-a="mn" title="More">${SV(IC.dt)}</button>`+
      `<button class="ib" data-a="fold" title="${CFOLD?'Expand':'Collapse'}">${SV(CFOLD?IC.dn:IC.up)}</button><button class="ib" data-a="r" title="Restore">${SV(IC.x)}</button>`+
-     (ri.tx?`<div class="ln2 xx">${ri.tx}</div>`:'')+(MENU?menuHTML(ri.sb):'');
+     (MENU?menuHTML(ri.sb,ri.tx):'');
     cutp.classList.add('open')}
   else cutp.classList.remove('open');
   place();
