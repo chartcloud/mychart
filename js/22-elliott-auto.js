@@ -438,9 +438,8 @@ function dmStart(who){
 const dmMove=()=>{if(DM.r)DM.r.mv++};
 function dmEnd(){
   const r=DM.r;if(!r)return;DM.r=null;cancelAnimationFrame(r.raf);r.ob.forEach(o=>{try{o.disconnect()}catch(e){}});
-  const T=performance.now()-r.t0;if(T<700||r.fr.length<8)return;
+  const T=performance.now()-r.t0;if(T<400||r.fr.length<4)return;   /* every drag of 0.4 s or more reports, smooth or not */
   const f=r.fr.slice().sort((a,b)=>a-b),avg=T/(r.fr.length+1),p95=f[Math.floor(f.length*.95)],mx=f[f.length-1];
-  if(p95<24&&avg<20)return;                         /* smooth enough: say nothing */
   const A={};r.loaf.forEach(e=>(e.scripts||[]).forEach(x=>{const k=(x.sourceURL||'').split('/').pop().split('?')[0]+' '+(x.sourceFunctionName||x.invoker||x.invokerType||'?');A[k]=(A[k]||0)+x.duration}));
   const top=Object.entries(A).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]+' '+Math.round(x[1])+'ms');
   const lines=['Drag '+r.who+': '+Math.round(1000*r.fr.length/T)+' fps, frame avg '+Math.round(avg)+'ms, worst '+Math.round(mx)+'ms','finger moves/s: '+Math.round(1000*r.mv/T)+' · slow frames: '+r.loaf.length+' · long tasks: '+r.lt.length].concat(top.length?['slowest code:'].concat(top):[r.loaf.length||r.lt.length?'(this browser gives no script names)':'no slow script found: the page itself is not busy']);
@@ -853,7 +852,12 @@ function moveCut(t,keep){
   pick=false;CUT=t;CUTK=S.ex+'|'+S.sym;
   if(!keep){const was=ewp.classList.contains('open');if(DR.some(isAuto)){snap();clearDr();saveDR()}if(was&&t!=null){REEW=1;EW.next=false;ewp.classList.add('stale')}else closeEW()}   /* the panel stays up (dimmed) until the new count replaces it: no off / on flicker */
   rebuild(false);
-  const n=BARS.length;if(t!=null&&n)chart.timeScale().setVisibleLogicalRange({from:n-1+12-w,to:n-1+12});
+  const n=BARS.length;
+  if(t!=null&&n){const j=n-1,ts=chart.timeScale();                /* the view stays where it is; it moves only when the cut candle would leave the screen */
+    if(!vr)ts.setVisibleLogicalRange({from:j+12-w,to:j+12});
+    else if(j>vr.to-3)ts.setVisibleLogicalRange({from:j+8-w,to:j+8});
+    else if(j<vr.from+1)ts.setVisibleLogicalRange({from:j-8,to:j-8+w});
+    else ts.setVisibleLogicalRange({from:vr.from,to:vr.to})}
   NEED=1;
   if(keep&&EW.list.length){const c=EW.list[EW.idx];clearDr();DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c));saveDR();NEED=1;panel()}   /* same count, more candles */
   cutUI();
