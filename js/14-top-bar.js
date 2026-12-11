@@ -15,7 +15,6 @@ function qtfBuild(){$('#qtf').innerHTML=favTF().map(k=>`<button class="b" data-k
 function tfFav(k){const c=favTF();S.ftf=c.includes(k)?c.filter(x=>x!==k):c.concat(k);saveS();qtfBuild()}
 qtfBuild();
 function setTF(k){
-  try{setAuto(true)}catch(e){}
   S.tf=k;TFD=plan(S.ex,k);saveS();$('#tf').value=k;
   qtfBuild();load();
 }

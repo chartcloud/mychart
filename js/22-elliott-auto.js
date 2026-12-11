@@ -511,8 +511,7 @@ function nextDr(c){
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
   const lr=chart.timeScale().getVisibleLogicalRange(),n=BARS.length;if(!c||!lr||!n)return;
   const a=idxOf(c.pts[0].t),b=idxOf(c.pts[c.pts.length-1].t);
-  if(a>=lr.from+1&&b<=lr.to-1)return;
-  chart.timeScale().setVisibleLogicalRange({from:Math.min(lr.from,a-Math.max(6,Math.round((n-a)*.06))),to:Math.max(lr.to,n+11)});setAuto(true);NEED=1;
+  NEED=1;   /* the view is never moved: drawings appear where they are */
 }
 function paint(){
   const c=EW.list[EW.idx];snap();clearDr();
@@ -836,11 +835,7 @@ function moveCut(t,keep){
   if(!keep){const was=ewp.classList.contains('open');if(DR.some(isAuto)){snap();clearDr();saveDR()}if(was&&t!=null){REEW=1;EW.next=false;ewp.classList.add('stale')}else closeEW()}   /* the panel stays up (dimmed) until the new count replaces it: no off / on flicker */
   rebuild(false);
   const n=BARS.length;
-  if(t!=null&&n){const j=n-1,ts=chart.timeScale();                /* the view stays where it is; it moves only when the cut candle would leave the screen */
-    if(!vr)ts.setVisibleLogicalRange({from:j+12-w,to:j+12});
-    else if(j>vr.to-3)ts.setVisibleLogicalRange({from:j+8-w,to:j+8});
-    else if(j<vr.from+1)ts.setVisibleLogicalRange({from:j-8,to:j-8+w});
-    else ts.setVisibleLogicalRange({from:vr.from,to:vr.to})}
+  if(vr)chart.timeScale().setVisibleLogicalRange({from:vr.from,to:vr.to});   /* the view never moves, even when the cut candle is off screen */
   NEED=1;
   if(keep&&EW.list.length){const c=EW.list[EW.idx];clearDr();DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c));saveDR();NEED=1;panel()}   /* same count, more candles */
   cutUI();

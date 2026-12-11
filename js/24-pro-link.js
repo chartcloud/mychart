@@ -67,7 +67,7 @@ function draw(g){
   extra={lo:Math.min(...lv),hi:Math.max(...lv)};
   candle.applyOptions({autoscaleInfoProvider:(base)=>{const r=base();if(!r||!extra)return r;
     const pad=(extra.hi-extra.lo)*.06;return{priceRange:{minValue:Math.min(r.priceRange.minValue,extra.lo-pad),maxValue:Math.max(r.priceRange.maxValue,extra.hi+pad)},margins:r.margins}}});
-  setAuto(true);NEED=1;
+  NEED=1;
 }
 
 function words(g){

@@ -28,6 +28,7 @@ function calc(){
     {const mh=BARS.map((b,i)=>{const x=h[i],p=h[i-1]==null?0:h[i-1];return x==null?{time:b.t/1000}:{time:b.t/1000,value:x,color:x>=0?(x>=p?'#26a69a':'#b2dfdb'):(x<p?'#ef5350':'#ffcdd2')}});if(LIVE)mHist.update(mh[mh.length-1]);else mHist.setData(mh)}
   }else{MD=null;[mLine,mSig,mHist].forEach(s=>s.setData([]))}
 }
+var LASTSYM=null,VT=null;   /* LASTSYM: symbol the view was last fitted for; VT: the time window to restore after a reload */
 function rebuild(fit,older,live){
   const n0=BARS.length;
   if(CUT!=null&&CUTK!==S.ex+'|'+S.sym)CUT=null;
@@ -47,7 +48,8 @@ function rebuild(fit,older,live){
   if(rebuild.pf!==p){rebuild.pf=p;[candle,plotS,...upS,...dnS,ema1S,ema2S,smaS,bbU,bbM,bbL,vwapS,stS,dcU,dcM,dcL].forEach(s=>s.applyOptions({priceFormat:pf}))}
   candle.setData(BARS.map(b=>({time:b.t/1000,open:b.o,high:b.h,low:b.l,close:b.c})));
   volData();calc();
-  if(fit)chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-170),to:n+12});
+  if(fit){LASTSYM=S.sym;VT=null;try{setAuto(true)}catch(e){}chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-170),to:n+12})}
+  else if(VT){const v=VT;VT=null;chart.timeScale().setVisibleLogicalRange({from:tToL(v.a),to:tToL(v.b)})}
   else if(keep)chart.timeScale().setVisibleLogicalRange({from:keep.from+sh,to:keep.to+sh});
   legend();
 }

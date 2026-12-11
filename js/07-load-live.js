@@ -5,8 +5,10 @@ function cachePut(){const k=cacheKey();CACHE.delete(k);CACHE.set(k,BASE);if(CACH
 async function load(){
   const id=++loadId;more=false;ended=false;
   if(ws){ws.onclose=null;ws.close();ws=null}clearInterval(poll);
+  const symNew=LASTSYM!==S.sym;let tw=null;
+  if(!symNew&&BARS.length){const r=chart.timeScale().getVisibleLogicalRange();if(r)tw={a:lToT(r.from),b:lToT(r.to)}}   /* same symbol: remember the window by time, so a new timeframe shows the same stretch */
   const hit=CACHE.get(cacheKey());let shown=false;BARS=[];
-  if(hit&&hit.length){BASE=hit;$('#stat').textContent='';rebuild(true);shown=true}
+  if(hit&&hit.length){BASE=hit;$('#stat').textContent='';VT=tw;rebuild(symNew);shown=true}
   else $('#stat').textContent='Loading…';
   let fresh=null;
   try{fresh=await page(null)}
@@ -14,7 +16,7 @@ async function load(){
   if(id!==loadId)return;
   if(fresh&&fresh.length){
     if(shown){const f=fresh[0].t;BASE=BASE.filter(b=>b.t<f).concat(fresh);rebuild(false,false,true)}
-    else{BASE=fresh;$('#stat').textContent='';rebuild(true)}
+    else{BASE=fresh;$('#stat').textContent='';VT=tw;rebuild(symNew)}
   }else if(!shown){$('#stat').textContent=`No data for ${S.sym} on ${EXN[S.ex]}.`;return}
   cachePut();
   prefetch(id);
