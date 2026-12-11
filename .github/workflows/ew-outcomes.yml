@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       timeframes:
-        description: "candles to test, separated by spaces (1h 4h 1d 1w)"
-        default: "1h 4h 1d"
+        description: "candles to test, separated by spaces (30m 1h 4h 1d 1w)"
+        default: "30m 1h 4h 1d 1w"
       moments:
         description: "tests per coin and timeframe (more = slower, more reliable)"
         default: "400"
@@ -34,12 +34,25 @@ jobs:
         with:
           node-version: 20
 
-      - name: Download prices
+      - name: Pick the timeframes
         run: |
           TFS="${{ github.event.inputs.timeframes }}"
-          [ -z "$TFS" ] && TFS="1h 4h 1d"
+          [ -z "$TFS" ] && TFS="30m 1h 4h 1d 1w"
           echo "TFS=$TFS" >> "$GITHUB_ENV"
-          node tools/download.js $TFS
+          echo "TFKEY=$(echo $TFS | tr ' ' '-')" >> "$GITHUB_ENV"
+          echo "MONTH=$(date -u +%Y-%m)" >> "$GITHUB_ENV"
+
+      # prices are kept between runs and refreshed about once a month
+      - name: Saved prices
+        id: prices
+        uses: actions/cache@v4
+        with:
+          path: tools/data
+          key: prices-${{ env.TFKEY }}-${{ env.MONTH }}
+
+      - name: Download prices
+        if: steps.prices.outputs.cache-hit != 'true'
+        run: node tools/download.js $TFS
 
       - name: Run the outcome test
         run: |
