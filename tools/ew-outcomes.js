@@ -51,6 +51,24 @@ function scan(bars, i, tgt, inv, dir, a) {
    trail = same, but a hit does not exit at the target: the stop moves to entry and then follows 1 ATR behind the best price */
 const FEE = +(arg('fee') || .001);
 const rOf = (q, rw, rk, tr) => !(rk > 0) ? null : (q.r === 'hit' ? (tr ? q.trail : rw) / rk : q.r === 'fail' ? -1 : Math.max(-1, Math.min(rw, q.end) / rk)) - 2 * q.fee / rk;
+/* limit entry: instead of buying now, wait for price to pull back part of the way (f) toward the "idea fails" level.
+   Target touched before the pullback = missed (0R). Same candle fills and fails = fail. Returns { f: filled 0/1, R } */
+function limit(bars, i, tgt, inv, dir, a, f) {
+  if (inv == null || !(a > 0) || (inv - bars[i].c) * dir >= 0) return null;   /* only when the fail level is on the other side of price from the target */
+  const cur = bars[i].c, en = cur + f * (inv - cur), lo = tgt - a / 2, hi = tgt + a / 2, rk = Math.abs(en - inv);
+  if (!(rk > 0) || (cur >= lo && cur <= hi)) return null;
+  const end = Math.min(bars.length - 1, i + HZ), fee = 2 * FEE * en / rk;
+  let filled = false;
+  for (let j = i + 1; j <= end; j++) {
+    const b = bars[j], tHit = dir > 0 ? b.h >= lo : b.l <= hi, fHit = dir > 0 ? b.l <= inv : b.h >= inv;
+    if (!filled) { const eHit = dir > 0 ? b.l <= en : b.h >= en; if (!eHit) { if (tHit) return { f: 0, R: 0 }; continue; } filled = true; if (fHit) return { f: 1, R: -1 - fee }; continue; }
+    if (fHit) return { f: 1, R: -1 - fee };
+    if (tHit) return { f: 1, R: Math.abs(tgt - en) / rk - fee };
+  }
+  if (!filled) return { f: 0, R: 0 };
+  return { f: 1, R: Math.max(-1, Math.min(Math.abs(tgt - en), (bars[end].c - en) * dir) / rk) - fee };
+}
+const LIMS = [.25, .5];
 let seed = 1; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
 /* ----- run ----- */
@@ -80,11 +98,11 @@ for (const tf of tfList) {
       const m0 = res[0]; if (!m0) continue; got++;
       const tgt = nx.legs[0].p, dir = tgt > cur ? 1 : -1, inv = nx.inv && nx.inv.p;
       /* luck check: the same levels (same ATR distance) at random other moments of the same market and period */
-      const un = i >= cut, lo = un ? cut : START, hi = un ? bars.length - HZ - 1 : cut - HZ; let bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0, bR = 0, bRn = 0, bT = 0;
-      if (hi > lo) for (let k = 0; k < NR; k++) { const j = lo + Math.floor(rand() * (hi - lo)), mv = p => bars[j].c + (p - cur) / a * A[j]; const q = scan(bars, j, mv(tgt), inv == null ? null : mv(inv), dir, A[j]); if (q) { bm++; const rk0 = inv == null ? null : Math.abs(inv - cur) / a, rr = rOf(q, Math.abs(tgt - cur) / a, rk0); if (rr != null) { bR += rr; bT += rOf(q, Math.abs(tgt - cur) / a, rk0, 1); bRn++; } if (q.r === 'hit') { bh++; br += q.ran; } else if (q.r === 'fail') bf++; else if (q.r === 'part') bp++; else bs++; } }
+      const un = i >= cut, lo = un ? cut : START, hi = un ? bars.length - HZ - 1 : cut - HZ; let bm = 0, bh = 0, bf = 0, bp = 0, bs = 0, br = 0, bR = 0, bRn = 0, bT = 0; const lim = LIMS.map(f => { const q = limit(bars, i, tgt, inv == null ? null : inv, dir, a, f); return q && { f: q.f, R: q.R, bn: 0, bf: 0, bR: 0 }; });
+      if (hi > lo) for (let k = 0; k < NR; k++) { const j = lo + Math.floor(rand() * (hi - lo)), mv = p => bars[j].c + (p - cur) / a * A[j]; LIMS.forEach((f, x) => { const L = lim[x]; if (!L) return; const q = limit(bars, j, mv(tgt), inv == null ? null : mv(inv), dir, A[j], f); if (q) { L.bn++; L.bf += q.f; L.bR += q.R; } }); const q = scan(bars, j, mv(tgt), inv == null ? null : mv(inv), dir, A[j]); if (q) { bm++; const rk0 = inv == null ? null : Math.abs(inv - cur) / a, rr = rOf(q, Math.abs(tgt - cur) / a, rk0); if (rr != null) { bR += rr; bT += rOf(q, Math.abs(tgt - cur) / a, rk0, 1); bRn++; } if (q.r === 'hit') { bh++; br += q.ran; } else if (q.r === 'fail') bf++; else if (q.r === 'part') bp++; else bs++; } }
       const ht = out.ht;
       const dist = Math.abs(tgt - cur) / a, ws = Math.max(0, i + 1 - WIN), cid = coin + '|' + tf + '|' + c.kind + '-' + c.phase + '|' + c.dir + '|' + c.pts.length + '|' + (ws + c.pts[0].i);   /* a count is the same count while it starts at the same candle (points hold window positions, so ws turns them into real candle numbers) */
-      rows.push({ tf, coin, un, cid, dist, key: c.kind + '-' + c.phase + (c.combo ? '-wxy' : ''), score: c.score, dir, htf: ht ? (ht.dir === c.dir ? 'agrees' : 'disagrees') : 'none', htf3: ht ? (ht.w3 ? (ht.dir === c.dir ? 'in wave 3, same direction' : 'in wave 3, opposite') : 'not in wave 3') : 'none', parts: c.parts || {}, sig: c.edge ? 'signal (edge group)' : 'no signal', R: rOf(m0, dist, inv == null ? null : Math.abs(inv - cur) / a), T: rOf(m0, dist, inv == null ? null : Math.abs(inv - cur) / a, 1), bR, bT, bRn,
+      rows.push({ tf, coin, un, cid, dist, key: c.kind + '-' + c.phase + (c.combo ? '-wxy' : ''), score: c.score, dir, htf: ht ? (ht.dir === c.dir ? 'agrees' : 'disagrees') : 'none', htf3: ht ? (ht.w3 ? (ht.dir === c.dir ? 'in wave 3, same direction' : 'in wave 3, opposite') : 'not in wave 3') : 'none', parts: c.parts || {}, sig: c.edge ? 'signal (edge group)' : 'no signal', lim, R: rOf(m0, dist, inv == null ? null : Math.abs(inv - cur) / a), T: rOf(m0, dist, inv == null ? null : Math.abs(inv - cur) / a, 1), bR, bT, bRn,
         rrb: inv == null ? 'no fail level' : (q => q < 1 ? '1) under 1' : q < 2 ? '2) 1 to 2' : '3) 2 or more')(dist / (Math.abs(inv - cur) / a)),
         w3: c.kind === 'impulse' && c.phase === '3' ? (q => q < 0 ? '0) back below wave 1 end' : q < 1 ? '1) under 1 ATR beyond wave 1 end' : q < 2 ? '2) 1 to 2 ATR beyond' : '3) 2+ ATR beyond')((cur - c.pts[1].p) * c.dir / a) : null, ...m0, bm, bh, bf, bp, bs, br, alt: res.slice(1).map(x => x && x.r) });
     }
@@ -161,6 +179,17 @@ const failed = MAIN.filter(r => r.r === 'fail');
 both('\n== WHEN THE TOP COUNT FAILED, WAS THE 2ND / 3RD COUNT RIGHT? (looking back, so only a hint)');
 [0, 1].forEach(k => { const a = failed.filter(r => r.alt[k]); both(`${k ? '3rd' : '2nd'} ranked count hit its target first in ${pc(a.filter(r => r.alt[k] === 'hit').length, a.length)} of ${a.length} failed cases (its own fail: ${pc(a.filter(r => r.alt[k] === 'fail').length, a.length)})`); J.groups['alt rank ' + (k + 2)] = { n: a.length, hit: a.filter(r => r.alt[k] === 'hit').length }; });
 const okAlt = MAIN.filter(r => r.r === 'hit' && r.alt[0]); onlyFull(`for comparison, when the top count hit: the 2nd count hit in ${pc(okAlt.filter(r => r.alt[0] === 'hit').length, okAlt.length)}`);
+/* limit entry vs buying now: profit per signal (a missed trade counts 0R) and per filled trade, both after fees */
+both('\n== LIMIT ENTRY: wait for a pullback toward the "idea fails" level, instead of buying now (profit per signal, a missed trade = 0R)');
+const limLine = (label, a) => { const out = [`${label.padEnd(34)} n=${String(a.length).padEnd(5)}`], nowA = a.filter(r => r.R != null);
+  out.push(`buy now ${rr(nowA.length ? nowA.reduce((s, r) => s + r.R, 0) / nowA.length : null)} (luck ${rr(nowA.length ? nowA.reduce((s, r) => s + r.bR, 0) / Math.max(1, nowA.reduce((s, r) => s + r.bRn, 0)) : null)})`);
+  LIMS.forEach((f, x) => { const b = a.map(r => r.lim && r.lim[x]).filter(Boolean); if (!b.length) return; const fl = b.filter(L => L.f), bn = b.reduce((s, L) => s + L.bn, 0);
+    out.push(`${f * 100}% way: filled ${pc(fl.length, b.length)} · ${rr(b.reduce((s, L) => s + L.R, 0) / b.length)} (luck ${rr(bn ? b.reduce((s, L) => s + L.bR, 0) / bn : null)}) · per filled ${rr(fl.length ? fl.reduce((s, L) => s + L.R, 0) / fl.length : null)}`); });
+  return out.join('  '); };
+both(limLine('ALL', MAIN));
+Object.entries(by(MAIN, r => r.sig)).sort().forEach(([k, a]) => both(limLine(k, a)));
+Object.entries(by(MAIN, r => r.key)).sort().forEach(([k, a]) => onlyFull(limLine(k, a)));
+Object.entries(by(MAIN, r => r.tf)).sort().forEach(([k, a]) => onlyFull(limLine(k, a)));
 both('\nA group under ' + MINN + ' tests is a hint, not proof. "above / below luck" only shows when the gap is bigger than 2.6 error margins, because many groups are compared and a few look good by chance. Profit takes off fees, not slippage.');
 
 fs.writeFileSync(path.join(__dirname, 'ew-outcomes-output.txt'), full.join('\n') + '\n');
