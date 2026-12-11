@@ -392,7 +392,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r1{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#ewp .r1::before{content:"⠿";color:var(--mut)}#ewp .r1 em{font-style:normal;font-weight:600}#ewp .r1 .mx{display:none}#ewp.min .r1 .mx{display:inline-block}'+
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;flex-wrap:wrap;gap:5px}'+
  '#ewp button,#cutp button{height:30px;padding:0 9px;border-radius:9px;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
- '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
+ '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on,#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
 let DRAG=0,LAST=null,PSIG='';                                /* DRAG: a panel is being dragged now; LAST: the one touched last */
@@ -649,7 +649,7 @@ const REASON={'Wave 1 start':"wave 2 can't pass the start of wave 1",'Wave 1 end
 '#ewp .gd{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}'+
 '#ewp .tl{border-radius:9px;padding:6px 8px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
 '#ewp .tl h6{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:12.5px;font-weight:600}#ewp .tl .sm{font-size:11px;color:var(--mut);margin-top:2px}'+
-'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{color:#5b9cf5;font-weight:700;font-size:13px}'+
+'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#ewp .tr>span{min-width:0}#ewp .tr em.ewpc{font-weight:700;font-size:13px}'+
 '#ewp.dk .cg,#cutp.dk .cg{color:#5fcf7a}#ewp.dk .cw,#cutp.dk .cw{color:#f28b8b}#ewp.dk .ca,#cutp.dk .ca{color:#e8a317}#ewp.dk .wn.cw{background:rgba(242,139,139,.14)}#ewp.dk .wn.ca{background:rgba(232,163,23,.14)}#ewp .tl .sm b{font-size:12.5px;font-weight:700}#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
 '#ewp .r1 i{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}#ewp .wn.cg{background:rgba(8,153,129,.15)}#ewp.dk .wn.cg{background:rgba(95,207,122,.15)}#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
 '#ewp .r1 button.fold{width:28px;padding:0}'+
@@ -665,7 +665,7 @@ function panelClean(c){
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
   if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=(fast||!j)&&r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
-    return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc':''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
+    return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
   else rows=`<div class="big">${nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
@@ -803,23 +803,27 @@ function cutUI(){
      `<button class="ib xx" data-a="bk" title="Back one candle">${SV(IC.bk)}</button><button class="ib xx" data-a="fw" title="Forward one candle">${SV(IC.fw)}</button><button class="ib" data-a="pl" title="${PLAY?'Pause':'Play'}">${SV(PLAY?IC.ps:IC.pl)}</button>`+
      `<input class="xx" type="range" id="cutr" min="${lo}" max="${F.length-1}" value="${j}" aria-label="Cut point">`+
      `<button class="xx ${RUN?'on':''}" data-a="cnt" title="Count the waves at this point">Count</button><button class="ib xx" data-a="mn" title="More">${SV(IC.dt)}</button>`+
-     `<button class="ib" data-a="fold" title="${CFOLD?'Expand':'Collapse'}">${SV(CFOLD?IC.dn:IC.up)}</button><button class="ib" data-a="r" title="Restore">${SV(IC.x)}</button>`+
+     `<button class="ib xx ${GON?'on':''}" data-a="gh" title="${GON?'Hide':'Show'} the later candles (faint)">${GON?'◐':'○'}</button><button class="ib" data-a="fold" title="${CFOLD?'Expand':'Collapse'}">${SV(CFOLD?IC.dn:IC.up)}</button><button class="ib" data-a="r" title="Restore">${SV(IC.x)}</button>`+
      (MENU?menuHTML(ri.sb,ri.tx):'');
     cutp.classList.add('open')}
   else cutp.classList.remove('open');
   place();ghostUpd();
 }
-let GH=null,GK='';
-function ghostUpd(){                               /* the hidden candles, drawn faint, so you can see what came next */
+let GH=null,GK='',GC=null,GON=true;try{GON=localStorage.getItem('cutGhost')!=='0'}catch(e){}
+const GCOL=()=>({upColor:'rgba(8,153,129,.32)',downColor:'rgba(242,54,69,.32)',borderUpColor:'rgba(8,153,129,.6)',borderDownColor:'rgba(242,54,69,.6)',wickUpColor:'rgba(8,153,129,.6)',wickDownColor:'rgba(242,54,69,.6)',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
+function ghostUpd(){                               /* the hidden (later) candles, drawn faint, so you can see what came next; switch it with the eye button on the Cut panel */
   try{let d=[];
-    if(CUT!=null&&BARS.length&&typeof IDX!=='undefined'){
-      const u=IDX.has(Math.floor(BARS[0].t/1000))?1000:IDX.has(BARS[0].t)?1:0;
-      if(u){const F=full(),j=BARS.length-1,end=Math.min(F.length,j+1501);
-        for(let i=j+1;i<end;i++){const b=F[i];d.push({time:u===1?b.t:Math.floor(b.t/1000),open:b.o,high:b.h,low:b.l,close:b.c})}}}
+    if(GON&&CUT!=null&&BARS.length){
+      let u=1;try{if(typeof IDX!=='undefined'&&IDX.has(Math.floor(BARS[0].t/1000)))u=1000}catch(x){}   /* chart time is seconds or ms, like the main series */
+      const F=full(),j=BARS.length-1,end=Math.min(F.length,j+1501);
+      for(let i=j+1;i<end;i++){const b=F[i];d.push({time:u===1?b.t:Math.floor(b.t/1000),open:b.o,high:b.h,low:b.l,close:b.c})}}
     const k=d.length?d.length+'|'+d[0].time+'|'+d[d.length-1].time:'';
-    if(!GH&&!d.length)return;if(k===GK)return;GK=k;
-    if(!GH)GH=chart.addCandlestickSeries({upColor:'rgba(8,153,129,.28)',downColor:'rgba(242,54,69,.28)',borderUpColor:'rgba(8,153,129,.45)',borderDownColor:'rgba(242,54,69,.45)',wickUpColor:'rgba(8,153,129,.45)',wickDownColor:'rgba(242,54,69,.45)',priceLineVisible:false,lastValueVisible:false,autoscaleInfoProvider:()=>null});
-    GH.setData(d)}catch(e){console.error('ghost',e)}}
+    if(GH&&GC!==chart){GH=null;GK=''}                /* the chart was rebuilt: the old ghost series is gone with it */
+    if(!GH&&!d.length)return;if(k===GK&&GH)return;
+    if(!GH){GH=chart.addCandlestickSeries(GCOL());GC=chart}
+    GK=k;
+    try{GH.setData(d)}catch(e){try{chart.removeSeries(GH)}catch(x){}GH=null;GK='';if(d.length){GH=chart.addCandlestickSeries(GCOL());GC=chart;GH.setData(d);GK=k}}
+  }catch(e){console.error('ghost',e)}}
 function moveCut(t,keep){
   const vr=chart.timeScale().getVisibleLogicalRange(),w=vr?vr.to-vr.from:182;
   pick=false;CUT=t;CUTK=S.ex+'|'+S.sym;
@@ -875,6 +879,7 @@ cutp.addEventListener('click',async e=>{
   else if(a==='mn'){MENU=!MENU;cutUI()}
   else if(a==='pt'){PATV=!PATV;cutUI()}
   else if(a==='au'){CAUTO=!CAUTO;try{localStorage.setItem('cutAuto2',CAUTO?'1':'0')}catch(x){}cutUI()}
+  else if(a==='gh'){GON=!GON;try{localStorage.setItem('cutGhost',GON?'1':'0')}catch(x){}cutUI()}
   else if(a==='fold'){CFOLD=!CFOLD;try{localStorage.setItem('cutFold',CFOLD?'1':'0')}catch(x){}cutUI()}
   else if(a==='wb'){MENU=false;walkBack()}
   else if(a==='csv'){exportCsv()}
