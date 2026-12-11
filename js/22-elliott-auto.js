@@ -495,7 +495,7 @@ function legPs(c){                                /* % of the first target (12 c
   const K=CAL(),L=K&&K.lv,a=atr14(),cur=BARS[BARS.length-1].c,g=actLegs(c).slice(0,2);if(!L||!a||!g.length)return null;
   const r=g.map(x=>tRng(x.p));if(!r[0])return null;
   const p1=rIn(r[0])?100:lvP(L.h12,L.ks,r[0].k);let p2=null;
-  if(g[1]&&r[1]){const n1=g[0].p>cur?r[0].lo:r[0].hi,n2=g[1].p>cur?r[1].lo:r[1].hi;p2=p1*lvP(L.h12,L.ks,Math.abs(n2-n1)/a)/100}
+  if(g[1]&&r[1]){const n1=g[0].p>cur?r[0].lo:r[0].hi,n2=g[1].p>cur?r[1].lo:r[1].hi;p2=p1<UNLIKELY?(rIn(r[1])?100:lvP(L.h12,L.ks,r[1].k)):p1*lvP(L.h12,L.ks,Math.abs(n2-n1)/a)/100}   /* first unlikely: the second gets its own % from the current price */
   return{p:[p1,p2],unl:p1<UNLIKELY}}
 const mx='<button class="x mx" data-a="x" title="Remove count">✕</button>';
 function nextDr(c){
@@ -515,7 +515,7 @@ function nextDr(c){
   }
   if(AL.length&&!F){
     const lb=[''],p=hits.length?[{t:BARS[n0].t,p:cur0}]:[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
-    AL.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(LP?(j?'Then · '+pt(LP.p[1])+' (after Target)':'Target · '+pt(LP.p[0])+(LP.unl?'':' · likely first')):j?'Then':'Target');at+=n.md});
+    AL.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(LP?(j?(LP.unl?'Second · '+pt(LP.p[1])+' (if Target fails)':'Then · '+pt(LP.p[1])+' (after Target)'):'Target · '+pt(LP.p[0])+(LP.unl?'':' · likely first')):j?'Then':'Target');at+=n.md});
     o.push(Object.assign(newD('ew2',p),{c:(up?'#089981':'#f23645')+(LP&&LP.unl?'59':''),w:2,ds:1,au:'ewn',lb}));
     if(LP&&LP.unl)o.push(Object.assign(newD('text',[{t:lToT(n0+Math.max(2,Math.round(n.md*.5))-2),p:(cur0+AL[0].p)/2}]),{c:'#f23645',s:'⚠ Unlikely scenario · first target under '+UNLIKELY+'%',au:'ewn'}));
   }
@@ -720,8 +720,8 @@ function panelClean(c){
   const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c),LP=!fast&&g.length?legPs(c):null;let rows='',rzT=null;
-  if(g.length)rows=(LP&&LP.unl?`<div class="tw">⚠ Unlikely scenario · first target under ${UNLIKELY}%</div>`:'')+g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=LP&&j?(LP.p[1]==null?'then':LP.p[1]<1?'<1%':Math.round(LP.p[1])+'%'):r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'',fd=LP&&(j||LP.unl),rg=r?rngT(r):pr(x.p),tg=LP?(j?'<span class="tg g">after the first</span>':LP.unl?'':'<span class="tg">likely first</span>'):'';
-    return`<div class="tr"${fd?' style="opacity:.55"':''}><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${LP&&!j?'<b>'+rg+'</b>':rg}${tg}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}${LP&&g.length>1?' · second row needs the first to happen':''}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
+  if(g.length)rows=(LP&&LP.unl?`<div class="tw">⚠ Unlikely scenario · first target under ${UNLIKELY}%</div>`:'')+g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=LP&&j?(LP.p[1]==null?'then':LP.p[1]<1?'<1%':Math.round(LP.p[1])+'%'):r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'',fd=LP&&(j||LP.unl),rg=r?rngT(r):pr(x.p),tg=LP?(j?'<span class="tg g">'+(LP.unl?'if the first doesn\'t happen':'after the first')+'</span>':LP.unl?'':'<span class="tg">likely first</span>'):'';
+    return`<div class="tr"${fd?' style="opacity:.55"':''}><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${LP&&!j?'<b>'+rg+'</b>':rg}${tg}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}${LP&&g.length>1&&!LP.unl?' · second row needs the first to happen':''}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
   else if(rzT=rzone(c)){const mxp=Math.max(...rzT.zs.map(z=>z.p)),weak=mxp<(RZMIN[IV]||60);rows=rzT.zs.map(z=>{const hi=!weak&&z.p>=mxp,rg=pr(z.lo)+' – '+pr(z.hi);return`<div class="tr"${hi?'':' style="opacity:.55"'}><span><b>${z.up?'▲':'▼'}</b> ${hi?'<b>'+rg+'</b>':rg}</span><em class="ewpc">${z.p}%</em></div>`}).join('')+`<div class="sm ca"><b>⚠ Warning:</b> not a forecast, direction has no edge. % = chance price reaches that distance in ${EWE.lbl(IV*12)} (12 candles), from ${rzT.zs[0].n?rzT.zs[0].n+' similar past situations':'a fixed past test'}, either way</div>`}
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
