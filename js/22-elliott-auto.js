@@ -381,7 +381,8 @@ function testBox(){
   return`<div class="r2"><b class="fit ${good?'g':tiny?'a':'w'}">${good?'Confirmed calls beat chance':tiny?'Too few confirmed calls to judge':'No proven edge: do not trade on direction'}</b></div>`+
    `<div class="r2">${line('All counts',r.all)}<br>${line('Confirmed',r.vote.confirmed)}<br>${line('Leaning',r.vote.lean)}<br>${line('No call',r.vote.mixed)}<br>New engine: count found at <b>${Math.round(100*r.got/Math.max(1,r.tried))}%</b> of tested moments.${r.old?`<br>Old engine (before the updates): count found at <b>${Math.round(100*r.old.got/Math.max(1,r.tried))}%</b>, direction ${r.old.all?`right <b>${Math.round(r.old.all.right)}%</b> vs ${Math.round(r.old.all.chance)}% by chance (${r.old.all.n} cases)`:'no cases'}.`:''} ${r.coins.length} coins, next ${r.horizon} candles after each prediction, only past candles used. Saved on this device for this timeframe.</div>`;
 }
-const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(CUT==null?'':CUT);
+let RUN=null;                                    /* a cut test in progress: the count stays while candles are revealed */
+const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(RUN?RUN.t0:CUT==null?'':CUT);
 const pr=x=>fmt(x);
 const st=document.createElement('style');
 st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;max-width:calc(100% - 20px);box-sizing:border-box;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:12.5px;line-height:1.35}'+
@@ -391,38 +392,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r1{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#ewp .r1::before{content:"⠿";color:var(--mut)}#ewp .r1 em{font-style:normal;font-weight:600}#ewp .r1 .mx{display:none}#ewp.min .r1 .mx{display:inline-block}'+
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;gap:6px}'+
  '#ewp button,#cutp button{height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
- '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}'+
- '#ewp{width:min(370px,calc(100% - 20px));padding:8px 10px;gap:6px}#ewp .r1{flex-wrap:nowrap;gap:6px}'+
- '#ewp .ew-dir{font-size:15px;font-weight:800;white-space:nowrap}#ewp .ew-dir.ew-u{color:#089981}#ewp .ew-dir.ew-d{color:#f23645}'+
- '#ewp .r1 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}#ewp .r1 i{margin-left:0;flex:none}'+
- '#ewp .ew-bd{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;white-space:nowrap}#ewp .ew-bd.ew-bw{background:rgba(242,54,69,.13);color:#f23645}#ewp .ew-bd.ew-ba{background:rgba(255,152,0,.16);color:#e08a00}'+
- '#ewp .r2.ew-vt{font-size:12px;line-height:1.3}#ewp .r2.ew-vt b.fit{font-weight:700;font-size:12.5px}'+
- '#ewp .ew-box,#ewp .ew-t{background:var(--hi);border-radius:10px}#ewp .ew-box{padding:5px 10px}'+
- '#ewp .ew-hd{color:var(--mut);font-size:11.5px;padding-bottom:3px;border-bottom:1px solid var(--line)}'+
- '#ewp .ew-row{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;color:var(--txt)}#ewp .ew-row+.ew-row{border-top:1px solid var(--line)}'+
- '#ewp .ew-tg{color:var(--mut);font-size:12px;min-width:26px}#ewp .ew-ar{font-size:10px}#ewp .ew-ar.ew-u{color:#089981}#ewp .ew-ar.ew-d{color:#f23645}'+
- '#ewp .ew-row b{font-weight:500;white-space:nowrap}#ewp .ew-pc{margin-left:auto;font-style:normal;font-size:14px;color:var(--mut)}#ewp .ew-pc.ew-hi{color:var(--acc);font-weight:700}#ewp .ew-pc2{font-size:11px}'+
- '#ewp .ew-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ewp .ew-t{padding:5px 9px;min-width:0}#ewp .ew-t small{display:block;color:var(--mut);font-size:11px;line-height:1.25}'+
- '#ewp .ew-t strong{display:block;font-size:13px;font-weight:600;margin:0;white-space:nowrap}#ewp .ew-t strong.ew-cg{color:#089981}#ewp .ew-t strong.ew-ca{color:#e08a00}#ewp .ew-t strong.ew-cw{color:#f23645}'+
- '#ewp .ew-note{color:var(--mut);font-size:11px}#ewp .r3{flex-wrap:wrap;gap:5px}#ewp .r3 button{height:30px;min-width:0;padding:0 8px;font-size:11.5px}#ewp .r3 button.x{width:30px;min-width:30px;padding:0}'+
- '#cutp.rp{flex-direction:column;align-items:stretch;gap:8px;white-space:normal;width:min(350px,calc(100% - 20px));padding:10px 12px;border-radius:16px;font-size:13px}#cutp.rp.cu-min{width:auto;min-width:220px}'+
- '#cutp .cu-h{display:flex;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#cutp .cu-h::before{content:"⠿";color:var(--mut)}'+
- '#cutp .cu-i{color:var(--acc);display:flex}#cutp .cu-i svg{width:22px;height:22px}#cutp .cu-t{flex:1;min-width:0}#cutp .cu-t b{display:block;font-size:16px;font-weight:600;line-height:1.2}#cutp .cu-t small{color:var(--mut);font-size:12px}'+
- '#cutp button.cu-sq{width:36px;height:36px;min-width:36px;padding:0;border-radius:10px;font-size:17px;line-height:1}#cutp button.cu-fold{width:30px;min-width:30px;height:30px;font-size:14px}#cutp button.cu-wide{height:36px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:500}'+
- '#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#cutp .cu-b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#cutp .cu-sp{flex:1}'+
- '#cutp input[type=range]{width:100%;margin:0;height:22px;accent-color:var(--acc);background:transparent;touch-action:none}#cutp .cu-l{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}'+
- '#cutp input[type=date]{height:28px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--txt);padding:0 6px;font-size:12.5px}'+
- '#cutp.cu-min .cu-s,#cutp.cu-min .cu-ctl,#cutp.cu-min .cu-res,#cutp.cu-min .cu-t small{display:none}'+
- '#cutp .cu-res{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;max-height:min(40vh,260px);overflow-y:auto}#cutp .cu-rr{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}'+
- '#cutp .cu-rr button{height:28px;border-radius:8px}#cutp .cu-pill{font-style:normal;font-size:12px;padding:4px 9px;border-radius:8px;white-space:nowrap}#cutp .cu-pt{background:rgba(8,153,129,.16);color:#089981}#cutp .cu-pf{background:rgba(242,54,69,.15);color:#f23645}#cutp .cu-pn{background:var(--hi);color:var(--mut)}'+
- '#cutp .cu-tl{color:var(--mut);font-size:12px}#cutp .cu-det{color:var(--mut);font-size:12px;line-height:1.55}#cutp .cu-det b{color:var(--txt)}#cutp .cu-det b.ok{color:#089981}#cutp .cu-det b.no{color:#f23645}'+
- '#cutp .cu-mn{display:flex;flex-direction:column}#cutp .cu-mi{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;cursor:pointer}#cutp .cu-mi+.cu-mi{border-top:1px solid var(--line)}#cutp .cu-mi i{font-style:normal;width:18px;text-align:center;color:var(--mut)}#cutp .cu-mi b{font-weight:500;flex:1}#cutp .cu-mi>span{color:var(--mut);font-size:12.5px}'+
- '#cutp .cu-tgl{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;flex:none}#cutp .cu-tgl::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}#cutp .cu-tgl.on{background:var(--acc)}#cutp .cu-tgl.on::after{left:19px}'+
- '#cutp .cu-sbt{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:6px;font-size:13px}#cutp .cu-h2{color:var(--mut);font-size:11.5px}'+
- '#cutfl{position:absolute;z-index:28;touch-action:none;display:none;width:52px;height:52px}#cutfl .b{width:52px;height:52px;min-width:52px;padding:0;border-radius:50%;background:var(--pan);color:var(--txt);border:1px solid var(--line);box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}'+
- '#cutfl .b.on{color:var(--acc);border-color:var(--acc)}#cutfl .b svg{width:26px;height:26px}#cutfl .lbl,#side #cut .lbl{display:none}'+
- '#cutpl{position:fixed;z-index:60;display:none;box-sizing:border-box;width:min(300px,calc(100% - 16px));padding:12px;border-radius:16px;background:var(--pan);color:var(--txt);border:1px solid var(--line);box-shadow:var(--sh);font-size:13px}#cutpl.open{display:block}'+
- '#cutpl small{display:block;color:var(--mut);margin-bottom:8px}#cutpl small.h2{margin:8px 0 0}#cutpl .cu-sg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}#cutpl .cu-sg button{flex:1;height:40px;border:0;background:transparent;color:var(--txt);font-size:13.5px;cursor:pointer}#cutpl .cu-sg button.on{background:var(--hi);color:var(--acc);font-weight:600}';
+ '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
 /* the panel can be dragged by its title; the spot is remembered */
@@ -433,7 +403,19 @@ function placeEW(){
   const x=Math.max(0,Math.min(POS.x,$('#stack').clientWidth-ewp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POS.y,mb.offsetTop+mb.offsetHeight-ewp.offsetHeight));
   ewp.style.transform='none';ewp.style.left=x+'px';ewp.style.top=y+'px'}
 window.placeEW=placeEW;
+let POSC=null;try{POSC=JSON.parse(localStorage.getItem('pos_cut'))}catch(e){}
+function placeCut(){
+  if(!POSC){cutp.style.left=cutp.style.transform='';cutp.style.top=(mb.offsetTop+52)+'px';return}
+  const x=Math.max(0,Math.min(POSC.x,$('#stack').clientWidth-cutp.offsetWidth)),y=Math.max(mb.offsetTop,Math.min(POSC.y,mb.offsetTop+mb.offsetHeight-cutp.offsetHeight));
+  cutp.style.transform='none';cutp.style.left=x+'px';cutp.style.top=y+'px'}
 function place(){placeEW();placeCut()}
+{let dg=null;
+ cutp.addEventListener('pointerdown',e=>{if(!e.target.closest('.dgh')||e.target.closest('button'))return;
+   const r=cutp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-q.left),y:e.clientY-(r.top-q.top)};
+   try{cutp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+ cutp.addEventListener('pointermove',e=>{if(dg){POSC={x:e.clientX-dg.x,y:e.clientY-dg.y};placeCut()}});
+ const up=()=>{if(!dg)return;dg=null;try{localStorage.setItem('pos_cut',JSON.stringify(POSC))}catch(x){}};
+ cutp.addEventListener('pointerup',up);cutp.addEventListener('pointercancel',up)}
 {let dg=null;
  ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;dg={x:e.clientX-ewp.offsetLeft,y:e.clientY-ewp.offsetTop,l:ewp.offsetLeft,t:ewp.offsetTop};
    if(getComputedStyle(ewp).transform!=='none'){const r=ewp.getBoundingClientRect(),s=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-s.left),y:e.clientY-(r.top-s.top)}}
@@ -528,6 +510,7 @@ function voteRow(c){                              /* direction is only called wh
   const cv=K&&K.vote&&K.vote.confirmed;if(v&&v.label==='confirmed'&&cv&&cv.n>=30)out+=`<br><span style="opacity:.8">Past tests: confirmed calls were right ${Math.round(cv.right)}% (${cv.n} cases), chance ${Math.round(cv.chance)}%</span>`;
   return out}
 function panelDetail(){
+  ewp.classList.remove('cl','min');
   const c=EW.list[EW.idx];
   if(!c){const w=EW.why,tr=EWE.trendDir(BARS),sl=BARS.slice(-50),hi=Math.max.apply(null,sl.map(b=>b.h)),lo=Math.min.apply(null,sl.map(b=>b.l));
     ewp.innerHTML=`<div class="r1"><b>No clean count</b><span>${w||''}</span><button class="x" data-a="x" title="Close">✕</button></div><div class="r2">Meanwhile: trend <b>${tr>0?'▲ up':tr<0?'▼ down':'sideways'}</b> · last 50 candles: support <b>${pr(lo)}</b>, resistance <b>${pr(hi)}</b></div><div class="r2" style="opacity:.75">Try Set 0 on a swing low or high you trust, or another timeframe.</div><div class="r3"><button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button></div>`;ewp.classList.add('open');place();return}
@@ -594,60 +577,38 @@ ewp.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if
 function panel(){
   const c=EW.list[EW.idx];
   if(!c||EW.det)return panelDetail();
+  return panelClean(c);
   const n=c.next,up=c.dir>0,K=CAL(),a=atr14(),cur=BARS[BARS.length-1].c,L=K&&K.lv,tf=k=>EWE.lbl(IV*k);
   const f=c.draft?['','w']:fitW(c.score),pat=c.draft?'Draft · low confidence':c.score>=75?'Clean pattern':c.score>=62?'Fair pattern':'Loose pattern';
   let what,ph=c.phase;
   if(c.kind==='impulse')what=ph==='3'?'Strong push '+(up?'up':'down'):ph==='4'?(up?'A dip':'A bounce')+' before one more push '+(up?'up':'down'):'Last push '+(up?'up':'down')+', a reversal may follow';
   else what='A pullback after a '+(up?'rise':'fall')+' (stage '+ph+')';
-  const nh=legHits(c).length,vl=c.vote&&c.vote.label,ex=vl==='confirmed'||vl==='lean'?'Expected':'If the count is right';
-  const dist=k=>k<1?'close':k<2.5?'medium':'far';
-  const pcOf=g=>{const r=tRng(g.p);if(!r)return{r:null,t:'',v:null};if(rIn(r))return{r,t:'now',v:100,now:1};const v=L?lvP(L.h12,L.ks,r.k):null;return{r,v,t:v==null?'':lvT(v)}};
-  const row=(tag,tcol,arrow,g,right)=>{const q=pcOf(g);const rr=right!=null?`<span class="ew-pc ew-pc2">${right}</span>`:q.t?`<em class="ew-pc${q.v>=50?' ew-hi':''}"${q.now?' title="Price is inside this range now"':''}>${q.t}</em>`:'';
-    return`<div class="ew-row"><span class="ew-tg"${tcol?` style="color:${tcol}"`:''}>${tag}</span>${arrow?`<span class="ew-ar ${arrow==='▲'?'ew-u':'ew-d'}">${arrow}</span>`:''}<b>${q.r?rngT(q.r):pr(g.p)}</b>${rr}</div>`};
-  let head,body='',pcShown=false;const cg=actLegs(c);
-  if(isFast(c)&&cg.length){const S=sides(c);head='Expected · fast trend, may go either way';
-    if(S.u){body+=row('▲ If it continues','#089981','',S.u);pcShown=true}
-    if(S.d){body+=row('▼ If it turns','#f23645','',S.d);pcShown=true}}
-  else if(cg.length){head=(nh?'Reached ✓ · ':'')+ex;
-    body+=row('1st','',cg[0].p>cur?'▲':'▼',cg[0]);pcShown=true;
-    if(cg[1])body+=row('then','',cg[1].p>cg[0].p?'▲':'▼',cg[1],'after the 1st')}
-  else{head=nh?'Target reached':ex;body=`<div class="ew-row"><span style="color:var(--mut)">${nh?'No further target':n.far?farTxt(c,n):'No clear level ahead of price'}</span></div>`}
-  const box=`<div class="ew-box"><div class="ew-hd">${head}</div>${body}${pcShown?`<div class="ew-note">Small % = chance in the next ${tf(12)}, counted from today's price.</div>`:''}</div>`;
-  /* four tiles */
-  const tiles=[];
-  if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:null,pc=k!=null&&L?lvP(L.h12,L.ks,k):null;
-    tiles.push(['Idea fails '+(n.inv.p>cur?'above':'below'),pr(n.inv.p),'',k!=null?dist(k)+(pc!=null?` · ${lvT(pc)} in ${tf(12)}`:''):''])}
-  {const lk=likeRng(c);if(lk)tiles.push(['Likely range',`${pr(lk.lo)} – ${pr(lk.hi)}`,'',`next ${tf(12)}, half the time`])}
-  const b=K&&K.by&&K.by[c.kind+'-'+c.phase];
-  if(c.draft)tiles.push(['Reliability','Not tested','a',"draft counts aren't tested"]);
-  else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;tiles.push(['Reliability',edge?'Slight edge':'No proven edge',edge?'g':'a',`${Math.round(b.right)}% vs ${Math.round(b.chance)}% chance`])}
-  else tiles.push(['Reliability','Not enough tests','a','a map, not a prediction']);
-  tiles.push(['Pattern score',`${Math.round(c.score)} / 100`,'',pat.replace(/^Draft · /,'')]);
-  const grid=`<div class="ew-grid">${tiles.map(t=>`<div class="ew-t"><small>${t[0]}</small><strong class="ew-c${t[2]}">${t[1]}</strong><small>${t[3]}</small></div>`).join('')}</div>`;
-  /* small notes under the tiles */
-  const notes=[];
-  if(waveNote(c))notes.push(waveNote(c));
-  if(c.draft)notes.push('<span style="color:#f23645">Choppy price: this is a rough count, not a signal</span>');
-  if(c.loose)notes.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
-  if(c.relaxed)notes.push('Relaxed count: short corrections allowed, check it by eye');
-  if(c.man)notes.push('Wave 0 is the candle you picked');
-  const more=[];
+  const lvl=p=>{if(!L||!a)return'';const k=Math.abs(p-cur)/a,pc=lvP(L.h12,L.ks,k),w=k<1?'close':k<2.5?'medium distance':'far';return` <span style="opacity:.75">(${w}: price gets there within ${tf(12)} about <b>${lvT(pc)}</b> of the time)</span>`};
+  const rows=[voteRow(c)],more=[],vl=c.vote&&c.vote.label,ex=vl==='confirmed'||vl==='lean'?'Expected':'If the count is right';
+  const nh=legHits(c).length;if(isFast(c)&&actLegs(c).length){const S=sides(c),g=actLegs(c),one=(g0,col,tx)=>{const r=tRng(g0.p),k=r?r.k:0;return`<b style="color:${col}">${tx}:</b> <b>${r?rngT(r):pr(g0.p)}</b>`+(r&&rIn(r)?' <span style="opacity:.8">· <b>price is inside the range now</b></span>':L?` <span style="opacity:.8">· reached within ${tf(12)} about <b>${lvT(lvP(L.h12,L.ks,k))}</b> of the time</span>`:'')};
+    rows.push('<span style="background:rgba(255,152,0,.15);border-radius:6px;padding:2px 8px">⚡ <b>Fast trend:</b> no direction call · the move may continue</span>');
+    if(S.u)rows.push(one(S.u,'#089981','▲ If it continues'));if(S.d)rows.push(one(S.d,'#f23645','▼ If it turns'));
+    rows.push(`<span style="opacity:.55">Count suggests: ${g[0].p>cur?'▲':'▼'} to ${pr(g[0].p)}`+(g[1]?`, then ${g[1].p>g[0].p?'▲':'▼'} to ${pr(g[1].p)}`:'')+` · weak in fast trends (about 46% right in Lab tests)</span>`)}
+  else if(actLegs(c).length){const g=actLegs(c),d0=g[0].p>cur?'up':'down';
+    const r=tRng(g[0].p),ch=r&&rIn(r)?' <span style="opacity:.8">· <b>price is inside the range now</b></span>':r&&L?` <span style="opacity:.8">· reached within ${tf(12)} about <b>${lvT(lvP(L.h12,L.ks,r.k))}</b> of the time</span>`:'';
+    rows.push((nh?'<b>Reached ✓</b> · ':'')+`<b>${ex}:</b> ${d0} to <b>${r?rngT(r):pr(g[0].p)}</b>`+(g[1]?`, then ${g[1].p>g[0].p?'up':'down'} to <b>${rngT(tRng(g[1].p))}</b>`:'')+ch)}
+  else rows.push(nh?'<b>Target reached</b>, no further target':n.far?`<b>${ex}:</b> ${farTxt(c,n)}`:`<b>${ex}:</b> no clear level ahead of price`);
+  if(n.inv){rows.push(`<b>Idea fails ${(n.inv.p>cur?'above':'below')}</b> <b>${pr(n.inv.p)}</b>`);more.push(`Failure level is ${lvl(n.inv.p).replace(/^ <span[^>]*>\(|\)<\/span>$/g,'')||'unknown'}`)}
+  {const lk=likeRng(c);if(lk)rows.push(`<b style="color:#2962ff">Likely range</b> (next ${tf(12)}): <b>${pr(lk.lo)} – ${pr(lk.hi)}</b> <span style="opacity:.8">· price stayed inside about half the time</span>`)}
+  if(waveNote(c))rows.push(waveNote(c));
+  if(c.draft)rows.push('<span style="color:#f23645">Choppy price: this is a rough count, not a signal</span>');
+  if(c.loose)rows.push('<span style="color:#f23645">Start point is unclear: use with caution</span>');
+  if(c.relaxed)rows.push('<span style="opacity:.75">Relaxed count: short corrections allowed, check it by eye</span>');
+  if(c.man)rows.push('<span style="opacity:.75">Wave 0 is the candle you picked</span>');
   if(c.trunc)more.push('The last wave is cut short: a sign of weakness');
-  const ds=EW.list.map(x=>x.next.curDir),dis=EW.list.length>1&&!ds.every(d=>d&&d===ds[0]);
-  if(EW.list.length>1)more.push(dis?'The pattern options point different ways: less clear':'All '+EW.list.length+' pattern options point the same way');
+  const ds=EW.list.map(x=>x.next.curDir);if(EW.list.length>1)more.push(ds.every(d=>d&&d===ds[0])?'All '+EW.list.length+' pattern options point the same way':'The pattern options point different ways: less clear');
   const h=EW.htf;if(h&&!h.short&&h.c)more.push(`Bigger chart (${h.l.replace(/^Higher TF \(|\)$/g,'')}): ${h.c.dir===c.dir?'same direction':'opposite direction'}`);
-  more.push('Pattern score = how neatly the waves match the rules. It is not a forecast');
-  /* badge, top right: most important warning first */
-  const tp=tChance(c);let bd='';
-  if(tp!=null&&tp<30)bd=`<span class="ew-bd ew-bw">Target unlikely (${lvT(tp)})</span>`;
-  else if(dis)bd=`<span class="ew-bd ew-ba">${EW.list.length>2?EW.list.length+' options disagree':'Options disagree'}</span>`;
-  else if(c.draft||f[1]==='w')bd=`<span class="ew-bd ew-bw">${c.draft?'Draft':'Loose pattern'}</span>`;
-  const vts=voteRow(c).split('<br>'),vt=vts[0].replace('</b>: ','</b> · ');vts.slice(1).forEach(x=>more.unshift(x));
-  ewp.innerHTML=`<div class="r1"><b class="ew-dir ${up?'ew-u':'ew-d'}">${up?'Rising ▲':'Falling ▼'}</b><span>${what}</span><i>${bd}</i>${mx}</div>`+
-    `<div class="r2 ew-vt">${vt}</div>`+box+grid+
-    notes.map(x=>`<div class="ew-note">${x}</div>`).join('')+
-    (EW.more?more.map(x=>`<div class="ew-note">${x}</div>`).join('')+`<div class="ew-note"><a data-a="det" style="cursor:pointer;text-decoration:underline">Technical view</a></div>`:'')+
-    (EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
+  more.push(`Pattern score ${Math.round(c.score)}/100: how neatly the waves match the rules. It is not a forecast`);
+  const b=K&&K.by&&K.by[c.kind+'-'+c.phase];
+  if(c.draft)rows.push('<b class="fit w">Reliability:</b> draft counts are not tested.');
+  else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rows.push(`<b class="fit ${edge?'g':'w'}">Reliability:</b> ${edge?'slightly better than a coin flip':'not proven better than a coin flip'} (${Math.round(b.right)}% right, chance ${Math.round(b.chance)}%). A map, not a prediction.`)}
+  else rows.push('<b class="fit w">Reliability:</b> not enough tests. A map, not a prediction.');
+  ewp.innerHTML=`<div class="r1"><b>${up?"Rising":"Falling"} ${up?'▲':'▼'}</b><span>${what}</span><i><b class="fit ${f[1]}">${pat}</b></i>${unlikely(c)}${mx}</div>`+rows.map(x=>`<div class="r2">${x}</div>`).join('')+(EW.more?more.map(x=>`<div class="r2" style="opacity:.75">${x}</div>`).join('')+`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`:'')+(EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
 }
@@ -664,6 +625,50 @@ function dirRow(){                                 /* do the counts agree on whe
   const ds=EW.list.map(x=>x.next.curDir),ok=ds.every(d=>d&&d===ds[0]);
   return`<div class="r2">Next move by count: ${ds.map(d=>d>0?'▲':d<0?'▼':'–').join(' ')} · <b class="fit ${ok?'g':'w'}">${ok?'All counts agree':'Counts disagree'}</b></div>`;
 }
+/* ----- compact panel: a header line, five small tiles, one button row; it can fold to a single line and be dragged ----- */
+const REASON={'Wave 1 start':"wave 2 can't pass the start of wave 1",'Wave 1 end':"wave 4 can't overlap wave 1",'Impulse end':"the correction can't pass the end of wave 5",'Impulse start':"price can't go back past the start of the move"};
+(()=>{const st=document.createElement('style');st.textContent=
+'#ewp.cl{width:min(600px,calc(100% - 20px))}#ewp.cl.min{width:auto;min-width:0}#ewp.min>*:not(.r1){display:none}#ewp.min .r1>span{display:none}'+
+'#ewp .gd{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px}'+
+'#ewp .tl{border-radius:10px;padding:8px 10px;background:rgba(128,128,128,.13);min-width:0}#ewp .tl.t1{grid-row:span 2}'+
+'#ewp .tl h6{margin:0 0 3px;font-size:11.5px;font-weight:500;color:var(--mut)}#ewp .tl .big{font-size:13.5px;font-weight:600}#ewp .tl .sm{font-size:11.5px;color:var(--mut);margin-top:2px}'+
+'#ewp .tr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px;font-weight:500}#ewp .tr:first-of-type{border-top:0}#ewp .tr em{font-style:normal;font-size:12px;color:var(--mut)}#ewp .tr em.pc{color:#5b9cf5;font-weight:600}'+
+'#ewp .cg{color:#089981}#ewp .cw{color:#f23645}#ewp .ca{color:#e08a00}'+
+'#ewp .wn{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap}#ewp .wn.cw{background:rgba(242,54,69,.14)}#ewp .wn.ca{background:rgba(224,138,0,.15)}'+
+'#ewp .r1 button.fold{width:28px;padding:0}'+
+'@media(max-width:560px){#ewp .gd{grid-template-columns:1fr 1fr}#ewp .tl.t1{grid-column:1/-1;grid-row:auto}}';
+document.head.appendChild(st)})();
+function panelClean(c){
+  const n=c.next,up=c.dir>0,K=CAL(),a=atr14(),cur=BARS[BARS.length-1].c,L=K&&K.lv,hz=EWE.lbl(IV*12);
+  if(EW.fold==null){try{EW.fold=localStorage.getItem('ewFold')==='1'}catch(e){EW.fold=false}}
+  const ph=c.kind==='impulse'?(c.phase==='3'?'Strong push '+(up?'up':'down'):c.phase==='4'?(up?'Dip':'Bounce')+', then one more push '+(up?'up':'down'):'Last push '+(up?'up':'down')+', a reversal may follow'):'Correction, wave '+c.phase;
+  const ds=EW.list.map(x=>x.next.curDir),dis=EW.list.length>1&&!ds.every(d=>d&&d===ds[0]);
+  const wn=c.draft?['cw','Draft · low confidence']:c.score<62?['cw','Loose pattern']:c.loose?['cw','Unclear start']:dis?['ca','Options disagree']:null;
+  const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
+  const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
+  const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
+  if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=(fast||!j)&&L&&r?(rIn(r)?'in range':lvT(lvP(L.h12,L.ks,r.k))):'';
+    return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'pc':''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'');
+  else rows=`<div class="big">${nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
+  let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
+  if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
+    fl=`<div class="tl"><h6>Fails ${dr}</h6><div class="big ${close?'cw':''}">${pr(n.inv.p)}</div><div class="sm ${close?'cw':''}">${pcn?pcn+' in '+hz:''}${close?(pcn?' · ':'')+'too close':''}</div></div>`}
+  const lk=likeRng(c),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let rw='Not enough tests',rc='ca',rs='';
+  if(c.draft){rw='Not tested';rc='cw';rs='draft count'}
+  else if(b&&b.n>=30){const edge=b.right-b.chance>1.5*b.moe;rw=edge?'Edge':'No edge';rc=edge?'cg':'ca';rs=Math.round(b.right)+'% vs '+Math.round(b.chance)+'%'}
+  const mo=[];if(EW.more){if(why)mo.push(`<div class="r2">Idea fails because ${why}.</div>`);if(v&&v.d)mo.push(`<div class="r2">${voteRow(c)}</div>`);mo.push(htfRow(c),dirRow());if(waveNote(c))mo.push(`<div class="r2">${waveNote(c)}</div>`);
+    if(c.trunc)mo.push('<div class="r2">The last wave is cut short: a sign of weakness</div>');if(c.relaxed)mo.push('<div class="r2" style="opacity:.75">Relaxed count: short corrections allowed, check it by eye</div>');if(c.man)mo.push('<div class="r2" style="opacity:.75">Wave 0 is the candle you picked</div>');
+    mo.push(lvRow(c),`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`)}
+  ewp.innerHTML=`<div class="r1"><b class="${up?'cg':'cw'}">${up?'Rising':'Falling'} ${up?'▲':'▼'}</b><span>${ph}</span>${wn?`<i><b class="wn ${wn[0]}">${wn[1]}</b></i>`:'<i></i>'}<button class="x fold" data-a="fold" title="${EW.fold?'Expand':'Collapse'}">${EW.fold?'⌄':'⌃'}</button>${mx}</div>`+
+   `<div class="r2">${tr}</div>`+
+   `<div class="gd"><div class="tl t1"><h6>${fast?'Fast trend: either way':'If the count is right'}</h6>${rows}</div>${fl}`+
+   `<div class="tl"><h6>Likely range</h6><div class="big">${lk?rngT(lk):'–'}</div><div class="sm">next ${hz}</div></div>`+
+   `<div class="tl"><h6>Reliability</h6><div class="big ${rc}">${rw}</div><div class="sm">${rs}</div></div>`+
+   `<div class="tl"><h6>Pattern score</h6><div class="big">${Math.round(c.score)} / 100</div><div class="sm">${fitW(c.score)[0].split(' ')[0]}</div></div></div>`+
+   mo.join('')+(EW.risk?riskBox():'')+(EW.tOn?testBox():'')+
+   `<div class="r3"><button data-a="next" class="${EW.next?'on':''}" title="Show the levels on the chart">Show levels</button>${EW.list.length>1?`<button data-a="alt" title="Next best pattern">Option ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="risk" class="${EW.risk?'on':''}" title="How much to buy so a stop-out costs only what you accept">Risk</button><button data-a="more" class="${EW.more?'on':''}" title="More information">More</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
+  ewp.classList.add('open','cl');ewp.classList.toggle('min',!!EW.fold);place();
+}
 function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
 ewp.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
@@ -672,6 +677,7 @@ ewp.addEventListener('click',e=>{
   else if(a==='det'){EW.det=!EW.det;panel()}
   else if(a==='etest'){EW.tOn=!EW.tOn;if(EW.tOn&&!EW.T.w&&!EW.T.res)startT();panel()}
   else if(a==='risk'){EW.risk=!EW.risk;panel()}
+  else if(a==='fold'){EW.fold=!EW.fold;try{localStorage.setItem('ewFold',EW.fold?'1':'0')}catch(x){}panel()}
   else if(a==='more'){EW.more=!EW.more;panel()}
   else if(a==='s0'){pick0=!pick0;if(pick0&&pick)pick=false;cutUI();panel()}
   else if(a==='alt'){EW.idx=(EW.idx+1)%EW.list.length;paint();reveal(EW.list[EW.idx])}
@@ -712,158 +718,145 @@ addEventListener('pointerup',e=>{
 });
 
 /* ----- cut: hide every candle after the chosen one ----- */
-/* ----- replay tools for testing counts on history ----- */
-const RP={play:false,speed:1,auto:true,res:null,log:[],tm:null,fk:'',fb:null,menu:false,sb:false,det:false,walk:false,wn:0,ghost:true,gk:''};
-try{RP.log=JSON.parse(localStorage.getItem('ewLog')||'[]')||[];RP.ghost=localStorage.getItem('ewGhost')!=='0';RP.fold=localStorage.getItem('cutFold')==='1'}catch(x){}
-const saveLog=()=>{try{localStorage.setItem('ewLog',JSON.stringify(RP.log.slice(-500)))}catch(x){}};
-function fullBars(){                              /* every candle, including the hidden ones after the cut */
-  const k=S.ex+'|'+S.sym+'|'+S.tf+'|'+BASE.length+'|'+(BASE.length?BASE[0].t:0);
-  if(RP.fk!==k){RP.fk=k;RP.fb=TFD.agg?agg(BASE,TFD.ms,TFD.w):BASE}
-  return RP.fb}
-const fmtD=t=>{const d=new Date(t);return d.toLocaleString([], {year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined,month:'short',day:'numeric',hour:IV<864e5?'2-digit':undefined,minute:IV<864e5?'2-digit':undefined})};
-const fmtS=t=>new Date(t).toLocaleDateString([], {year:'2-digit',month:'short',day:'numeric'});
-const lastIdx=(FB,t)=>{let lo=0,hi=FB.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(FB[m].t<=t)lo=m;else hi=m-1}return lo};
-const OC=x=>x.tHit>=0&&(x.iHit<0||x.tHit<x.iHit)?'t':x.iHit>=0&&(x.tHit<0||x.iHit<x.tHit)?'f':'n';
-let rpBusy=false;
-/* hidden candles drawn faded after the cut */
-let ghost=null;
-function ghostUpdate(){
-  if(CUT==null||!RP.ghost){if(ghost)ghost.setData([]);return}
-  if(!ghost){ghost=chart.addCandlestickSeries({upColor:'rgba(38,166,154,.32)',downColor:'rgba(239,83,80,.32)',borderUpColor:'rgba(38,166,154,.5)',borderDownColor:'rgba(239,83,80,.5)',wickUpColor:'rgba(38,166,154,.5)',wickDownColor:'rgba(239,83,80,.5)',lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null})}
-  try{ghost.applyOptions({priceFormat:candle.options().priceFormat})}catch(x){}
-  const FB=fullBars(),i=lastIdx(FB,CUT);
-  ghost.setData(FB.slice(i+1,i+121).map(b=>({time:b.t/1000,open:b.o,high:b.h,low:b.l,close:b.c})))}
-async function cutTo(ni){                         /* move the cut to candle ni; keep the count alive if one was open */
-  if(rpBusy)return false;rpBusy=true;
-  try{const FB=fullBars();ni=Math.max(2,Math.min(FB.length-1,ni));
-    const had=EW.list.length>0,nx=EW.next;RP.res=null;
-    setCut(ni<FB.length-1?FB[ni+1].t-1:FB[ni].t+IV-1);
-    if(RP.auto&&had){await countEW(null);if(nx&&EW.list.length){EW.next=true;paint()}}
-    return ni<FB.length-1}
-  finally{rpBusy=false}}
-async function stepCut(k){
-  if(CUT==null)return false;const FB=fullBars(),i=lastIdx(FB,CUT);
-  if(Math.max(2,Math.min(FB.length-1,i+k))===i)return false;
-  return cutTo(i+k)}
-function rpStop(){RP.play=false;clearTimeout(RP.tm);RP.tm=null}
-function rpPlay(){
-  if(RP.play){rpStop();cutUI();return}
-  if(CUT==null||RP.walk)return;RP.play=true;cutUI();
-  const tick=async()=>{if(!RP.play)return;const more=await stepCut(1);if(!more||CUT==null){rpStop();cutUI()}else RP.tm=setTimeout(tick,1100/RP.speed)};
-  RP.tm=setTimeout(tick,300)}
-function rpCheck(save){                           /* compare the open count with what price really did next */
-  const c=EW.list[EW.idx];if(!c)return{none:1};
-  const FB=fullBars(),H=12,i0=lastIdx(FB,CUT),fut=FB.slice(i0+1,i0+1+H);
-  if(fut.length<3)return{short:1};
-  const cur=BARS[BARS.length-1].c,n=c.next,v=c.vote,g=actLegs(c)[0],r=g&&tRng(g.p),ip=n.inv&&n.inv.p,dir=n.curDir||0;
-  let tHit=-1,iHit=-1;
-  fut.forEach((b,i)=>{if(r&&tHit<0&&b.h>=r.lo&&b.l<=r.hi)tHit=i;if(ip!=null&&iHit<0&&(ip<cur?b.l<=ip:b.h>=ip))iHit=i});
-  const end=fut[fut.length-1].c,mv=(end-cur)/cur*100,right=dir?((end>cur)===(dir>0)):null,lk=likeRng(c),inR=lk?end>=lk.lo&&end<=lk.hi:null,nm=fut.length;
-  const o=OC({tHit,iHit}),ok=t=>`<b class="ok">${t}</b>`,no=t=>`<b class="no">${t}</b>`;
-  const txt=o==='t'?`Target hit, +${tHit+1} candle${tHit?'s':''}`:o==='f'?`Failed first, +${iHit+1} candle${iHit?'s':''}`:`Neither in ${nm} candles`;
-  const lines=[
-    `Next ${nm} candles: price moved <b>${mv>=0?'▲ +':'▼ '}${mv.toFixed(1)}%</b>`,
-    right==null?'Count gave no direction':`Direction ${dir>0?'▲':'▼'}: ${right?ok('right ✓'):no('wrong ✗')}${v&&v.label?' ('+(v.label==='confirmed'?'confirmed call':v.label==='lean'?'leaning call':'no call')+')':''}`,
-    r?`Target ${pr(g.p)}: ${tHit>=0?ok('hit ✓ after '+(tHit+1)):no('not hit')}`:'No target to check',
-    ip!=null?`Failure level ${pr(ip)}: ${iHit>=0?no('touched ✗ after '+(iHit+1)):ok('not touched ✓')}`:'',
-    inR==null?'':`Likely range: price ended ${inR?ok('inside ✓'):no('outside ✗')}`].filter(Boolean);
-  const R={arrow:(g?g.p>cur:c.dir>0)?'▲':'▼',tg:g?g.p:null,o,txt,lines,tHit,iHit,right,mv};
-  if(save){const k=S.ex+'|'+S.sym+'|'+S.tf+'|'+CUT;
-    RP.log=RP.log.filter(x=>x.k!==k);
-    RP.log.push({k,ex:S.ex,sym:S.sym,tf:S.tf,t:BARS[BARS.length-1].t,lab:v&&v.label||'',dir,tg:R.tg,ip:ip==null?null:ip,tHit,iHit,right,mv:+mv.toFixed(2),o});saveLog()}
-  return R}
-async function rpCount(){
-  if(CUT==null||rpBusy||RP.walk)return;rpStop();rpBusy=true;RP.menu=false;RP.sb=false;
-  try{RP.res=null;await countEW(null);RP.res=rpCheck(true)}finally{rpBusy=false}
-  cutUI()}
-async function rpWalk(){                          /* count and check every 10 candles back through history */
-  if(RP.walk){RP.walk=false;cutUI();return}
-  if(CUT==null||rpBusy)return;rpStop();RP.walk=true;RP.wn=0;RP.menu=false;RP.sb=false;RP.res=null;cutUI();
-  const FB=fullBars();let i=lastIdx(FB,CUT);
-  while(RP.walk&&i-10>=120&&RP.wn<60){
-    i-=10;rpBusy=true;
-    try{setCut(FB[i+1].t-1);await countEW(null);if(!RP.walk)break;const R=rpCheck(true);if(R.o)RP.wn++;RP.res=R}finally{rpBusy=false}
-    cutUI();await new Promise(r=>setTimeout(r,60))}
-  RP.walk=false;cutUI()}
-function rpCsv(){
-  const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const hd=['exchange','symbol','timeframe','cut_time_utc','call','direction','target','failure_level','outcome','target_after_candles','fail_after_candles','direction_right','move_pct_12'];
-  const rows=RP.log.map(x=>[x.ex,x.sym,x.tf,new Date(x.t).toISOString(),x.lab||'none',x.dir>0?'up':x.dir<0?'down':'',x.tg,x.ip,{t:'target first',f:'fails first',n:'neither'}[OC(x)],x.tHit>=0?x.tHit+1:'',x.iHit>=0?x.iHit+1:'',x.right==null?'':x.right?'yes':'no',x.mv].map(q).join(','));
-  const blob=new Blob([[hd.join(',')].concat(rows).join('\n')],{type:'text/csv'}),u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='elliott-tests.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-const SCIS='<svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8 17a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.5 9.5L23 21M10.5 18.5L23 7"/></svg>';
-function cutRes(){
-  const L=RP.log;let h='';
-  if(RP.walk)h=`<div class="cu-rr" style="cursor:default"><span>Walking back… <b>${RP.wn}</b> tests so far</span><button data-a="wk">Stop</button></div>`;
-  else if(RP.res){const R=RP.res;
-    if(R.none)h='<div class="cu-rr" style="cursor:default"><span>No clean count at this point</span></div>';
-    else if(R.short)h='<div class="cu-rr" style="cursor:default"><span>Not enough candles after this point</span></div>';
-    else h=`<div class="cu-rr" data-a="det" title="Tap for details"><span>Count ${R.arrow} · ${R.tg!=null?'target '+pr(R.tg):'no target'}</span><em class="cu-pill cu-p${R.o}">${R.txt}</em></div>`+(RP.det?`<div class="cu-det">${R.lines.join('<br>')}</div>`:'')}
-  else h='<div class="cu-tl">Press Count to count Elliott here and see what price did next.</div>';
-  if(L.length){const c=L.reduce((m,x)=>(m[OC(x)]++,m),{t:0,f:0,n:0});h+=`<div class="cu-tl">${L.length} test${L.length>1?'s':''} · target first ${c.t} · fails first ${c.f} · neither ${c.n}</div>`}
-  return h}
-function cutSb(){
-  const L=RP.log,gr=[['All',()=>true],['Confirmed',x=>x.lab==='confirmed'],['Leaning',x=>x.lab==='lean'],['No call',x=>x.lab!=='confirmed'&&x.lab!=='lean']];
-  let g='<span class="cu-h2"></span><span class="cu-h2">Tests</span><span class="cu-h2">Target</span><span class="cu-h2">Fails</span>';
-  gr.forEach(([nm,fn])=>{const a=L.filter(fn),n=a.length,pc=k=>n?Math.round(100*a.filter(x=>OC(x)===k).length/n)+'%':'–';g+=`<span>${nm}</span><span>${n}</span><span>${pc('t')}</span><span>${pc('f')}</span>`});
-  return`<div class="cu-sbt">${g}</div><div class="cu-tl">Target = target reached before the failure level, within 12 candles. Both near 50% means the count adds nothing.</div><div class="cu-b"><button class="cu-wide" data-a="csv">Export CSV</button><button class="cu-wide" data-a="clr">Clear</button><span class="cu-sp"></span><button class="cu-wide" data-a="sbx">Back</button></div>`}
-function cutMenu(){
-  const dt=new Date(BARS[BARS.length-1].t),z=x=>String(x).padStart(2,'0'),dv=dt.getFullYear()+'-'+z(dt.getMonth()+1)+'-'+z(dt.getDate());
-  const row=(a,i,t,r)=>`<div class="cu-mi" data-a="${a}"><i>${i}</i><b>${t}</b>${r}</div>`,tg=on=>`<span class="cu-tgl${on?' on':''}"></span>`;
-  return`<div class="cu-mn"><label class="cu-mi"><i>◷</i><b>Go to date</b><input type="date" id="cutdate" value="${dv}"></label>`+
-   row('wk','⟲','Auto walk-back','<span>every 10 candles</span>')+row('sb','▥','Scoreboard and export','<span>CSV</span>')+
-   row('gh','◉','Show hidden candles faded',tg(RP.ghost))+row('au','↻','Recount after each step',tg(RP.auto))+
-   row('sp','»','Play speed',`<span>${RP.speed}×</span>`)+row('cp','⌖','Cut button location',`<span>${CB_NAMES[CPL]}</span>`)+`</div>`}
-function cutBar(){
-  const FB=fullBars(),i=lastIdx(FB,CUT),last=BARS[BARS.length-1],hid=Math.max(0,FB.length-1-i);
-  return`<div class="cu-h" title="Drag to move · double-tap to reset"><span class="cu-i">${SCIS}</span><div class="cu-t"><b id="cutt">${fmtD(last.t)}</b><small id="cuts">${S.sym} ${S.tf} · ${hid} candles hidden</small></div><button class="cu-sq cu-fold" data-a="fold" title="Collapse / open">${RP.fold?'▴':'▾'}</button><button class="cu-sq" data-a="r" title="Restore all candles">✕</button></div>`+
-   `<div class="cu-s"><input type="range" id="cutsl" min="2" max="${Math.max(3,FB.length-1)}" value="${i}"><div class="cu-l"><span>${fmtS(FB[Math.min(2,FB.length-1)].t)}</span><span>Now</span></div></div>`+
-   `<div class="cu-b cu-ctl"><button class="cu-sq" data-a="b1" title="Back 1 candle">‹</button><button class="cu-sq" data-a="f1" title="Forward 1 candle">›</button><button class="cu-sq${RP.play?' on':''}" data-a="pl" title="Play / pause">${RP.play?'❚❚':'▷'}</button><span class="cu-sp"></span><button class="cu-wide" data-a="cnt" title="Count Elliott here and check what happened next">✦ Count</button><button class="cu-sq${RP.menu?' on':''}" data-a="mn" title="More">⋯</button></div>`+
-   `<div class="cu-res">${RP.menu?cutMenu():RP.sb?cutSb():cutRes()}</div>`}
 let pick=false,pick0=false;
+const HZ=48,LOGK='cutLog_v1';
+let FC={k:'',v:[]},MENU=false,PLAY=null,WB=null;
+let PATV=false,CFOLD=false,CAUTO=true;try{CAUTO=localStorage.getItem('cutAuto')!=='0'}catch(e){}try{CFOLD=localStorage.getItem('cutFold')==='1'}catch(e){}
+const full=()=>{const k=BASE.length+'|'+S.ex+'|'+S.sym+'|'+S.tf;if(FC.k!==k)FC={k,v:TFD.agg?agg(BASE,TFD.ms,TFD.w):BASE.slice()};return FC.v};
+const tAt=(F,i)=>i<F.length-1?F[i+1].t-1:F[i].t+IV-1;
+const fdt=t=>new Date(t).toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:IV<864e5?'2-digit':undefined,minute:IV<864e5?'2-digit':undefined});
+const sdt=t=>new Date(t).toLocaleDateString([], {month:'short',day:'numeric'});
+const SV=d=>`<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC={bk:'M17 6l-8 8 8 8',fw:'M11 6l8 8-8 8',pl:'M9 6l12 8-12 8z',ps:'M10 6v16M18 6v16',dt:'M6 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4M14 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4M22 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4',x:'M8 8l12 12M20 8L8 20',up:'M7 17l7-7 7 7',dn:'M7 11l7 7 7-7'};
+(()=>{const st=document.createElement('style');st.textContent=
+'#cutp.cutx{flex-wrap:wrap;align-items:center;white-space:normal;gap:6px 8px;padding:6px 10px;width:min(560px,calc(100% - 20px))}#cutp.cutx.min{width:auto}#cutp.min .xx{display:none}'+
+'#cutp .dgh{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#cutp .gr{color:var(--mut)}#cutp .cd{font-weight:600;font-size:13px;white-space:nowrap}'+
+'#cutp input[type=range]{flex:1 1 120px;min-width:90px;margin:0;accent-color:var(--acc)}'+
+'#cutp button.ib{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}#cutp button svg{width:16px;height:16px}#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}'+
+'#cutp .ch{padding:3px 9px;border-radius:8px;font-size:11.5px;font-weight:600;white-space:nowrap}'+
+'#cutp .ch.g{background:rgba(8,153,129,.16);color:#089981}#cutp .ch.w{background:rgba(242,54,69,.16);color:#f23645}#cutp .ch.n{background:rgba(128,128,128,.18);color:var(--mut)}'+
+'#cutp .pt{font-size:12px;padding:4px 0}#cutp .pr{display:grid;grid-template-columns:1.6fr .6fr .7fr .7fr .9fr;gap:6px;padding:4px 0;border-top:1px solid var(--line);font-weight:500}#cutp .pr.h{color:var(--mut);font-weight:400;border-top:0}#cutp .pr.b{font-weight:700}#cutp .pr .cw{color:#f23645}#cutp .pr .cg{color:#089981}'+
+'#cutp .ln2{flex:1 1 100%;color:var(--mut);font-size:12px}'+
+'#cutp .mn{flex:1 1 100%;border-top:1px solid var(--line)}#cutp .mn>*{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:34px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--txt);font-size:13px;box-sizing:border-box}#cutp .mn span,#cutp .mn input{color:var(--mut);font-size:12px}#cutp .mn .sb{display:block;min-height:0;padding:6px 0;color:var(--mut);font-size:12px}';
+document.head.appendChild(st)})();
+function logGet(){try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return[]}}
+function logAdd(e){const a=logGet();if(a.some(x=>x.s===e.s&&x.f===e.f&&x.t===e.t&&x.a===e.a))return;a.push(e);try{localStorage.setItem(LOGK,JSON.stringify(a.slice(-500)))}catch(x){}}
+function logStats(){const a=logGet().filter(x=>x.f===S.tf),c={n:a.length,hit:0,fail:0,none:0};a.forEach(x=>c[x.r]++);return c}
+/* what happened after the cut: the first target range touched, or the "idea fails" level, whichever came first (same candle = failed, the cautious reading) */
+function outcome(s,F,j,hz){let n=0;for(let i=s.i0+1;i<=j&&n<hz;i++){n++;const b=F[i];
+  if(s.inv!=null&&(s.invUp?b.h>=s.inv:b.l<=s.inv))return{r:'fail',n};
+  if(s.lo!=null&&b.h>=s.lo&&b.l<=s.hi)return{r:'hit',n}}
+  return{r:n>=hz?'none':'run',n}}
+const patOf=c=>({k:c.kind+'-'+c.phase+(c.combo?'-wxy':''),d:c.dir,sc:Math.round(c.score),fa:isFast(c)?1:0,dr:c.draft?1:0,mn:c.man?1:0});
+function snapOf(c){const cur=BARS[BARS.length-1].c,g=actLegs(c)[0],r=g&&tRng(g.p),inv=c.next&&c.next.inv;
+  return{t0:CUT,i0:BARS.length-1,lo:r&&!rIn(r)?r.lo:null,hi:r?r.hi:null,inv:inv?inv.p:null,invUp:inv?inv.p>cur:false,txt:'Count '+(c.dir>0?'▲':'▼')+(r?' · target '+rngT(r):''),pt:patOf(c)}}
+function patHTML(){                                  /* which kinds of count fail most: only finished tests on this timeframe, grouped by wave type */
+  const a=logGet().filter(x=>x.f===S.tf),G={};
+  a.forEach(x=>{const k=x.k||'older';(G[k]=G[k]||{n:0,hit:0,fail:0,none:0});const g=G[k];g.n++;g[x.r]++});
+  const all=a.reduce((m,x)=>{m.n++;m[x.r]++;return m},{n:0,hit:0,fail:0,none:0});
+  if(!a.length)return'<div class="pt"><div class="sb">No finished tests yet. Press Count, then step or play forward until the result shows.</div></div>';
+  const nm=k=>k==='older'?'Older (no pattern saved)':(k[0].toUpperCase()+k.slice(1)).replace('-wxy',' W-X-Y').replace('-',' wave '),pc=(x,n)=>Math.round(100*x/n)+'%';
+  const row=(t,g,b)=>{const fl=g.n<10?['few tests','']:g.fail>g.hit?['weak','cw']:g.hit>g.fail?['ok','cg']:['even',''];
+    return`<div class="pr${b?' b':''}"><span>${t}</span><span>${g.n}</span><span>${pc(g.hit,g.n)}</span><span>${pc(g.fail,g.n)}</span><span class="${fl[1]}">${fl[0]}</span></div>`};
+  return`<div class="pt"><div class="pr h"><span>Pattern</span><span>Tests</span><span>Target</span><span>Fails</span><span></span></div>`+
+   Object.keys(G).sort((x,y)=>G[y].fail/G[y].n-G[x].fail/G[x].n).map(k=>row(nm(k),G[k])).join('')+row('All patterns',all,1)+
+   '<div class="sb">Target = target first, Fails = idea failed first. Under about 30 tests per pattern this is a hint, not proof.</div></div>'}
+function runInfo(){
+  let ch=null,tx='';
+  if(WB)ch=['n','Walk-back '+WB.i+' of '+WB.n];
+  else if(RUN&&RUN.s){const q=RUN.s;tx=q.txt;
+    if(q.lo==null)ch=['n','no target to score'];
+    else{const o=outcome(q,full(),BARS.length-1,HZ);
+      if(o.r!=='run'&&!RUN.done){RUN.done=1;logAdd(Object.assign({s:S.sym,f:S.tf,t:q.t0,r:o.r,n:o.n,a:0},q.pt))}
+      ch=o.r==='hit'?['g','Target hit +'+o.n]:o.r==='fail'?['w','Idea failed +'+o.n]:o.r==='none'?['n','Neither in '+HZ]:['n','Running +'+o.n+'/'+HZ]}}
+  else if(RUN)tx='Counting…';
+  const st=logStats();
+  return{ch,tx,sb:st.n?`${st.n} tests · target first ${st.hit} · fails first ${st.fail} · neither ${st.none}`:'No scores yet'}}
+const menuHTML=sb=>`<div class="mn xx"><div class="sb">${sb}</div><label>Go to date<input type="date" id="cutd"></label><button data-a="au">Auto-run after cut<span>${CAUTO?'on':'off'}</span></button><button data-a="pt">Pattern results<span>${PATV?'hide':'show'}</span></button>${PATV?patHTML():''}<button data-a="wb">Auto walk-back<span>20 tests</span></button><button data-a="csv">Export CSV</button><button data-a="rs">Reset scores</button></div>`;
 function cutUI(){
-  cutp.classList.remove('rp','cu-min');
   $('#cut').classList.toggle('on',pick||CUT!=null);
+  cutp.classList.remove('cutx','min');
+  if(CUT==null){RUN=null;WB=null;if(PLAY){clearInterval(PLAY);PLAY=null}}
   if(pick){cutp.innerHTML='Tap the last candle to keep <button data-a="c">Cancel</button>';cutp.classList.add('open')}
   else if(pick0){cutp.innerHTML='Tap the candle where wave 0 should start <button data-a="c0">Cancel</button>';cutp.classList.add('open')}
-  else if(CUT!=null&&BARS.length){cutp.classList.add('rp');cutp.classList.toggle('cu-min',!!RP.fold);cutp.innerHTML=cutBar();cutp.classList.add('open')}
+  else if(CUT!=null&&BARS.length){
+    const F=full(),j=BARS.length-1,lo=Math.max(0,Math.min(120,F.length-2)),ri=runInfo();
+    cutp.classList.add('cutx');cutp.classList.toggle('min',!!CFOLD);
+    cutp.innerHTML=`<span class="gr dgh" title="Drag">⠿</span><span class="cd dgh" title="${F.length-1-j} later candles hidden">${fdt(BARS[j].t)}</span>${ri.ch?`<span class="ch ${ri.ch[0]}">${ri.ch[1]}</span>`:''}`+
+     `<button class="ib xx" data-a="bk" title="Back one candle">${SV(IC.bk)}</button><button class="ib xx" data-a="fw" title="Forward one candle">${SV(IC.fw)}</button><button class="ib" data-a="pl" title="${PLAY?'Pause':'Play'}">${SV(PLAY?IC.ps:IC.pl)}</button>`+
+     `<input class="xx" type="range" id="cutr" min="${lo}" max="${F.length-1}" value="${j}" aria-label="Cut point">`+
+     `<button class="xx ${RUN?'on':''}" data-a="cnt" title="Count the waves at this point">Count</button><button class="ib xx" data-a="mn" title="More">${SV(IC.dt)}</button>`+
+     `<button class="ib" data-a="fold" title="${CFOLD?'Expand':'Collapse'}">${SV(CFOLD?IC.dn:IC.up)}</button><button class="ib" data-a="r" title="Restore">${SV(IC.x)}</button>`+
+     (ri.tx?`<div class="ln2 xx">${ri.tx}</div>`:'')+(MENU?menuHTML(ri.sb):'');
+    cutp.classList.add('open')}
   else cutp.classList.remove('open');
   place();
 }
-function setCut(t){
+function moveCut(t,keep){
   const vr=chart.timeScale().getVisibleLogicalRange(),w=vr?vr.to-vr.from:182;
   pick=false;CUT=t;CUTK=S.ex+'|'+S.sym;
-  if(DR.some(isAuto)){snap();clearDr();saveDR()}closeEW();
+  if(!keep){if(DR.some(isAuto)){snap();clearDr();saveDR()}closeEW()}
   rebuild(false);
   const n=BARS.length;if(t!=null&&n)chart.timeScale().setVisibleLogicalRange({from:n-1+12-w,to:n-1+12});
-  NEED=1;ghostUpdate();cutUI();
+  NEED=1;
+  if(keep&&EW.list.length){const c=EW.list[EW.idx];clearDr();DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c));saveDR();NEED=1;panel()}   /* same count, more candles */
+  cutUI();
 }
+function setCut(t){stopPlay();RUN=null;WB=null;moveCut(t,false)}
+function step(d){const F=full(),j=BARS.length-1,lo=Math.max(0,Math.min(120,F.length-2)),i=Math.max(lo,Math.min(F.length-1,j+d));if(i===j)return false;moveCut(tAt(F,i),!!RUN);return true}
+function startPlay(ms){stopPlay();PLAY=setInterval(()=>{const ok=step(1);if(!ok||(RUN&&RUN.done))stopPlay()},ms||450);cutUI()}
+function stopPlay(){if(PLAY){clearInterval(PLAY);PLAY=null;if(CUT!=null)cutUI()}}
+async function startRun(){
+  if(CUT==null||WB)return;
+  RUN={t0:CUT};cutUI();                              /* from now on the count is tied to this cut, not to later candles */
+  await countEW(null);
+  const c=EW.list[0];
+  if(!c){RUN=null;cutUI();return}
+  RUN.s=snapOf(c);cutUI();
+}
+function quickCount(b){const iv=b[b.length-1].t-b[b.length-2].t,hb=EWE.htf(b,EWE.hk(iv));let ht=null;
+  if(hb.length>=80){const t=EWE.run(hb,{log:S.log,rsi:rsiCalc(hb,14)}).counts[0];if(t)ht={dir:t.dir,score:t.score,next:t.next.curDir}}
+  return EWE.run(b,{log:S.log,rsi:rsiCalc(b,14),span:182*1.3,htf:ht}).counts[0]||null}
+function atrOf(b){const n=b.length;let a=0,k=0;for(let i=Math.max(1,n-14);i<n;i++){const x=b[i],q=b[i-1].c;a+=Math.max(x.h-x.l,Math.abs(x.h-q),Math.abs(x.l-q));k++}return k?a/k:0}
+async function walkBack(){                           /* cut at many past points, count, score what followed: same rules as the Test button, on this chart */
+  if(CUT==null||WB)return;stopPlay();
+  const F=full(),idx=[];for(let i=F.length-HZ-2;i>=250&&idx.length<20;i-=20)idx.push(i);
+  if(!idx.length){WB=null;return}
+  const me={i:0,n:idx.length};WB=me;
+  for(const i of idx){
+    if(WB!==me)return;me.i++;cutUI();await new Promise(r=>setTimeout(r,30));
+    const w=F.slice(Math.max(0,i+1-1000),i+1);let c=null;try{c=quickCount(w)}catch(e){}
+    const g=c&&c.next&&c.next.legs[0],a=atrOf(w);if(!g||!a)continue;
+    const cur=w[w.length-1].c,lo=g.p-a/2,hi=g.p+a/2,inv=c.next.inv?c.next.inv.p:null;
+    if(cur>=lo&&cur<=hi)continue;
+    const o=outcome({i0:i,lo,hi,inv,invUp:inv!=null&&inv>cur},F,Math.min(F.length-1,i+HZ),HZ);
+    logAdd(Object.assign({s:S.sym,f:S.tf,t:F[i].t,r:o.r==='run'?'none':o.r,n:o.n,a:1},patOf(c)));
+  }
+  if(WB===me){WB=null;cutUI()}
+}
+function exportCsv(){const a=logGet(),txt=['symbol,tf,cut_time,result,candles,auto,pattern,dir,score,fast,draft,manual'].concat(a.map(x=>[x.s,x.f,new Date(x.t).toISOString(),x.r,x.n,x.a?1:0,x.k||'',x.d||'',x.sc||'',x.fa||0,x.dr||0,x.mn||0].join(','))).join('\n');
+  try{const u=URL.createObjectURL(new Blob([txt],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='cut-tests.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){try{navigator.clipboard.writeText(txt)}catch(x){}}}
 $('#cut').onclick=()=>{if(CUT!=null){setCut(null);return}if(tool)setTool(null);pick=!pick;cutUI()};
-cutp.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='r'){rpStop();RP.walk=false;RP.res=null;RP.menu=RP.sb=false;setCut(null)}
-  else if(a==='b1'){rpStop();stepCut(-1)}else if(a==='f1'){rpStop();stepCut(1)}
-  else if(a==='pl')rpPlay();
-  else if(a==='cnt')rpCount();
-  else if(a==='mn'){RP.menu=!RP.menu;RP.sb=false;cutUI()}
-  else if(a==='sp'){RP.speed=RP.speed>=4?1:RP.speed*2;cutUI()}
-  else if(a==='au'){RP.auto=!RP.auto;cutUI()}
-  else if(a==='gh'){RP.ghost=!RP.ghost;try{localStorage.setItem('ewGhost',RP.ghost?'1':'0')}catch(x){}ghostUpdate();cutUI()}
-  else if(a==='wk')rpWalk();
-  else if(a==='sb'){RP.sb=true;RP.menu=false;cutUI()}
-  else if(a==='sbx'){RP.sb=false;cutUI()}
-  else if(a==='csv')rpCsv();
-  else if(a==='clr'){RP.log=[];saveLog();cutUI()}
-  else if(a==='det'){RP.det=!RP.det;cutUI()}
-  else if(a==='fold'){RP.fold=!RP.fold;try{localStorage.setItem('cutFold',RP.fold?'1':'0')}catch(x){}cutUI()}
-  else if(a==='cp'){cutMove({float:'left',left:'top',top:'float'}[CPL]);cutUI()}
-  else{pick=false;pick0=false;cutUI();if(EW.list.length)panel()}});
-cutp.addEventListener('input',e=>{if(e.target.id!=='cutsl')return;const FB=fullBars(),v=+e.target.value;               /* dragging: update the labels only, cut when released */
-  const t=$('#cutt'),m=$('#cuts');if(t&&FB[v])t.textContent=fmtD(FB[v].t);if(m)m.textContent=S.sym+' '+S.tf+' · '+Math.max(0,FB.length-1-v)+' candles hidden'});
-cutp.addEventListener('change',e=>{if(CUT==null)return;const id=e.target.id;
-  if(id==='cutsl'){rpStop();cutTo(+e.target.value)}
-  else if(id==='cutdate'&&e.target.value){rpStop();const t=new Date(e.target.value+'T23:59:59').getTime();RP.menu=false;cutTo(lastIdx(fullBars(),t))}});
-addEventListener('keydown',e=>{if(CUT==null||pick||pick0||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;
-  if(e.key==='ArrowLeft'){e.preventDefault();rpStop();stepCut(e.shiftKey?-10:-1)}else if(e.key==='ArrowRight'){e.preventDefault();rpStop();stepCut(e.shiftKey?10:1)}});
+cutp.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='r'){setCut(null)}
+  else if(a==='bk'||a==='fw'){stopPlay();step(a==='fw'?1:-1)}
+  else if(a==='pl'){PLAY?stopPlay():startPlay()}
+  else if(a==='cnt'){stopPlay();await startRun()}
+  else if(a==='mn'){MENU=!MENU;cutUI()}
+  else if(a==='pt'){PATV=!PATV;cutUI()}
+  else if(a==='au'){CAUTO=!CAUTO;try{localStorage.setItem('cutAuto',CAUTO?'1':'0')}catch(x){}cutUI()}
+  else if(a==='fold'){CFOLD=!CFOLD;try{localStorage.setItem('cutFold',CFOLD?'1':'0')}catch(x){}cutUI()}
+  else if(a==='wb'){MENU=false;walkBack()}
+  else if(a==='csv'){exportCsv()}
+  else if(a==='rs'){try{localStorage.removeItem(LOGK)}catch(x){}cutUI()}
+  else{pick=false;pick0=false;cutUI();if(EW.list.length)panel()}
+});
+cutp.addEventListener('input',e=>{if(e.target.id==='cutr'){const F=full(),i=+e.target.value;if(F[i])e.target.closest('#cutp').querySelector('.cd').firstChild.textContent=fdt(F[i].t)}});
+cutp.addEventListener('change',e=>{
+  if(e.target.id==='cutr'){const F=full(),i=+e.target.value;if(F[i])setCut(tAt(F,i))}
+  else if(e.target.id==='cutd'&&e.target.value){const end=new Date(e.target.value+'T23:59:59').getTime(),F=full();let i=-1;for(let k=0;k<F.length;k++){if(F[k].t<=end)i=k;else break}if(i>=2){MENU=false;setCut(tAt(F,i))}}
+});
 chart.subscribeClick(p=>{
   if(pick0){let j=null;if(p.logical!=null)j=Math.round(p.logical);else if(p.time!=null)j=IDX.get(p.time);
     if(j==null||!BARS.length)return;j=Math.max(0,Math.min(BARS.length-5,j));pick0=false;cutUI();countEW(j);return}
@@ -871,56 +864,9 @@ chart.subscribeClick(p=>{
   if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);
   if(i==null||!BARS.length)return;i=Math.max(0,Math.min(BARS.length-1,i));if(i<2)return;
   setCut(i<BARS.length-1?BARS[i+1].t-1:BARS[i].t+IV-1);
+  if(CAUTO)setTimeout(async()=>{await startRun();if(RUN&&RUN.s&&RUN.s.lo!=null)startPlay(200)},0);   /* tap a candle: count, play forward and save the result by itself */
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(pick||pick0)){pick=false;pick0=false;cutUI()}});
-/* ----- where the Cut button lives: left bar, top bar or a floating button you can drag (long-press the button to choose) ----- */
-const CB=$('#cut'),CB_HOME=CB.nextElementSibling,CB_NAMES={left:'Left bar',top:'Top bar',float:'Floating'};
-let CPL='float',FP={x:.96,y:.58},lpT=null,lpX=0,lpY=0,cd=null;
-try{CPL=localStorage.getItem('cutPlace')||'float';FP=JSON.parse(localStorage.getItem('cutPos'))||FP}catch(x){}
-const CFL=document.createElement('div');CFL.id='cutfl';$('#stack').appendChild(CFL);
-const CPOP=document.createElement('div');CPOP.id='cutpl';document.body.appendChild(CPOP);
-function flPos(){const st=$('#stack'),w=Math.max(0,st.clientWidth-52),h=Math.max(0,st.clientHeight-52);
-  CFL.style.left=Math.round(Math.max(0,Math.min(1,FP.x))*w)+'px';CFL.style.top=Math.round(Math.max(0,Math.min(1,FP.y))*h)+'px'}
-function cutMove(m){
-  if(!CB_NAMES[m])m='float';CPL=m;try{localStorage.setItem('cutPlace',m)}catch(x){}
-  CB.classList.toggle('t',m==='left');CB.classList.toggle('b',m!=='left');
-  if(m==='left')side.insertBefore(CB,side.querySelector('hr'));
-  else if(m==='top')CB_HOME.parentNode.insertBefore(CB,CB_HOME);
-  else CFL.appendChild(CB);
-  CFL.style.display=m==='float'?'block':'none';if(m==='float')flPos()}
-function cutPop(){
-  CPOP.innerHTML='<small>Cut button goes to</small><div class="cu-sg">'+Object.keys(CB_NAMES).map(k=>`<button data-m="${k}"${k===CPL?' class="on"':''}>${CB_NAMES[k]}</button>`).join('')+'</div><small class="h2">Drag the floating button to move it</small>';
-  CPOP.classList.add('open');
-  const r=CB.getBoundingClientRect(),w=CPOP.offsetWidth,h=CPOP.offsetHeight;
-  let l=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),t=r.bottom+8;if(t+h>innerHeight-8)t=Math.max(8,r.top-h-8);
-  CPOP.style.left=l+'px';CPOP.style.top=t+'px'}
-CPOP.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;cutMove(b.dataset.m);CPOP.classList.remove('open');if(CUT!=null)cutUI()});
-document.addEventListener('pointerdown',e=>{if(CPOP.classList.contains('open')&&!e.target.closest('#cutpl'))CPOP.classList.remove('open')},true);
-/* a drag or a long-press must not also count as a tap on Cut */
-const cutTap=CB.onclick;CB.onclick=function(e){if(CB._sup){CB._sup=false;return}return cutTap.call(this,e)};
-CB.addEventListener('pointerdown',e=>{lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);lpT=setTimeout(()=>{if(cd&&cd.m)return;CB._sup=true;cutPop()},520)});
-['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,()=>{clearTimeout(lpT);if(CB._sup)setTimeout(()=>{CB._sup=false},400)}));
-addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-lpX,e.clientY-lpY)>8)clearTimeout(lpT);
-  if(!cd)return;const dx=e.clientX-cd.sx,dy=e.clientY-cd.sy;if(!cd.m&&Math.hypot(dx,dy)<8)return;cd.m=true;clearTimeout(lpT);
-  const st=$('#stack'),w=Math.max(1,st.clientWidth-52),h=Math.max(1,st.clientHeight-52);
-  FP={x:Math.max(0,Math.min(1,(cd.l+dx)/w)),y:Math.max(0,Math.min(1,(cd.t+dy)/h))};flPos()});
-CFL.addEventListener('pointerdown',e=>{cd={sx:e.clientX,sy:e.clientY,l:CFL.offsetLeft,t:CFL.offsetTop,m:false}});
-['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,()=>{if(!cd)return;if(cd.m){CB._sup=true;setTimeout(()=>{CB._sup=false},400);try{localStorage.setItem('cutPos',JSON.stringify(FP))}catch(x){}}cd=null}));
-['pointerdown','mousedown','touchstart'].forEach(ev=>CFL.addEventListener(ev,e=>e.stopPropagation()));
-addEventListener('resize',()=>{if(CPL==='float')flPos()});
-cutMove(CPL);setTimeout(()=>{if(CPL==='float')flPos()},600);
-/* the cut panel can be dragged by its header; double-tap the header to put it back */
-var CPOS=null,cd2=null;try{CPOS=JSON.parse(localStorage.getItem('pos_cut'))}catch(x){}
-function placeCut(){
-  if(!CPOS||!cutp.classList.contains('rp')){cutp.style.left=cutp.style.transform='';cutp.style.top=(mb.offsetTop+52)+'px';return}
-  const st=$('#stack'),x=Math.max(0,Math.min(CPOS.x,st.clientWidth-cutp.offsetWidth)),y=Math.max(0,Math.min(CPOS.y,st.clientHeight-60));
-  CPOS={x,y};cutp.style.transform='none';cutp.style.left=x+'px';cutp.style.top=y+'px'}
-cutp.addEventListener('pointerdown',e=>{if(!e.target.closest('.cu-h')||e.target.closest('button,input'))return;
-  const r=cutp.getBoundingClientRect(),s0=$('#stack').getBoundingClientRect();cd2={sx:e.clientX,sy:e.clientY,l:r.left-s0.left,t:r.top-s0.top};e.preventDefault()});
-addEventListener('pointermove',e=>{if(!cd2)return;CPOS={x:cd2.l+e.clientX-cd2.sx,y:cd2.t+e.clientY-cd2.sy};placeCut()});
-['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,()=>{if(!cd2)return;cd2=null;if(CPOS)try{localStorage.setItem('pos_cut',JSON.stringify(CPOS))}catch(x){}}));
-cutp.addEventListener('dblclick',e=>{if(!e.target.closest('.cu-h')||e.target.closest('button,input'))return;CPOS=null;try{localStorage.removeItem('pos_cut')}catch(x){}placeCut()});
-setInterval(()=>{const gk=CUT==null?'':key()+'|'+BARS.length+'|'+RP.ghost;if(gk!==RP.gk){RP.gk=gk;ghostUpdate()}},300);
 setInterval(()=>{                                 /* symbol, exchange, timeframe or cut changed: the old count no longer fits, remove it at once */
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
 },120);
