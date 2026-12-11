@@ -1,87 +1,128 @@
 Elliott outcome test · 2026-12-11
-Waits 48 candles after each count. Counts with a target: 24848 of 43982 tested moments (56%).
-Tests counted: 16363 different counts (24848 moments, the same count seen again is not counted twice).
+Waits 48 candles after each count. Counts with a target: 22488 of 43982 tested moments (51%).
+Tests counted: 14794 different counts (22488 moments, the same count seen again is not counted twice).
+edge = hit minus luck, in points · profit = average result in R (risk = distance to the "idea fails" level; target first = reward/risk, fail first = -1R, neither = close after the wait; no fees)
 hit = target range touched first · fail = "idea fails" level first · part = half way or more · stall = nothing · ran-past = of the hits, price went 2+ ATR beyond (target too small) · luck = same levels at random moments
 
 == ALL
-ALL                                n=16363 hit 60% (luck 59% ±1)  fail 9% (luck 10%)  part 11%  stall 20% (luck 20%)  ran-past 43% (luck 44%)  dist 3.0 ATR
-avg best move for you 4.2 ATR · avg move against you 4.0 ATR · hits take 12 candles · fails take 20
+ALL                                n=14794 hit 58% (luck 57% ±1)  fail 9% (luck 10%)  part 12%  stall 22% (luck 22%)  ran-past 42% (luck 45%)  dist 3.2 ATR  edge +1  profit +0.08R (luck +0.07R)
+avg best move for you 4.2 ATR · avg move against you 4.0 ATR · hits take 12 candles · fails take 21
 
 == Tuning part (first 70%) vs UNSEEN part (last 30%)
-UNSEEN 30%                         n=4739  hit 60% (luck 58% ±1)  fail 10% (luck 10%)  part 10%  stall 20% (luck 20%)  ran-past 43% (luck 44%)  dist 2.9 ATR
-tuning 70%                         n=11624 hit 59% (luck 59% ±1)  fail 9% (luck 10%)  part 12%  stall 20% (luck 20%)  ran-past 42% (luck 45%)  dist 3.0 ATR
+UNSEEN 30%                         n=4273  hit 58% (luck 57% ±1)  fail 10% (luck 10%)  part 11%  stall 22% (luck 22%)  ran-past 42% (luck 44%)  dist 3.2 ATR  edge +1  profit +0.08R (luck +0.07R)
+tuning 70%                         n=10521 hit 57% (luck 57% ±1)  fail 9% (luck 10%)  part 12%  stall 21% (luck 22%)  ran-past 42% (luck 45%)  dist 3.2 ATR  edge +1  profit +0.08R (luck +0.07R)
 
 == By target distance (how far the target is)
-1) under 1 ATR                     n=1896  hit 91% (luck 92% ±1)  fail 4% (luck 4%)  part 0%  stall 5% (luck 5%)  ran-past 45% (luck 47%)  dist 0.8 ATR
-2) 1 to 2 ATR                      n=4440  hit 79% (luck 78% ±1)  fail 6% (luck 7%)  part 4%  stall 12% (luck 11%)  ran-past 43% (luck 44%)  dist 1.5 ATR
-3) 2 to 3.5 ATR                    n=4876  hit 60% (luck 58% ±1)  fail 11% (luck 12%)  part 12%  stall 18% (luck 18%)  ran-past 41% (luck 43%)  dist 2.7 ATR
-4) 3.5 to 5 ATR                    n=2713  hit 40% (luck 38% ±2)  fail 14% (luck 14%)  part 19%  stall 28% (luck 28%)  ran-past 40% (luck 43%)  dist 4.2 ATR
-5) 5 ATR or more                   n=2438  hit 22% (luck 21% ±2)  fail 12% (luck 14%)  part 24%  stall 43% (luck 43%)  ran-past 43% (luck 44%)  dist 6.5 ATR
+1) under 1 ATR                     n=1738  hit 91% (luck 92% ±1)  fail 4% (luck 4%)  part 0%  stall 5% (luck 5%)  ran-past 43% (luck 47%)  dist 0.8 ATR  edge -1  profit +0.18R (luck +0.19R)
+2) 1 to 2 ATR                      n=3841  hit 79% (luck 78% ±1)  fail 4% (luck 6%)  part 4%  stall 12% (luck 13%)  ran-past 42% (luck 45%)  dist 1.5 ATR  edge +1  profit +0.14R (luck +0.12R)
+3) 2 to 3.5 ATR                    n=3867  hit 59% (luck 58% ±2)  fail 10% (luck 10%)  part 12%  stall 19% (luck 19%)  ran-past 40% (luck 43%)  dist 2.7 ATR  edge +1  profit +0.07R (luck +0.05R)
+4) 3.5 to 5 ATR                    n=2363  hit 40% (luck 39% ±2)  fail 14% (luck 15%)  part 19%  stall 28% (luck 28%)  ran-past 40% (luck 43%)  dist 4.2 ATR  edge +1  profit +0.02R (luck +0.02R)
+5) 5 ATR or more                   n=2985  hit 22% (luck 21% ±1)  fail 14% (luck 15%)  part 23%  stall 41% (luck 42%)  ran-past 45% (luck 46%)  dist 6.7 ATR  edge +2  profit +0.02R (luck +0.02R)
 
 == By timeframe
-1d                                 n=1883  hit 64% (luck 62% ±2)  fail 10% (luck 12%)  part 9%  stall 18% (luck 17%)  ran-past 43% (luck 44%)  dist 2.5 ATR
-1h                                 n=4926  hit 58% (luck 58% ±1)  fail 10% (luck 10%)  part 11%  stall 21% (luck 20%)  ran-past 42% (luck 44%)  dist 3.0 ATR
-1w                                 n=71    hit 75% (luck 65% ±10)  fail 14% (luck 13%)  part 6%  stall 6% (luck 14%)  ran-past 51% (luck 41%)  dist 2.4 ATR
-30m                                n=5267  hit 58% (luck 57% ±1)  fail 8% (luck 10%)  part 13%  stall 21% (luck 21%)  ran-past 43% (luck 45%)  dist 3.1 ATR
-4h                                 n=4216  hit 61% (luck 59% ±1)  fail 9% (luck 10%)  part 10%  stall 20% (luck 20%)  ran-past 43% (luck 45%)  dist 2.9 ATR
+1d                                 n=1855  hit 61% (luck 59% ±2)  fail 10% (luck 12%)  part 10%  stall 19% (luck 20%)  ran-past 41% (luck 46%)  dist 2.9 ATR  edge +2  profit +0.12R (luck +0.08R)
+1h                                 n=4301  hit 56% (luck 56% ±1)  fail 10% (luck 9%)  part 11%  stall 22% (luck 22%)  ran-past 41% (luck 44%)  dist 3.2 ATR  edge -0  profit +0.06R (luck +0.07R)
+1w                                 n=68    hit 69% (luck 59% ±11)  fail 16% (luck 12%)  part 6%  stall 9% (luck 18%)  ran-past 47% (luck 43%)  dist 2.7 ATR  edge +10  profit +0.17R (luck +0.11R)
+30m                                n=4543  hit 57% (luck 57% ±1)  fail 8% (luck 9%)  part 13%  stall 22% (luck 22%)  ran-past 42% (luck 45%)  dist 3.2 ATR  edge +0  profit +0.08R (luck +0.07R)
+4h                                 n=4027  hit 57% (luck 55% ±2)  fail 9% (luck 11%)  part 11%  stall 23% (luck 22%)  ran-past 42% (luck 44%)  dist 3.3 ATR  edge +2  profit +0.09R (luck +0.07R)
 
 == By direction
-down counts                        n=8026  hit 61% (luck 60% ±1)  fail 9% (luck 10%)  part 11%  stall 19% (luck 18%)  ran-past 42% (luck 44%)  dist 2.9 ATR
-up counts                          n=8337  hit 58% (luck 57% ±1)  fail 10% (luck 11%)  part 11%  stall 22% (luck 22%)  ran-past 44% (luck 45%)  dist 3.0 ATR
+down counts                        n=7149  hit 59% (luck 59% ±1)  fail 9% (luck 10%)  part 12%  stall 20% (luck 20%)  ran-past 40% (luck 44%)  dist 3.2 ATR  edge +1  profit +0.10R (luck +0.09R)
+up counts                          n=7645  hit 56% (luck 55% ±1)  fail 10% (luck 10%)  part 11%  stall 23% (luck 23%)  ran-past 44% (luck 45%)  dist 3.2 ATR  edge +1  profit +0.06R (luck +0.05R)
 
 == By score
-score high                         n=5480  hit 63% (luck 62% ±1)  fail 8% (luck 9%)  part 11%  stall 19% (luck 19%)  ran-past 41% (luck 45%)  dist 2.7 ATR
-score low                          n=5419  hit 57% (luck 55% ±1)  fail 10% (luck 11%)  part 12%  stall 21% (luck 22%)  ran-past 45% (luck 44%)  dist 3.3 ATR
-score mid                          n=5464  hit 59% (luck 59% ±1)  fail 9% (luck 10%)  part 11%  stall 21% (luck 20%)  ran-past 42% (luck 45%)  dist 2.9 ATR
+score high                         n=5010  hit 65% (luck 64% ±1)  fail 6% (luck 8%)  part 10%  stall 18% (luck 19%)  ran-past 41% (luck 45%)  dist 2.6 ATR  edge +1  profit +0.10R (luck +0.09R)
+score low                          n=4852  hit 50% (luck 47% ±1)  fail 12% (luck 13%)  part 14%  stall 25% (luck 26%)  ran-past 44% (luck 44%)  dist 4.0 ATR  edge +2  profit +0.08R (luck +0.06R)
+score mid                          n=4932  hit 58% (luck 58% ±1)  fail 9% (luck 10%)  part 11%  stall 22% (luck 21%)  ran-past 41% (luck 45%)  dist 3.0 ATR  edge -1  profit +0.07R (luck +0.07R)
 
 == By higher timeframe
-higher tf agrees                   n=7686  hit 59% (luck 58% ±1)  fail 8% (luck 9%)  part 12%  stall 21% (luck 21%)  ran-past 40% (luck 44%)  dist 3.0 ATR
-higher tf disagrees                n=3053  hit 58% (luck 58% ±2)  fail 11% (luck 12%)  part 11%  stall 20% (luck 19%)  ran-past 44% (luck 45%)  dist 3.0 ATR
-higher tf none                     n=5624  hit 61% (luck 59% ±1)  fail 10% (luck 11%)  part 11%  stall 19% (luck 19%)  ran-past 45% (luck 44%)  dist 2.8 ATR
+higher tf agrees                   n=6826  hit 58% (luck 57% ±1)  fail 7% (luck 8%)  part 12%  stall 23% (luck 22%)  ran-past 39% (luck 44%)  dist 3.1 ATR  edge +0  profit +0.08R (luck +0.07R)
+higher tf disagrees                n=2815  hit 55% (luck 55% ±2)  fail 12% (luck 12%)  part 11%  stall 22% (luck 22%)  ran-past 43% (luck 45%)  dist 3.4 ATR  edge +1  profit +0.08R (luck +0.07R)
+higher tf none                     n=5153  hit 58% (luck 57% ±1)  fail 10% (luck 11%)  part 12%  stall 20% (luck 21%)  ran-past 44% (luck 45%)  dist 3.2 ATR  edge +2  profit +0.09R (luck +0.08R)
+
+== By higher timeframe wave (is the bigger chart in wave 3?)
+higher tf in wave 3, opposite      n=358   hit 49% (luck 51% ±5)  fail 17% (luck 16%)  part 12%  stall 23% (luck 21%)  ran-past 41% (luck 45%)  dist 3.7 ATR  edge -2  profit +0.02R (luck +0.07R)
+higher tf in wave 3, same direction n=2567  hit 56% (luck 55% ±2)  fail 8% (luck 9%)  part 13%  stall 23% (luck 23%)  ran-past 40% (luck 44%)  dist 3.3 ATR  edge +1  profit +0.08R (luck +0.06R)
+higher tf none                     n=5153  hit 58% (luck 57% ±1)  fail 10% (luck 11%)  part 12%  stall 20% (luck 21%)  ran-past 44% (luck 45%)  dist 3.2 ATR  edge +2  profit +0.09R (luck +0.08R)
+higher tf not in wave 3            n=6716  hit 58% (luck 58% ±1)  fail 8% (luck 9%)  part 11%  stall 22% (luck 22%)  ran-past 41% (luck 45%)  dist 3.2 ATR  edge +1  profit +0.08R (luck +0.07R)
 
 == By pattern (wave type - phase)
-abc-A                              n=1351  hit 50% (luck 52% ±3)  fail 33% (luck 33%)  part 8%  stall 9% (luck 8%)  ran-past 37% (luck 46%)  dist 3.2 ATR
-abc-B                              n=670   hit 80% (luck 83% ±3)  fail 3% (luck 3%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 46%)  dist 1.3 ATR
-abc-C                              n=1048  hit 67% (luck 64% ±3)  fail 0% (luck 1%)  part 12%  stall 21% (luck 24%)  ran-past 44% (luck 44%)  dist 2.7 ATR
-abc-X-wxy                          n=1279  hit 78% (luck 77% ±2)  fail 1% (luck 1%)  part 6%  stall 16% (luck 16%)  ran-past 42% (luck 45%)  dist 1.8 ATR
-abc-Y-wxy                          n=1179  hit 53% (luck 53% ±3)  fail 1% (luck 1%)  part 16%  stall 30% (luck 30%)  ran-past 43% (luck 44%)  dist 3.4 ATR
-impulse-3                          n=5506  hit 54% (luck 52% ±1)  fail 11% (luck 13%)  part 13%  stall 21% (luck 22%)  ran-past 47% (luck 44%)  dist 3.5 ATR ▲ above luck
-impulse-4                          n=3752  hit 66% (luck 66% ±2)  fail 5% (luck 6%)  part 9%  stall 20% (luck 20%)  ran-past 36% (luck 44%)  dist 2.2 ATR
-impulse-5                          n=1578  hit 47% (luck 47% ±2)  fail 14% (luck 15%)  part 15%  stall 25% (luck 24%)  ran-past 51% (luck 45%)  dist 4.0 ATR
+abc-A                              n=1352  hit 53% (luck 54% ±3)  fail 26% (luck 26%)  part 9%  stall 12% (luck 11%)  ran-past 36% (luck 45%)  dist 3.2 ATR  edge -1  profit +0.02R (luck +0.05R)
+abc-B                              n=667   hit 80% (luck 83% ±3)  fail 3% (luck 2%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 47%)  dist 1.3 ATR  edge -3  profit +0.13R (luck +0.18R)
+abc-C                              n=1048  hit 67% (luck 65% ±3)  fail 0% (luck 1%)  part 12%  stall 21% (luck 23%)  ran-past 44% (luck 44%)  dist 2.6 ATR  edge +2  profit +0.05R (luck +0.03R)
+abc-X-wxy                          n=1279  hit 78% (luck 78% ±2)  fail 1% (luck 1%)  part 6%  stall 15% (luck 15%)  ran-past 42% (luck 46%)  dist 1.7 ATR  edge +1  profit +0.12R (luck +0.11R)
+abc-Y-wxy                          n=1176  hit 54% (luck 54% ±3)  fail 1% (luck 1%)  part 16%  stall 30% (luck 30%)  ran-past 43% (luck 45%)  dist 3.4 ATR  edge -1  profit +0.01R (luck +0.02R)
+impulse-3                          n=4897  hit 43% (luck 41% ±1)  fail 14% (luck 15%)  part 16%  stall 27% (luck 27%)  ran-past 47% (luck 44%)  dist 4.6 ATR  edge +2  profit +0.05R (luck +0.03R)
+impulse-4                          n=3763  hit 66% (luck 66% ±2)  fail 5% (luck 6%)  part 9%  stall 19% (luck 20%)  ran-past 36% (luck 44%)  dist 2.2 ATR  edge +0  profit +0.16R (luck +0.13R)
+impulse-5                          n=612   hit 50% (luck 45% ±4)  fail 15% (luck 17%)  part 11%  stall 25% (luck 23%)  ran-past 50% (luck 46%)  dist 4.2 ATR  edge +4  profit +0.08R (luck +0.04R)
+
+== By score part (good = 70%+ of that part earned)
+A depth          good              n=3409  hit 69% (luck 68% ±2)  fail 4% (luck 4%)  part 9%  stall 18% (luck 18%)  ran-past 41% (luck 45%)  dist 2.4 ATR  edge +0  profit +0.07R (luck +0.07R)
+A depth          weak              n=2113  hit 59% (luck 60% ±2)  fail 12% (luck 12%)  part 10%  stall 19% (luck 19%)  ran-past 42% (luck 46%)  dist 2.9 ATR  edge -1  profit +0.05R (luck +0.07R)
+B depth          good              n=3210  hit 70% (luck 70% ±2)  fail 1% (luck 1%)  part 9%  stall 20% (luck 20%)  ran-past 44% (luck 45%)  dist 2.2 ATR  edge -1  profit +0.07R (luck +0.09R)
+B depth          weak              n=960   hit 66% (luck 63% ±3)  fail 1% (luck 1%)  part 11%  stall 22% (luck 25%)  ran-past 40% (luck 47%)  dist 2.8 ATR  edge +3  profit +0.07R (luck +0.05R)
+C length         good              n=479   hit 67% (luck 70% ±4)  fail 1% (luck 1%)  part 11%  stall 20% (luck 20%)  ran-past 37% (luck 44%)  dist 2.2 ATR  edge -3  profit +0.06R (luck +0.05R)
+C length         weak              n=20    hit 90% (luck 73% ±13)  fail 0% (luck 3%)  part 10%  stall 0% (luck 15%)  ran-past 33% (luck 50%)  dist 2.4 ATR  edge +17  profit +0.23R (luck +0.09R) (few tests)
+alternation      good              n=5328  hit 65% (luck 64% ±1)  fail 6% (luck 7%)  part 10%  stall 19% (luck 19%)  ran-past 38% (luck 45%)  dist 2.5 ATR  edge +1  profit +0.11R (luck +0.09R)
+alternation      weak              n=4569  hit 64% (luck 64% ±1)  fail 7% (luck 7%)  part 9%  stall 20% (luck 19%)  ran-past 42% (luck 45%)  dist 2.6 ATR  edge -0  profit +0.09R (luck +0.09R)
+channel          good              n=6780  hit 65% (luck 65% ±1)  fail 7% (luck 7%)  part 10%  stall 19% (luck 19%)  ran-past 39% (luck 45%)  dist 2.5 ATR  edge +0  profit +0.11R (luck +0.10R)
+channel          weak              n=3117  hit 64% (luck 63% ±2)  fail 7% (luck 7%)  part 9%  stall 20% (luck 20%)  ran-past 41% (luck 45%)  dist 2.7 ATR  edge +1  profit +0.08R (luck +0.08R)
+inner 3 waves    good              n=11645 hit 56% (luck 55% ±1)  fail 9% (luck 10%)  part 12%  stall 22% (luck 23%)  ran-past 41% (luck 45%)  dist 3.3 ATR  edge +1  profit +0.08R (luck +0.07R)
+inner 3 waves    weak              n=3149  hit 62% (luck 61% ±2)  fail 9% (luck 10%)  part 11%  stall 19% (luck 19%)  ran-past 43% (luck 45%)  dist 2.8 ATR  edge +1  profit +0.09R (luck +0.08R)
+inner 5 waves    good              n=2269  hit 50% (luck 50% ±2)  fail 10% (luck 12%)  part 15%  stall 25% (luck 24%)  ran-past 42% (luck 44%)  dist 3.9 ATR  edge +0  profit +0.07R (luck +0.06R)
+inner 5 waves    weak              n=12525 hit 59% (luck 58% ±1)  fail 9% (luck 10%)  part 11%  stall 21% (luck 21%)  ran-past 42% (luck 45%)  dist 3.1 ATR  edge +1  profit +0.09R (luck +0.08R)
+prev swing       good              n=12385 hit 57% (luck 57% ±1)  fail 9% (luck 10%)  part 12%  stall 22% (luck 22%)  ran-past 41% (luck 45%)  dist 3.2 ATR  edge +1  profit +0.08R (luck +0.07R)
+prev swing       weak              n=2391  hit 59% (luck 56% ±2)  fail 12% (luck 12%)  part 12%  stall 18% (luck 21%)  ran-past 47% (luck 44%)  dist 3.2 ATR  edge +2  profit +0.09R (luck +0.08R)
+proportion       good              n=9606  hit 55% (luck 54% ±1)  fail 11% (luck 12%)  part 12%  stall 22% (luck 22%)  ran-past 42% (luck 44%)  dist 3.4 ATR  edge +1  profit +0.08R (luck +0.07R)
+proportion       weak              n=5188  hit 63% (luck 62% ±1)  fail 6% (luck 7%)  part 11%  stall 20% (luck 21%)  ran-past 42% (luck 45%)  dist 2.8 ATR  edge +0  profit +0.08R (luck +0.07R)
+rsi              good              n=11834 hit 58% (luck 57% ±1)  fail 9% (luck 10%)  part 12%  stall 21% (luck 21%)  ran-past 42% (luck 44%)  dist 3.1 ATR  edge +1  profit +0.09R (luck +0.07R)
+rsi              weak              n=2960  hit 56% (luck 55% ±2)  fail 8% (luck 9%)  part 12%  stall 25% (luck 24%)  ran-past 40% (luck 45%)  dist 3.4 ATR  edge +1  profit +0.06R (luck +0.07R)
+volume           good              n=8606  hit 59% (luck 59% ±1)  fail 9% (luck 10%)  part 11%  stall 21% (luck 20%)  ran-past 42% (luck 45%)  dist 3.0 ATR  edge -0  profit +0.08R (luck +0.08R)
+volume           weak              n=6188  hit 55% (luck 53% ±1)  fail 9% (luck 10%)  part 12%  stall 23% (luck 24%)  ran-past 41% (luck 45%)  dist 3.5 ATR  edge +2  profit +0.09R (luck +0.06R)
+w2 depth         good              n=9895  hit 57% (luck 56% ±1)  fail 9% (luck 10%)  part 12%  stall 22% (luck 22%)  ran-past 42% (luck 44%)  dist 3.3 ATR  edge +1  profit +0.08R (luck +0.07R)
+w2 depth         weak              n=4899  hit 59% (luck 58% ±1)  fail 10% (luck 10%)  part 11%  stall 21% (luck 20%)  ran-past 41% (luck 45%)  dist 3.0 ATR  edge +1  profit +0.08R (luck +0.07R)
+w3 length        good              n=6617  hit 64% (luck 63% ±1)  fail 6% (luck 7%)  part 10%  stall 20% (luck 19%)  ran-past 41% (luck 45%)  dist 2.7 ATR  edge +1  profit +0.09R (luck +0.08R)
+w3 length        weak              n=8177  hit 53% (luck 51% ±1)  fail 11% (luck 12%)  part 13%  stall 23% (luck 24%)  ran-past 42% (luck 45%)  dist 3.6 ATR  edge +1  profit +0.08R (luck +0.07R)
+w3 straight      good              n=2627  hit 53% (luck 55% ±2)  fail 13% (luck 15%)  part 12%  stall 22% (luck 19%)  ran-past 44% (luck 45%)  dist 3.3 ATR  edge -2  profit +0.06R (luck +0.08R)
+w3 straight      weak              n=12167 hit 58% (luck 57% ±1)  fail 8% (luck 9%)  part 12%  stall 22% (luck 22%)  ran-past 41% (luck 45%)  dist 3.2 ATR  edge +1  profit +0.09R (luck +0.07R)
+w4 depth         good              n=6878  hit 65% (luck 65% ±1)  fail 7% (luck 7%)  part 9%  stall 19% (luck 18%)  ran-past 39% (luck 45%)  dist 2.4 ATR  edge -0  profit +0.10R (luck +0.10R)
+w4 depth         weak              n=3019  hit 63% (luck 61% ±2)  fail 7% (luck 7%)  part 10%  stall 21% (luck 21%)  ran-past 43% (luck 45%)  dist 2.8 ATR  edge +1  profit +0.09R (luck +0.08R)
+w5 length        good              n=3470  hit 65% (luck 65% ±2)  fail 8% (luck 8%)  part 9%  stall 17% (luck 18%)  ran-past 43% (luck 45%)  dist 2.6 ATR  edge +1  profit +0.06R (luck +0.07R)
+w5 length        weak              n=2052  hit 65% (luck 66% ±2)  fail 5% (luck 5%)  part 10%  stall 20% (luck 19%)  ran-past 40% (luck 46%)  dist 2.5 ATR  edge -1  profit +0.07R (luck +0.07R)
 
 == WEAKEST (at least 30 tests, hit rate minus luck, ranked by how sure the gap is)
-pattern (wave type - phase): abc-B n=670   hit 80% (luck 83% ±3)  fail 3% (luck 3%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 46%)  dist 1.3 ATR  (-3 pts)
-pattern and timeframe: abc-B · 1d  n=114   hit 81% (luck 86% ±7)  fail 0% (luck 3%)  part 3%  stall 17% (luck 8%)  ran-past 35% (luck 44%)  dist 1.1 ATR  (-5 pts)
-pattern and timeframe: abc-A · 1h  n=408   hit 47% (luck 51% ±5)  fail 38% (luck 33%)  part 7%  stall 8% (luck 9%)  ran-past 36% (luck 46%)  dist 3.3 ATR  (-4 pts)
-pattern and timeframe: abc-B · 4h  n=200   hit 80% (luck 83% ±6)  fail 5% (luck 3%)  part 2%  stall 14% (luck 10%)  ran-past 46% (luck 47%)  dist 1.3 ATR  (-4 pts)
-pattern and timeframe: abc-A · 30m n=465   hit 50% (luck 53% ±5)  fail 29% (luck 30%)  part 9%  stall 12% (luck 9%)  ran-past 31% (luck 46%)  dist 3.2 ATR  (-3 pts)
-pattern and timeframe: impulse-5 · n=441   hit 43% (luck 45% ±5)  fail 16% (luck 15%)  part 15%  stall 26% (luck 24%)  ran-past 44% (luck 43%)  dist 4.2 ATR  (-3 pts)
-pattern (wave type - phase): abc-A n=1351  hit 50% (luck 52% ±3)  fail 33% (luck 33%)  part 8%  stall 9% (luck 8%)  ran-past 37% (luck 46%)  dist 3.2 ATR  (-1 pts)
-pattern and timeframe: impulse-4 · n=1167  hit 64% (luck 65% ±3)  fail 5% (luck 5%)  part 10%  stall 21% (luck 20%)  ran-past 38% (luck 44%)  dist 2.2 ATR  (-1 pts)
+pattern (wave type - phase): abc-B n=667   hit 80% (luck 83% ±3)  fail 3% (luck 2%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 47%)  dist 1.3 ATR  edge -3  profit +0.13R (luck +0.18R)  (-3 pts)
+pattern and timeframe: abc-A · 30m n=466   hit 52% (luck 55% ±5)  fail 23% (luck 23%)  part 11%  stall 14% (luck 12%)  ran-past 32% (luck 45%)  dist 3.2 ATR  edge -4  profit -0.02R (luck +0.04R)  (-4 pts)
+pattern and timeframe: abc-B · 1d  n=113   hit 81% (luck 86% ±7)  fail 0% (luck 2%)  part 3%  stall 17% (luck 9%)  ran-past 33% (luck 47%)  dist 1.1 ATR  edge -6  profit +0.15R (luck +0.20R)  (-6 pts)
+pattern and timeframe: abc-B · 4h  n=202   hit 80% (luck 84% ±6)  fail 4% (luck 2%)  part 2%  stall 14% (luck 10%)  ran-past 45% (luck 48%)  dist 1.3 ATR  edge -4  profit +0.11R (luck +0.18R)  (-4 pts)
+score: score mid                   n=4932  hit 58% (luck 58% ±1)  fail 9% (luck 10%)  part 11%  stall 22% (luck 21%)  ran-past 41% (luck 45%)  dist 3.0 ATR  edge -1  profit +0.07R (luck +0.07R)  (-1 pts)
+pattern and timeframe: abc-A · 1h  n=406   hit 51% (luck 54% ±5)  fail 31% (luck 26%)  part 9%  stall 10% (luck 11%)  ran-past 36% (luck 45%)  dist 3.3 ATR  edge -3  profit -0.03R (luck +0.05R)  (-3 pts)
+pattern and timeframe: impulse-4 · n=1170  hit 64% (luck 65% ±3)  fail 5% (luck 5%)  part 9%  stall 21% (luck 20%)  ran-past 38% (luck 44%)  dist 2.2 ATR  edge -2  profit +0.13R (luck +0.14R)  (-2 pts)
+pattern (wave type - phase): abc-A n=1352  hit 53% (luck 54% ±3)  fail 26% (luck 26%)  part 9%  stall 12% (luck 11%)  ran-past 36% (luck 45%)  dist 3.2 ATR  edge -1  profit +0.02R (luck +0.05R)  (-1 pts)
 
 == STRONGEST
-pattern and timeframe: impulse-3 · n=1409  hit 58% (luck 51% ±3)  fail 10% (luck 13%)  part 13%  stall 20% (luck 22%)  ran-past 49% (luck 44%)  dist 3.5 ATR ▲ above luck  (+6 pts)
-pattern (wave type - phase): impul n=5506  hit 54% (luck 52% ±1)  fail 11% (luck 13%)  part 13%  stall 21% (luck 22%)  ran-past 47% (luck 44%)  dist 3.5 ATR ▲ above luck  (+3 pts)
-timeframe: 4h                      n=4216  hit 61% (luck 59% ±1)  fail 9% (luck 10%)  part 10%  stall 20% (luck 20%)  ran-past 43% (luck 45%)  dist 2.9 ATR  (+3 pts)
-score: score low                   n=5419  hit 57% (luck 55% ±1)  fail 10% (luck 11%)  part 12%  stall 21% (luck 22%)  ran-past 45% (luck 44%)  dist 3.3 ATR  (+2 pts)
-higher timeframe: higher tf none   n=5624  hit 61% (luck 59% ±1)  fail 10% (luck 11%)  part 11%  stall 19% (luck 19%)  ran-past 45% (luck 44%)  dist 2.8 ATR  (+2 pts)
+pattern and timeframe: impulse-3 · n=1257  hit 44% (luck 39% ±3)  fail 12% (luck 16%)  part 16%  stall 27% (luck 28%)  ran-past 51% (luck 44%)  dist 4.7 ATR  edge +5  profit +0.08R (luck +0.02R) ▲ above luck  (+5 pts)
+score: score low                   n=4852  hit 50% (luck 47% ±1)  fail 12% (luck 13%)  part 14%  stall 25% (luck 26%)  ran-past 44% (luck 44%)  dist 4.0 ATR  edge +2  profit +0.08R (luck +0.06R)  (+2 pts)
+pattern (wave type - phase): impul n=4897  hit 43% (luck 41% ±1)  fail 14% (luck 15%)  part 16%  stall 27% (luck 27%)  ran-past 47% (luck 44%)  dist 4.6 ATR  edge +2  profit +0.05R (luck +0.03R)  (+2 pts)
+timeframe: 4h                      n=4027  hit 57% (luck 55% ±2)  fail 9% (luck 11%)  part 11%  stall 23% (luck 22%)  ran-past 42% (luck 44%)  dist 3.3 ATR  edge +2  profit +0.09R (luck +0.07R)  (+2 pts)
+higher timeframe: higher tf none   n=5153  hit 58% (luck 57% ±1)  fail 10% (luck 11%)  part 12%  stall 20% (luck 21%)  ran-past 44% (luck 45%)  dist 3.2 ATR  edge +2  profit +0.09R (luck +0.08R)  (+2 pts)
 
 == PATTERNS THAT FAIL MOST OFTEN
-abc-A                              n=1351  hit 50% (luck 52% ±3)  fail 33% (luck 33%)  part 8%  stall 9% (luck 8%)  ran-past 37% (luck 46%)  dist 3.2 ATR
-impulse-5                          n=1578  hit 47% (luck 47% ±2)  fail 14% (luck 15%)  part 15%  stall 25% (luck 24%)  ran-past 51% (luck 45%)  dist 4.0 ATR
-impulse-3                          n=5506  hit 54% (luck 52% ±1)  fail 11% (luck 13%)  part 13%  stall 21% (luck 22%)  ran-past 47% (luck 44%)  dist 3.5 ATR ▲ above luck
-impulse-4                          n=3752  hit 66% (luck 66% ±2)  fail 5% (luck 6%)  part 9%  stall 20% (luck 20%)  ran-past 36% (luck 44%)  dist 2.2 ATR
-abc-B                              n=670   hit 80% (luck 83% ±3)  fail 3% (luck 3%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 46%)  dist 1.3 ATR
+abc-A                              n=1352  hit 53% (luck 54% ±3)  fail 26% (luck 26%)  part 9%  stall 12% (luck 11%)  ran-past 36% (luck 45%)  dist 3.2 ATR  edge -1  profit +0.02R (luck +0.05R)
+impulse-5                          n=612   hit 50% (luck 45% ±4)  fail 15% (luck 17%)  part 11%  stall 25% (luck 23%)  ran-past 50% (luck 46%)  dist 4.2 ATR  edge +4  profit +0.08R (luck +0.04R)
+impulse-3                          n=4897  hit 43% (luck 41% ±1)  fail 14% (luck 15%)  part 16%  stall 27% (luck 27%)  ran-past 47% (luck 44%)  dist 4.6 ATR  edge +2  profit +0.05R (luck +0.03R)
+impulse-4                          n=3763  hit 66% (luck 66% ±2)  fail 5% (luck 6%)  part 9%  stall 19% (luck 20%)  ran-past 36% (luck 44%)  dist 2.2 ATR  edge +0  profit +0.16R (luck +0.13R)
+abc-B                              n=667   hit 80% (luck 83% ±3)  fail 3% (luck 2%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 47%)  dist 1.3 ATR  edge -3  profit +0.13R (luck +0.18R)
 
 == PATTERNS WHOSE TARGET IS OFTEN TOO SMALL (price runs 2+ ATR past it)
-impulse-5                          n=1578  hit 47% (luck 47% ±2)  fail 14% (luck 15%)  part 15%  stall 25% (luck 24%)  ran-past 51% (luck 45%)  dist 4.0 ATR
-impulse-3                          n=5506  hit 54% (luck 52% ±1)  fail 11% (luck 13%)  part 13%  stall 21% (luck 22%)  ran-past 47% (luck 44%)  dist 3.5 ATR ▲ above luck
-abc-C                              n=1048  hit 67% (luck 64% ±3)  fail 0% (luck 1%)  part 12%  stall 21% (luck 24%)  ran-past 44% (luck 44%)  dist 2.7 ATR
-abc-B                              n=670   hit 80% (luck 83% ±3)  fail 3% (luck 3%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 46%)  dist 1.3 ATR
-abc-Y-wxy                          n=1179  hit 53% (luck 53% ±3)  fail 1% (luck 1%)  part 16%  stall 30% (luck 30%)  ran-past 43% (luck 44%)  dist 3.4 ATR
+impulse-5                          n=612   hit 50% (luck 45% ±4)  fail 15% (luck 17%)  part 11%  stall 25% (luck 23%)  ran-past 50% (luck 46%)  dist 4.2 ATR  edge +4  profit +0.08R (luck +0.04R)
+impulse-3                          n=4897  hit 43% (luck 41% ±1)  fail 14% (luck 15%)  part 16%  stall 27% (luck 27%)  ran-past 47% (luck 44%)  dist 4.6 ATR  edge +2  profit +0.05R (luck +0.03R)
+abc-C                              n=1048  hit 67% (luck 65% ±3)  fail 0% (luck 1%)  part 12%  stall 21% (luck 23%)  ran-past 44% (luck 44%)  dist 2.6 ATR  edge +2  profit +0.05R (luck +0.03R)
+abc-Y-wxy                          n=1176  hit 54% (luck 54% ±3)  fail 1% (luck 1%)  part 16%  stall 30% (luck 30%)  ran-past 43% (luck 45%)  dist 3.4 ATR  edge -1  profit +0.01R (luck +0.02R)
+abc-B                              n=667   hit 80% (luck 83% ±3)  fail 3% (luck 2%)  part 3%  stall 14% (luck 11%)  ran-past 43% (luck 47%)  dist 1.3 ATR  edge -3  profit +0.13R (luck +0.18R)
 
 == WHEN THE TOP COUNT FAILED, WAS THE 2ND / 3RD COUNT RIGHT? (looking back, so only a hint)
-2nd ranked count hit its target first in 32% of 652 failed cases (its own fail: 25%)
-3rd ranked count hit its target first in 33% of 310 failed cases (its own fail: 28%)
+2nd ranked count hit its target first in 27% of 464 failed cases (its own fail: 26%)
+3rd ranked count hit its target first in 31% of 216 failed cases (its own fail: 29%)
 
-A group under 30 tests is a hint, not proof. "above / below luck" only shows when the gap is bigger than 2.6 error margins, because many groups are compared and a few look good by chance. This checks if the target is touched, not profit.
+A group under 30 tests is a hint, not proof. "above / below luck" only shows when the gap is bigger than 2.6 error margins, because many groups are compared and a few look good by chance. Profit counts no fees or slippage.
