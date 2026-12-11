@@ -385,7 +385,7 @@ let RUN=null;                                    /* a cut test in progress: the 
 const key=()=>S.ex+'|'+S.sym+'|'+S.tf+'|'+(RUN?RUN.t0:CUT==null?'':CUT);
 const pr=x=>fmt(x);
 const st=document.createElement('style');
-st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;max-width:calc(100% - 20px);box-sizing:border-box;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:12px;line-height:1.3;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}'+
+st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%);z-index:29;display:none;max-width:calc(100% - 20px);box-sizing:border-box;background:var(--pan);color:var(--txt);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);font-size:12px;line-height:1.3;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}'+
  '#ewp{padding:6px 8px;flex-direction:column;gap:5px;min-width:min(300px,calc(100% - 20px));max-height:calc(100% - 70px);overflow-y:auto}#ewp.open,#cutp.open{display:flex}'+
  '#cutp{top:52px;padding:6px 8px 6px 12px;align-items:center;gap:8px;white-space:nowrap}'+
  '#ewp .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#ewp .r1 b{font-weight:700}#ewp .r1 span{color:var(--mut)}#ewp .r1 i{margin-left:auto;font-style:normal;color:var(--mut);font-size:11.5px}'+
@@ -395,7 +395,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
 document.head.appendChild(st);
 const mb=$('#mainBox'),ewp=document.createElement('div'),cutp=document.createElement('div');ewp.id='ewp';cutp.id='cutp';$('#stack').appendChild(ewp);$('#stack').appendChild(cutp);
-let DRAG=0,LAST=null;                                /* DRAG: a panel is being dragged now; LAST: the one touched last */
+let DRAG=0,LAST=null,PSIG='';                                /* DRAG: a panel is being dragged now; LAST: the one touched last */
 /* the panel can be dragged by its title; the spot is remembered */
 let POS=null;try{POS=JSON.parse(localStorage.getItem('pos_ew'))}catch(e){}
 function placeEW(){
@@ -421,20 +421,22 @@ function apart(){                                    /* the Elliott and Cut pane
   const lo=mb.offsetTop,hi=mb.offsetTop+mb.offsetHeight,g=6,mvE=LAST!=='ew',fix=mvE?a:b,mov=mvE?b:a,me=mvE?ewp:cutp,h=mov.b-mov.t;
   if(fix.b+g+h<=hi)me.style.top=(fix.b+g)+'px';
   else if(fix.t-g-h>=lo)me.style.top=(fix.t-g-h)+'px'}
-{let dg=null;
+{let dg=null,st=null;                                /* a drag starts only after the finger moves a little: a plain tap on the header is left alone */
  cutp.addEventListener('pointerdown',e=>{if(!e.target.closest('.dgh')||e.target.closest('button'))return;
-   const r=cutp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-q.left),y:e.clientY-(r.top-q.top)};
-   DRAG=1;LAST='cut';try{cutp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
- cutp.addEventListener('pointermove',e=>{if(dg){POSC={x:e.clientX-dg.x,y:e.clientY-dg.y};placeCut()}});
- const up=()=>{if(!dg)return;dg=null;DRAG=0;try{localStorage.setItem('pos_cut',JSON.stringify(POSC))}catch(x){}place()};
- cutp.addEventListener('pointerup',up);cutp.addEventListener('pointercancel',up)}
-{let dg=null;
- ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;dg={x:e.clientX-ewp.offsetLeft,y:e.clientY-ewp.offsetTop,l:ewp.offsetLeft,t:ewp.offsetTop};
-   if(getComputedStyle(ewp).transform!=='none'){const r=ewp.getBoundingClientRect(),s=$('#stack').getBoundingClientRect();dg={x:e.clientX-(r.left-s.left),y:e.clientY-(r.top-s.top)}}
-   DRAG=1;LAST='ew';try{ewp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
- ewp.addEventListener('pointermove',e=>{if(dg){POS={x:e.clientX-dg.x,y:e.clientY-dg.y};placeEW()}});
- const up=()=>{if(!dg)return;dg=null;DRAG=0;if(POS){POS={x:ewp.offsetLeft,y:ewp.offsetTop};try{localStorage.setItem('pos_ew',JSON.stringify(POS))}catch(x){}}place()};
- ewp.addEventListener('pointerup',up);ewp.addEventListener('pointercancel',up)}
+   const r=cutp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId}});
+ cutp.addEventListener('pointermove',e=>{
+   if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){dg={x:st.ox,y:st.oy};DRAG=1;LAST='cut';try{cutp.setPointerCapture(st.id)}catch(x){}}
+   if(dg){POSC={x:e.clientX-dg.x,y:e.clientY-dg.y};placeCut()}});
+ const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;try{localStorage.setItem('pos_cut',JSON.stringify(POSC))}catch(x){}place()};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>cutp.addEventListener(ev,up))}
+{let dg=null,st=null;
+ ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;
+   const r=ewp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId}});
+ ewp.addEventListener('pointermove',e=>{
+   if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){dg={x:st.ox,y:st.oy};DRAG=1;LAST='ew';try{ewp.setPointerCapture(st.id)}catch(x){}}
+   if(dg){POS={x:e.clientX-dg.x,y:e.clientY-dg.y};placeEW()}});
+ const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;if(POS){POS={x:ewp.offsetLeft,y:ewp.offsetTop};try{localStorage.setItem('pos_ew',JSON.stringify(POS))}catch(x){}}place()};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>ewp.addEventListener(ev,up))}
 ['pointerdown','mousedown','touchstart'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});
 
 /* ----- drawings ----- */
@@ -885,6 +887,6 @@ setInterval(()=>{                                 /* symbol, exchange, timeframe
 setInterval(()=>{
   if(CUT==null&&cutp.classList.contains('open')&&!pick&&!pick0)cutUI();
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key())closeEW();
-  if(ewp.classList.contains('open')||cutp.classList.contains('open'))place();
+  if(ewp.classList.contains('open')||cutp.classList.contains('open')){const g=[ewp.offsetHeight,cutp.offsetHeight,mb.offsetTop,mb.offsetHeight,$('#stack').clientWidth].join();if(g!==PSIG){PSIG=g;place()}}
 },800);
 })();
