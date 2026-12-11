@@ -110,7 +110,7 @@ function project(c,pre,bars){
   if(c.kind==='impulse'){
     const k=Q.length-1;
     if(k===3){
-      const T=[1.618,2.618,4.236].map(r=>({r,x:v[2]+r*L1})),pr=first(T,t=>t.x>cur+.02*L1)||T[2];   /* tests: price ran 2+ ATR past the old 1.0 target too often, so wave 3 aims at 1.618 or more */
+      const T=[1,1.618,2.618,4.236].map(r=>({r,x:v[2]+r*L1})),pr=first(T,t=>t.x>cur+.02*L1)||T[3];
       push(pr.x,pr.r+'×W1');T.filter(t=>t!==pr&&t.x>cur).slice(0,2).forEach(t=>push(t.x,t.r+'×W1',1));
       const top=pr.x,len=top-v[2],w4=[.382,.236].map(r=>({r,x:top-r*len})).find(t=>t.x>v[1]);
       if(w4)push(w4.x,w4.r+' W3 pullback');
@@ -338,8 +338,12 @@ function runMulti(bars,o){
   all.sort((x,y)=>key(y)-key(x));
   const counts=all.slice(0,3),tr=trendDir(bars),hn=o.htf&&o.htf.score>=62?o.htf.next||0:0;
   const iv=bars[bars.length-1].t-bars[bars.length-2].t;
-  if(iv<=36e5)counts.forEach(c=>{if(c.kind==='impulse'&&c.phase==='5'){c.next.legs=[];c.next.alts=[];c.next.zone=null;c.next.curDir=0;c.next.off=true}});   /* wave 5 targets on 1h and lower: tests showed no edge (below luck), so no target */
-  counts.forEach(c=>{c.vote=vote(c,counts,tr,hn);c.trend=tr});
+  const off=(c,why)=>{c.next.legs=[];c.next.alts=[];c.next.zone=null;c.next.curDir=0;c.next.off=why};
+  counts.forEach(c=>{if(c.kind==='impulse'&&c.phase==='5'&&iv<=36e5)off(c,'wave 5 targets are not used on 1h and lower (no edge in tests)');   /* tests: below luck */
+    else if(c.kind!=='impulse'&&c.phase==='B')off(c,'wave B targets are not used (below luck in tests)')});
+  /* direction signal only where tests beat luck more than once: impulse wave 3 on 4h, impulse wave 5 on 4h and 1d */
+  const edge=c=>c.kind==='impulse'&&((c.phase==='3'&&iv===144e5)||(c.phase==='5'&&(iv===144e5||iv===864e5)));
+  counts.forEach(c=>{c.edge=edge(c);c.vote=c.edge?vote(c,counts,tr,hn):{d:0,yes:0,no:0,total:0,label:'none',ok:[],miss:['no edge in tests for this pattern']};c.trend=tr});
   return{counts,why:''};
 }
 
@@ -525,7 +529,7 @@ const farTxt=(c,n)=>`No realistic target: the usual level (${wl(c,n.far.l)} at $
 function voteRow(c){                              /* direction is only called when trend, bigger chart and the other counts agree */
   const v=c.vote,K=CAL(),b=K&&K.by&&K.by[c.kind+'-'+c.phase];let out;
   const a=v&&v.d?(v.d>0?'▲':'▼'):'';
-  if(!v||!v.d)out='<b class="fit w">No direction call</b>: no level ahead of price';
+  if(!v||!v.d)out='<b class="fit w">No direction call</b>: '+(v&&v.miss&&v.miss[0]||'no level ahead of price');
   else if(v.label==='confirmed')out=`<b class="fit g">Trend agrees ${a}</b>: ${v.ok.join(', ')}`;
   else if(v.label==='lean')out=`<b class="fit a">Leaning ${a}</b> (${v.yes} of ${v.total} checks agree): ${v.miss.join(', ')}`;
   else out=`<b class="fit w">No direction call</b>: ${v.miss.join(', ')}`;
@@ -542,7 +546,7 @@ function panelDetail(){
   let r2='';const lk0=likeRng(c);
   if(EW.next){const n=c.next;
     const AL=actLegs(c),cu=BARS[BARS.length-1].c,nh=legHits(c).length,parts=AL.map((g,j)=>`<b>${g.p>(j?AL[j-1].p:cu)?'▲':'▼'} ${wl(c,g.l)} ${rngT(tRng(g.p))}</b>`);
-    r2=`<div class="r2">${parts.length?(nh?'Reached ✓ · ':'')+'Next: '+parts.join(' → '):n.off?'No target: wave 5 targets are not used on 1h and lower (no edge in tests)':nh?'Target reached, no further target':n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
+    r2=`<div class="r2">${parts.length?(nh?'Reached ✓ · ':'')+'Next: '+parts.join(' → '):n.off?'No target: '+n.off:nh?'Target reached, no further target':n.far?farTxt(c,n):'No standard target ahead of price'}${n.alts.length?'<br>Alt: '+n.alts.map(g=>wl(c,g.l)+' '+pr(g.p)).join(' · '):''}${n.inv?`<br>Count invalid beyond <b>${pr(n.inv.p)}</b> (${wl(c,n.inv.l)})`:''}</div>${lvRow(c)}`}
   ewp.innerHTML=`<div class="r1"><b>${nm} ${arrow}</b><span>${ph} in progress</span><i>${EW.list.length>1&&EW.idx===0?'Best match · ':''}${sc} · <b class="fit ${c.score>=75?'g':c.score>=62?'a':'w'}">${c.score>=75?'Clean shape':c.score>=62?'Fair shape':'Loose shape'}</b> · ${Math.round(c.score)}</i>${unlikely(c)}${mx}</div>${r2}`+(c.draft?'<div class="r2" style="color:#f23645">Draft count: low confidence, not tested</div>':calRow(c))+(c.trunc?'<div class="r2">Wave 5 is truncated: it ends below wave 3</div>':'')+(c.loose?'<div class="r2" style="color:#f23645">Wave 0 is not the clear high/low before it: use with caution</div>':'')+`<div class="r2">${voteRow(c)}</div>`+(waveNote(c)?`<div class="r2">${waveNote(c)}</div>`:'')+(lk0?`<div class="r2"><b style="color:#2962ff">Likely range</b> (next 12 candles): <b>${pr(lk0.lo)} – ${pr(lk0.hi)}</b> · price stayed inside about half the time</div>`:'')+dirRow()+htfRow(c)+(EW.tOn?testBox():'')+
     `<div class="r3"><button data-a="next" class="${EW.next?'on':''}">Next move</button>${EW.list.length>1?`<button data-a="alt" title="Next best count">Alt ${EW.idx+1}/${EW.list.length}</button>`:''}<button data-a="s0" class="${pick0?'on':''}" title="Tap a candle to use it as wave 0">Set 0</button><button data-a="etest" class="${EW.tOn?'on':''}" title="Check on real past prices whether the direction is right">Test</button><button data-a="det" title="Back to the simple view">Simple</button><span class="sp"></span><button class="x" data-a="x" title="Remove count">✕</button></div>`;
   ewp.classList.add('open');place();
@@ -673,7 +677,7 @@ function panelClean(c){
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
   if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
     return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
-  else rows=`<div class="big">${n.off?'No target on this timeframe':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
+  else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
     fl=`<div class="tl"><h6>Fails ${dr}</h6><div class="big ${close?'cw':''}">${pr(n.inv.p)}</div><div class="sm ${close?'cw':''}">${pcn?pcn+' in '+hz:''}${close?(pcn?' · ':'')+'too close':''}</div></div>`}
