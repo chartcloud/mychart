@@ -23,7 +23,7 @@ function pbar(){
 }
 {let pd=null;const pb=$('#pbar');
  pb.addEventListener('pointerdown',e=>{const g=e.target.closest('.pgrip');if(!g)return;const r=pb.getBoundingClientRect(),m=$('#mainBox').getBoundingClientRect();pd={dx:e.clientX-r.left,dy:e.clientY-r.top,mx:m.left,my:m.top};try{g.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
- pb.addEventListener('pointermove',e=>{if(!pd)return;PB.x=e.clientX-pd.mx-pd.dx;PB.y=e.clientY-pd.my-pd.dy;pbPos()});
+ let pfr=0,pe0=null;pb.addEventListener('pointermove',e=>{if(!pd)return;pe0=e;if(!pfr)pfr=requestAnimationFrame(()=>{pfr=0;if(!pd||!pe0)return;PB.x=pe0.clientX-pd.mx-pd.dx;PB.y=pe0.clientY-pd.my-pd.dy;pbPos()})});
  const pe=()=>{if(pd){pd=null;pbSave()}};pb.addEventListener('pointerup',pe);pb.addEventListener('pointercancel',pe);
  pb.addEventListener('click',e=>{if(e.target.closest('[data-min]')){PB.min=!PB.min;pbSave();pbar()}})}
 $('#pbar').addEventListener('click',e=>{

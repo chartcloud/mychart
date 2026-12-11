@@ -64,7 +64,7 @@ function fibDlg(d){
   g('f_min').onclick=()=>setMin(!_fmin);
   {let dg=null;const h=m.querySelector('.fh');
    h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=m.getBoundingClientRect(),b=mb.getBoundingClientRect();dg={dx:e.clientX-r.left,dy:e.clientY-r.top,bx:b.left,by:b.top};try{h.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-   h.addEventListener('pointermove',e=>{if(dg)place(e.clientX-dg.bx-dg.dx,e.clientY-dg.by-dg.dy)});
+   let fr=0,fe=null;h.addEventListener('pointermove',e=>{if(!dg)return;fe=e;if(!fr)fr=requestAnimationFrame(()=>{fr=0;if(dg&&fe)place(fe.clientX-dg.bx-dg.dx,fe.clientY-dg.by-dg.dy)})});
    const up=()=>{dg=null};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
   const read=()=>{const o=JSON.parse(JSON.stringify(f));o.tl=g('f_tl').checked;o.tc=g('f_tc').value;o.ls=g('f_ls').value;o.lw=+g('f_lw').value;o.ext=g('f_ext').value;
     o.one=g('f_one').checked;o.bg=g('f_bg').checked;o.bga=+g('f_bga').value;o.rev=g('f_rev').checked;o.pr=g('f_pr').checked;o.pc=g('f_pc').value==='pct';
@@ -199,7 +199,9 @@ function render(d,live){
   if(live||d===SEL||d===HOV)P.forEach(p=>{cx.beginPath();cx.arc(p.x,p.y,d===SEL||live?4.5:3.5,0,7);cx.fillStyle=BGC();cx.fill();cx.lineWidth=1.5;cx.strokeStyle=d.c;cx.stroke()});
 }
 let NEED=1,SIG='',PD=false,_bg='',_bgT=0;const BGC=()=>{const n=performance.now();if(n-_bgT>500){_bg=getComputedStyle(document.documentElement).getPropertyValue('--bg');_bgT=n}return _bg};
-['pointermove','pointerdown','pointerup','wheel','keydown','touchmove'].forEach(ev=>addEventListener(ev,()=>{if((DR.length||tmp||SEL)&&(!PD||drag))NEED=1},true));
+['pointermove','pointerdown','pointerup','wheel','keydown','touchmove'].forEach(ev=>addEventListener(ev,e=>{
+  if(ev==='pointermove'||ev==='touchmove'){if(window.PDRAG)return;const t=e.target;if(t&&t.closest&&t.closest('#ewp,#cutp,#pbar,#fibdlg,#pp,#drawer,#fly,#wl'))return}   /* moving a panel never needs the chart drawings painted again */
+  if((DR.length||tmp||SEL)&&(!PD||drag))NEED=1},true));
 const XM=m=>CH.forEach(c=>c.applyOptions({crosshair:{mode:m}}));
 const LBS=()=>[plotS,...upS,...dnS,cHi,cLo,cLine,rsiS];
 function dragLabels(h){const lab=CFG.labels&&!S.nt;LBS().forEach(x=>x.applyOptions({lastValueVisible:h?false:(x===rsiS?true:(x===cHi||x===cLo||x===cLine)?!S.nt:lab)}))}
