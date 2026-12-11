@@ -515,9 +515,9 @@ function nextDr(c){
   }
   if(AL.length&&!F){
     const lb=[''],p=hits.length?[{t:BARS[n0].t,p:cur0}]:[{t:last.t,p:last.p}];let at=n0+Math.max(2,Math.round(n.md*.5));
-    AL.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(LP?(j?(LP.unl?'Second · '+pt(LP.p[1])+' (if Target fails)':'Then · '+pt(LP.p[1])+' (after Target)'):'Target · '+pt(LP.p[0])+(LP.unl?'':' · likely first')):j?'Then':'Target');at+=n.md});
+    AL.forEach((g,j)=>{p.push({t:lToT(at),p:g.p});lb.push(LP?(j?(LP.unl?'Second ':'Then ')+pt(LP.p[1]):'Target '+pt(LP.p[0])):j?'Then':'Target');at+=n.md});
     o.push(Object.assign(newD('ew2',p),{c:(up?'#089981':'#f23645')+(LP&&LP.unl?'59':''),w:2,ds:1,au:'ewn',lb}));
-    if(LP&&LP.unl)o.push(Object.assign(newD('text',[{t:lToT(n0+Math.max(2,Math.round(n.md*.5))-2),p:(cur0+AL[0].p)/2}]),{c:'#f23645',s:'⚠ Far first target · reaching it is unlikely (under '+UNLIKELY+'%)',au:'ewn'}));
+    if(LP&&LP.unl)o.push(Object.assign(newD('text',[{t:lToT(n0+Math.max(2,Math.round(n.md*.5))-2),p:(cur0+AL[0].p)/2}]),{c:'#f23645',s:'⚠ Far target',au:'ewn'}));
   }
   if(n.inv){
     const t0=c.pts[0].t;
