@@ -428,6 +428,24 @@ function apart(){                                    /* the Elliott and Cut pane
   else if(fix.t-g-h>=lo)me.style.top=(fix.t-g-h)+'px'}
 /* smooth drag: sizes are measured once when the drag starts, the panel moves with a GPU transform (no layout),
    at most once per frame; left/top and the saved spot are written only when the finger lifts */
+/* drag meter: measures a panel drag (frame time, input rate, and which script was slow) and shows the result once, so the cause is read, not guessed */
+const DM={on:true,r:null};try{DM.on=localStorage.getItem('dragDiag')!=='0'}catch(e){}
+function dmStart(who){
+  if(!DM.on)return;const r={who,t0:performance.now(),mv:0,fr:[],last:0,loaf:[],lt:[],ob:[],raf:0};DM.r=r;
+  const tick=t=>{if(DM.r!==r)return;if(r.last)r.fr.push(t-r.last);r.last=t;r.raf=requestAnimationFrame(tick)};r.raf=requestAnimationFrame(tick);
+  try{const o=new PerformanceObserver(l=>l.getEntries().forEach(e=>r.loaf.push(e)));o.observe({type:'long-animation-frame',buffered:false});r.ob.push(o)}catch(e){}
+  try{const o=new PerformanceObserver(l=>l.getEntries().forEach(e=>r.lt.push(e)));o.observe({type:'longtask',buffered:false});r.ob.push(o)}catch(e){}}
+const dmMove=()=>{if(DM.r)DM.r.mv++};
+function dmEnd(){
+  const r=DM.r;if(!r)return;DM.r=null;cancelAnimationFrame(r.raf);r.ob.forEach(o=>{try{o.disconnect()}catch(e){}});
+  const T=performance.now()-r.t0;if(T<700||r.fr.length<8)return;
+  const f=r.fr.slice().sort((a,b)=>a-b),avg=T/(r.fr.length+1),p95=f[Math.floor(f.length*.95)],mx=f[f.length-1];
+  if(p95<24&&avg<20)return;                         /* smooth enough: say nothing */
+  const A={};r.loaf.forEach(e=>(e.scripts||[]).forEach(x=>{const k=(x.sourceURL||'').split('/').pop().split('?')[0]+' '+(x.sourceFunctionName||x.invoker||x.invokerType||'?');A[k]=(A[k]||0)+x.duration}));
+  const top=Object.entries(A).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]+' '+Math.round(x[1])+'ms');
+  const lines=['Drag '+r.who+': '+Math.round(1000*r.fr.length/T)+' fps, frame avg '+Math.round(avg)+'ms, worst '+Math.round(mx)+'ms','finger moves/s: '+Math.round(1000*r.mv/T)+' · slow frames: '+r.loaf.length+' · long tasks: '+r.lt.length].concat(top.length?['slowest code:'].concat(top):[r.loaf.length||r.lt.length?'(this browser gives no script names)':'no slow script found: the page itself is not busy']);
+  const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;background:#111;color:#fff;font:12px/1.4 monospace;padding:10px 12px;border-radius:10px;white-space:pre-wrap;opacity:.95';
+  d.textContent=lines.join('\n')+'\n(tap to close · turn off: localStorage dragDiag=0)';d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),30000);console.log(lines.join(' | '),r.loaf)}
 function mkDrag(el,grip,who,getPos,setPos,key,placeFn){
  let dg=null,st=null,raf=0,nx=0,ny=0,B=null;
  const frame=()=>{raf=0;if(dg)el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'};
@@ -437,10 +455,10 @@ function mkDrag(el,grip,who,getPos,setPos,key,placeFn){
    if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){
      dg={x:st.ox,y:st.oy};DRAG=1;LAST=who;try{el.setPointerCapture(st.id)}catch(x){}
      const lo=mb.offsetTop;B={w:$('#stack').clientWidth-el.offsetWidth,lo:lo,hi:lo+mb.offsetHeight-el.offsetHeight};   /* measured once */
-     el.classList.add('drg');document.documentElement.classList.add('pdrag');window.PDRAG=1;el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
-   if(dg){nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));
+     el.classList.add('drg');document.documentElement.classList.add('pdrag');window.PDRAG=1;dmStart(who);el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
+   if(dg){dmMove();nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));
      if(!raf)raf=requestAnimationFrame(frame)}});
- const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;if(raf){cancelAnimationFrame(raf);raf=0}
+ const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;dmEnd();if(raf){cancelAnimationFrame(raf);raf=0}
    setPos({x:nx,y:ny});el.classList.remove('drg');document.documentElement.classList.remove('pdrag');window.PDRAG=0;el.style.willChange='';try{localStorage.setItem(key,JSON.stringify(getPos()))}catch(x){}placeFn();place()};
  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))}
 mkDrag(cutp,'.dgh','cut',()=>POSC,v=>{POSC=v},'pos_cut',placeCut);
