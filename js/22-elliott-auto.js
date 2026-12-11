@@ -421,22 +421,25 @@ function apart(){                                    /* the Elliott and Cut pane
   const lo=mb.offsetTop,hi=mb.offsetTop+mb.offsetHeight,g=6,mvE=LAST!=='ew',fix=mvE?a:b,mov=mvE?b:a,me=mvE?ewp:cutp,h=mov.b-mov.t;
   if(fix.b+g+h<=hi)me.style.top=(fix.b+g)+'px';
   else if(fix.t-g-h>=lo)me.style.top=(fix.t-g-h)+'px'}
-{let dg=null,st=null;                                /* a drag starts only after the finger moves a little: a plain tap on the header is left alone */
- cutp.addEventListener('pointerdown',e=>{if(!e.target.closest('.dgh')||e.target.closest('button'))return;
-   const r=cutp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId}});
- cutp.addEventListener('pointermove',e=>{
-   if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){dg={x:st.ox,y:st.oy};DRAG=1;LAST='cut';try{cutp.setPointerCapture(st.id)}catch(x){}}
-   if(dg){POSC={x:e.clientX-dg.x,y:e.clientY-dg.y};placeCut()}});
- const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;try{localStorage.setItem('pos_cut',JSON.stringify(POSC))}catch(x){}place()};
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>cutp.addEventListener(ev,up))}
-{let dg=null,st=null;
- ewp.addEventListener('pointerdown',e=>{if(!e.target.closest('.r1')||e.target.closest('button'))return;
-   const r=ewp.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId}});
- ewp.addEventListener('pointermove',e=>{
-   if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){dg={x:st.ox,y:st.oy};DRAG=1;LAST='ew';try{ewp.setPointerCapture(st.id)}catch(x){}}
-   if(dg){POS={x:e.clientX-dg.x,y:e.clientY-dg.y};placeEW()}});
- const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;if(POS){POS={x:ewp.offsetLeft,y:ewp.offsetTop};try{localStorage.setItem('pos_ew',JSON.stringify(POS))}catch(x){}}place()};
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>ewp.addEventListener(ev,up))}
+/* smooth drag: sizes are measured once when the drag starts, the panel moves with a GPU transform (no layout),
+   at most once per frame; left/top and the saved spot are written only when the finger lifts */
+function mkDrag(el,grip,who,getPos,setPos,key,placeFn){
+ let dg=null,st=null,raf=0,nx=0,ny=0,B=null;
+ const frame=()=>{raf=0;if(dg)el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'};
+ el.addEventListener('pointerdown',e=>{if(!e.target.closest(grip)||e.target.closest('button'))return;
+   const r=el.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId}});
+ el.addEventListener('pointermove',e=>{
+   if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){
+     dg={x:st.ox,y:st.oy};DRAG=1;LAST=who;try{el.setPointerCapture(st.id)}catch(x){}
+     const lo=mb.offsetTop;B={w:$('#stack').clientWidth-el.offsetWidth,lo:lo,hi:lo+mb.offsetHeight-el.offsetHeight};   /* measured once */
+     el.style.willChange='transform';el.style.left='0px';el.style.top='0px'}
+   if(dg){nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));
+     if(!raf)raf=requestAnimationFrame(frame)}});
+ const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;if(raf){cancelAnimationFrame(raf);raf=0}
+   setPos({x:nx,y:ny});el.style.willChange='';try{localStorage.setItem(key,JSON.stringify(getPos()))}catch(x){}placeFn();place()};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))}
+mkDrag(cutp,'.dgh','cut',()=>POSC,v=>{POSC=v},'pos_cut',placeCut);
+mkDrag(ewp,'.r1','ew',()=>POS,v=>{POS=v},'pos_ew',placeEW);
 ['pointerdown','mousedown','touchstart'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});
 
 /* ----- drawings ----- */
@@ -686,7 +689,7 @@ function panelClean(c){
 function closeEW(){EW.list=[];EW.next=false;ewp.classList.remove('open')}
 ewp.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='x'){if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
+  if(a==='x'){REEW=0;if(DR.some(isAuto)){snap();clearDr();saveDR();NEED=1}closeEW()}
   else if(a==='next'){EW.next=!EW.next;paint()}
   else if(a==='det'){EW.det=!EW.det;panel()}
   else if(a==='etest'){EW.tOn=!EW.tOn;if(EW.tOn&&!EW.T.w&&!EW.T.res)startT();panel()}
@@ -734,8 +737,8 @@ addEventListener('pointerup',e=>{
 /* ----- cut: hide every candle after the chosen one ----- */
 let pick=false,pick0=false;
 const HZ=48,LOGK='cutLog_v1';
-let FC={k:'',v:[]},MENU=false,PLAY=null,WB=null;
-let PATV=false,CFOLD=false,CAUTO=true;try{CAUTO=localStorage.getItem('cutAuto')!=='0'}catch(e){}try{CFOLD=localStorage.getItem('cutFold')==='1'}catch(e){}
+let FC={k:'',v:[]},MENU=false,PLAY=null,WB=null,REEW=0,RECNT=null;
+let PATV=false,CFOLD=false,CAUTO=false;try{CAUTO=localStorage.getItem('cutAuto2')==='1'}catch(e){}try{CFOLD=localStorage.getItem('cutFold')==='1'}catch(e){}
 const full=()=>{const k=BASE.length+'|'+S.ex+'|'+S.sym+'|'+S.tf;if(FC.k!==k)FC={k,v:TFD.agg?agg(BASE,TFD.ms,TFD.w):BASE.slice()};return FC.v};
 const tAt=(F,i)=>i<F.length-1?F[i+1].t-1:F[i].t+IV-1;
 const fdt=t=>new Date(t).toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:IV<864e5?'2-digit':undefined,minute:IV<864e5?'2-digit':undefined});
@@ -743,7 +746,7 @@ const sdt=t=>new Date(t).toLocaleDateString([], {month:'short',day:'numeric'});
 const SV=d=>`<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC={bk:'M17 6l-8 8 8 8',fw:'M11 6l8 8-8 8',pl:'M9 6l12 8-12 8z',ps:'M10 6v16M18 6v16',dt:'M6 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4M14 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4M22 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4',x:'M8 8l12 12M20 8L8 20',up:'M7 17l7-7 7 7',dn:'M7 11l7 7 7-7'};
 (()=>{const st=document.createElement('style');st.textContent=
-'#cutp.cutx{flex-wrap:nowrap;align-items:center;white-space:nowrap;gap:5px;padding:4px 8px;width:min(620px,calc(100% - 16px))}#cutp.cutx button{height:28px;padding:0 8px}#cutp.cutx button.ib{width:28px;padding:0}#cutp.cutx>*{min-width:0}#cutp.cutx.min{width:auto}#cutp.min .xx{display:none}'+
+'#cutp.cutx{flex-wrap:nowrap;align-items:center;white-space:nowrap;gap:5px;padding:4px 8px;width:min(620px,calc(100% - 16px))}#cutp.cutx button{height:28px;padding:0 8px}#cutp.cutx button.ib{width:28px;padding:0}#cutp.cutx button[data-a=bk],#cutp.cutx button[data-a=fw],#cutp.cutx button[data-a=pl]{width:40px;height:34px}#cutp.cutx>*{min-width:0}#cutp.cutx.min{width:auto}#cutp.min .xx{display:none}'+
 '#cutp .dgh{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#cutp .gr{color:var(--mut)}#cutp .cd{font-weight:600;font-size:13px;white-space:nowrap}'+
 '#cutp input[type=range]{flex:1 1 80px;min-width:50px;margin:0;accent-color:var(--acc)}'+
 '#cutp button.ib{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}#cutp button svg{width:16px;height:16px}#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}'+
@@ -804,17 +807,29 @@ function cutUI(){
      (MENU?menuHTML(ri.sb,ri.tx):'');
     cutp.classList.add('open')}
   else cutp.classList.remove('open');
-  place();
+  place();ghostUpd();
 }
+let GH=null,GK='';
+function ghostUpd(){                               /* the hidden candles, drawn faint, so you can see what came next */
+  try{let d=[];
+    if(CUT!=null&&BARS.length&&typeof IDX!=='undefined'){
+      const u=IDX.has(Math.floor(BARS[0].t/1000))?1000:IDX.has(BARS[0].t)?1:0;
+      if(u){const F=full(),j=BARS.length-1,end=Math.min(F.length,j+1501);
+        for(let i=j+1;i<end;i++){const b=F[i];d.push({time:u===1?b.t:Math.floor(b.t/1000),open:b.o,high:b.h,low:b.l,close:b.c})}}}
+    const k=d.length?d.length+'|'+d[0].time+'|'+d[d.length-1].time:'';
+    if(!GH&&!d.length)return;if(k===GK)return;GK=k;
+    if(!GH)GH=chart.addCandlestickSeries({upColor:'rgba(8,153,129,.28)',downColor:'rgba(242,54,69,.28)',borderUpColor:'rgba(8,153,129,.45)',borderDownColor:'rgba(242,54,69,.45)',wickUpColor:'rgba(8,153,129,.45)',wickDownColor:'rgba(242,54,69,.45)',priceLineVisible:false,lastValueVisible:false,autoscaleInfoProvider:()=>null});
+    GH.setData(d)}catch(e){console.error('ghost',e)}}
 function moveCut(t,keep){
   const vr=chart.timeScale().getVisibleLogicalRange(),w=vr?vr.to-vr.from:182;
   pick=false;CUT=t;CUTK=S.ex+'|'+S.sym;
-  if(!keep){if(DR.some(isAuto)){snap();clearDr();saveDR()}closeEW()}
+  if(!keep){const was=ewp.classList.contains('open');if(DR.some(isAuto)){snap();clearDr();saveDR()}closeEW();if(was&&t!=null)REEW=1}
   rebuild(false);
   const n=BARS.length;if(t!=null&&n)chart.timeScale().setVisibleLogicalRange({from:n-1+12-w,to:n-1+12});
   NEED=1;
   if(keep&&EW.list.length){const c=EW.list[EW.idx];clearDr();DR=DR.concat(countDr(c));if(EW.next)DR=DR.concat(nextDr(c));saveDR();NEED=1;panel()}   /* same count, more candles */
   cutUI();
+  if(REEW&&!keep&&t!=null){clearTimeout(RECNT);RECNT=setTimeout(()=>{if(!REEW)return;REEW=0;if(CUT!=null&&!RUN&&!WB)countEW(null)},250)}   /* the Elliott panel was open: count again at the new cut by itself */
 }
 function setCut(t){stopPlay();RUN=null;WB=null;moveCut(t,false)}
 function step(d){const F=full(),j=BARS.length-1,lo=Math.max(0,Math.min(120,F.length-2)),i=Math.max(lo,Math.min(F.length-1,j+d));if(i===j)return false;moveCut(tAt(F,i),!!RUN);return true}
@@ -854,32 +869,41 @@ $('#cut').onclick=()=>{if(CUT!=null){setCut(null);return}if(tool)setTool(null);p
 cutp.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='r'){setCut(null)}
-  else if(a==='bk'||a==='fw'){stopPlay();step(a==='fw'?1:-1)}
+  else if(a==='bk'||a==='fw'){}   /* handled on touch-down, see below */
   else if(a==='pl'){PLAY?stopPlay():startPlay()}
   else if(a==='cnt'){stopPlay();await startRun()}
   else if(a==='mn'){MENU=!MENU;cutUI()}
   else if(a==='pt'){PATV=!PATV;cutUI()}
-  else if(a==='au'){CAUTO=!CAUTO;try{localStorage.setItem('cutAuto',CAUTO?'1':'0')}catch(x){}cutUI()}
+  else if(a==='au'){CAUTO=!CAUTO;try{localStorage.setItem('cutAuto2',CAUTO?'1':'0')}catch(x){}cutUI()}
   else if(a==='fold'){CFOLD=!CFOLD;try{localStorage.setItem('cutFold',CFOLD?'1':'0')}catch(x){}cutUI()}
   else if(a==='wb'){MENU=false;walkBack()}
   else if(a==='csv'){exportCsv()}
   else if(a==='rs'){try{localStorage.removeItem(LOGK)}catch(x){}cutUI()}
   else{pick=false;pick0=false;cutUI();if(EW.list.length)panel()}
 });
+{let rt=null,rp=null;                              /* back / forward act the moment the finger lands, and repeat while it is held */
+ const stopRep=()=>{clearTimeout(rt);clearInterval(rp);rt=rp=null};
+ cutp.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-a="bk"],button[data-a="fw"]');if(!b)return;stopRep();stopPlay();const d=b.dataset.a==='fw'?1:-1;step(d);
+   rt=setTimeout(()=>{rp=setInterval(()=>{if(!step(d))stopRep()},110)},380)});
+ ['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,stopRep))}
 cutp.addEventListener('input',e=>{if(e.target.id==='cutr'){const F=full(),i=+e.target.value;if(F[i])e.target.closest('#cutp').querySelector('.cd').firstChild.textContent=fdt(F[i].t)}});
 cutp.addEventListener('change',e=>{
   if(e.target.id==='cutr'){const F=full(),i=+e.target.value;if(F[i])setCut(tAt(F,i))}
   else if(e.target.id==='cutd'&&e.target.value){const end=new Date(e.target.value+'T23:59:59').getTime(),F=full();let i=-1;for(let k=0;k<F.length;k++){if(F[k].t<=end)i=k;else break}if(i>=2){MENU=false;setCut(tAt(F,i))}}
 });
-chart.subscribeClick(p=>{
-  if(pick0){let j=null;if(p.logical!=null)j=Math.round(p.logical);else if(p.time!=null)j=IDX.get(p.time);
-    if(j==null||!BARS.length)return;j=Math.max(0,Math.min(BARS.length-5,j));pick0=false;cutUI();countEW(j);return}
-  if(!pick)return;let i=null;
-  if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);
-  if(i==null||!BARS.length)return;i=Math.max(0,Math.min(BARS.length-1,i));if(i<2)return;
-  setCut(i<BARS.length-1?BARS[i+1].t-1:BARS[i].t+IV-1);
-  if(CAUTO)setTimeout(async()=>{await startRun();if(RUN&&RUN.s&&RUN.s.lo!=null)startPlay(200)},0);   /* tap a candle: count, play forward and save the result by itself */
-});
+function pickAt(i){
+  if(i==null||!BARS.length)return;
+  if(pick0){const j=Math.max(0,Math.min(BARS.length-5,i));pick0=false;cutUI();countEW(j);return}
+  if(!pick)return;
+  const F=full();i=Math.max(0,Math.min(F.length-1,i));if(i<2)return;
+  setCut(tAt(F,i));
+  if(CAUTO)setTimeout(async()=>{await startRun();if(RUN&&RUN.s&&RUN.s.lo!=null)startPlay(200)},0);   /* only when Auto-run is switched on in the menu */
+}
+chart.subscribeClick(p=>{if(!(pick||pick0))return;let i=null;if(p.logical!=null)i=Math.round(p.logical);else if(p.time!=null)i=IDX.get(p.time);pickAt(i)});
+{let pt=null;                                      /* a finger tap while picking is read here too, so it never depends on the chart's own click */
+ mainBox.addEventListener('pointerdown',e=>{pt=(pick||pick0)&&e.isPrimary?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
+ mainBox.addEventListener('pointerup',e=>{const q=pt;pt=null;if(!q||!(pick||pick0))return;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>10||Date.now()-q.t>700)return;
+   const r=rel(e);if(!(r.x<W&&r.y<H))return;const l=chart.timeScale().coordinateToLogical(r.x);if(l!=null)pickAt(Math.round(l))},true)}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(pick||pick0)){pick=false;pick0=false;cutUI()}});
 setInterval(()=>{                                 /* symbol, exchange, timeframe or cut changed: the old count no longer fits, remove it at once */
   if(EW.list.length&&EW.key!==key()||ewp.classList.contains('open')&&!EW.list.length&&EW.key!==key()){if(DR.some(isAuto)){clearDr();NEED=1}closeEW()}
