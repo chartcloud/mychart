@@ -393,7 +393,7 @@ st.textContent='#ewp,#cutp{position:absolute;left:50%;transform:translateX(-50%)
  '#ewp .r2{color:var(--mut);font-size:12px}#ewp .r2 b{color:var(--txt);font-weight:600}#ewp .r3{display:flex;flex-wrap:wrap;gap:5px}'+
  '#ewp button,#cutp button{height:30px;padding:0 9px;border-radius:9px;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}'+
  '#ewp button:hover,#cutp button:hover{background:var(--hi)}#ewp button.on,#cutp button.on{background:var(--hi);color:var(--acc);border-color:var(--acc)}#ewp .r3 .sp{flex:1}#ewp button.x{width:28px;padding:0}#ewp .r1 i b.fit{color:var(--mut)}#ewp .r1 i b.fit.g{color:#089981}#ewp .r1 i b.fit.a{color:#e08a00}#ewp .r1 i b.fit.w{color:#f23645}#ewp .r2 b.fit{color:var(--mut)}#ewp .r2 b.fit.g{color:#089981}#ewp .r2 b.fit.a{color:#e08a00}#ewp .r2 b.fit.w{color:#f23645}';
-st.textContent+='#ewp.drg,#cutp.drg{box-shadow:none!important;transition:none!important;contain:layout paint;-webkit-user-select:none;user-select:none}#ewp.drg *,#cutp.drg *{pointer-events:none}';
+st.textContent+='#ewp .r1,#cutp .dgh{touch-action:none}#ewp.pdragging,#cutp.pdragging{box-shadow:none!important;transition:none!important;contain:layout paint;-webkit-user-select:none;user-select:none}#ewp.pdragging *,#cutp.pdragging *{pointer-events:none}';
 st.textContent+='#ewp.stale{opacity:.6;transition:opacity .15s}#ewp.stale button{pointer-events:none}';
 st.textContent+='#cutp .dgh{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#cutp .gr{padding:4px 2px}';
 document.head.appendChild(st);
@@ -449,17 +449,17 @@ function mkDrag(el,grip,who,getPos,setPos,key,placeFn){
  let dg=null,st=null,raf=0,nx=0,ny=0,B=null;
  const frame=()=>{raf=0;if(dg)el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'};
  el.addEventListener('pointerdown',e=>{if(!e.target.closest(grip)||e.target.closest('button'))return;
-   const r=el.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId}});
+   const r=el.getBoundingClientRect(),q=$('#stack').getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-(r.left-q.left),oy:e.clientY-(r.top-q.top),id:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch(x){}});
  el.addEventListener('pointermove',e=>{
    if(st&&!dg&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5){
      dg={x:st.ox,y:st.oy};DRAG=1;LAST=who;try{el.setPointerCapture(st.id)}catch(x){}
      const lo=mb.offsetTop;B={w:$('#stack').clientWidth-el.offsetWidth,lo:lo,hi:lo+mb.offsetHeight-el.offsetHeight};   /* measured once */
-     el.classList.add('drg');document.documentElement.classList.add('pdrag');window.PDRAG=1;dmStart(who);el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
+     el.classList.add('pdragging');document.documentElement.classList.add('pdrag');window.PDRAG=1;dmStart(who);el.style.willChange='transform';el.style.transition='none';el.style.left='0px';el.style.top='0px';nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));el.style.transform='translate3d('+nx+'px,'+ny+'px,0)'}
    if(dg){dmMove();nx=Math.max(0,Math.min(e.clientX-dg.x,B.w));ny=Math.max(B.lo,Math.min(e.clientY-dg.y,Math.max(B.lo,B.hi)));
      if(!raf)raf=requestAnimationFrame(frame)}});
  const up=()=>{st=null;if(!dg)return;dg=null;DRAG=0;dmEnd();if(raf){cancelAnimationFrame(raf);raf=0}
-   setPos({x:nx,y:ny});el.classList.remove('drg');document.documentElement.classList.remove('pdrag');window.PDRAG=0;el.style.willChange='';try{localStorage.setItem(key,JSON.stringify(getPos()))}catch(x){}placeFn();place()};
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up))}
+   setPos({x:nx,y:ny});el.classList.remove('pdragging');document.documentElement.classList.remove('pdrag');window.PDRAG=0;el.style.willChange='';try{localStorage.setItem(key,JSON.stringify(getPos()))}catch(x){}placeFn();place()};
+ ['pointerup','pointercancel'].forEach(ev=>el.addEventListener(ev,up));el.addEventListener('lostpointercapture',e=>{if(e.target===el)up()})}
 mkDrag(cutp,'.dgh','cut',()=>POSC,v=>{POSC=v},'pos_cut',placeCut);
 mkDrag(ewp,'.r1','ew',()=>POS,v=>{POS=v},'pos_ew',placeEW);
 ['pointerdown','mousedown','touchstart','pointermove','mousemove','touchmove'].forEach(ev=>{ewp.addEventListener(ev,e=>e.stopPropagation());cutp.addEventListener(ev,e=>e.stopPropagation())});   /* the chart never hears what happens on the panels */
