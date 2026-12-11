@@ -1,0 +1,77 @@
+Elliott outcome test · 2026-12-11
+Waits 48 candles after each count. Counts with a target: 9298 of 16438 tested moments (57%).
+hit = target range touched first · fail = "idea fails" level first · part = half way or more · stall = nothing · ran-past = of the hits, price went 2+ ATR beyond (target too small) · luck = same levels at random moments
+
+== ALL
+ALL                                n=9298  hit 58%  fail 8%  part 11%  stall 24%  ran-past 43%  luck 57% ±1
+avg best move for you 4.1 ATR · avg move against you 4.0 ATR · hits take 12 candles · fails take 21
+
+== Tuning part (first 70%) vs UNSEEN part (last 30%)
+UNSEEN 30%                         n=2636  hit 57%  fail 9%  part 10%  stall 24%  ran-past 43%  luck 57% ±2
+tuning 70%                         n=6662  hit 58%  fail 7%  part 11%  stall 24%  ran-past 43%  luck 57% ±1
+
+== By timeframe
+1d                                 n=3020  hit 59%  fail 7%  part 11%  stall 23%  ran-past 42%  luck 58% ±2
+1h                                 n=3130  hit 56%  fail 9%  part 11%  stall 24%  ran-past 42%  luck 56% ±2
+4h                                 n=3148  hit 57%  fail 7%  part 11%  stall 24%  ran-past 44%  luck 56% ±2
+
+== By direction
+down counts                        n=4542  hit 60%  fail 7%  part 11%  stall 22%  ran-past 38%  luck 58% ±1
+up counts                          n=4756  hit 56%  fail 8%  part 11%  stall 26%  ran-past 47%  luck 55% ±1
+
+== By score
+score high                         n=3159  hit 61%  fail 7%  part 11%  stall 22%  ran-past 43%  luck 59% ±2
+score low                          n=3089  hit 54%  fail 8%  part 12%  stall 25%  ran-past 44%  luck 53% ±2
+score mid                          n=3050  hit 57%  fail 8%  part 10%  stall 25%  ran-past 42%  luck 57% ±2
+
+== By higher timeframe
+higher tf agrees                   n=4379  hit 56%  fail 6%  part 11%  stall 26%  ran-past 39%  luck 56% ±1
+higher tf disagrees                n=1438  hit 58%  fail 11%  part 10%  stall 21%  ran-past 49%  luck 58% ±3
+higher tf none                     n=3481  hit 59%  fail 8%  part 11%  stall 22%  ran-past 44%  luck 57% ±2 ▲ above luck
+
+== By pattern (wave type - phase)
+abc-A                              n=683   hit 49%  fail 33%  part 9%  stall 9%  ran-past 41%  luck 50% ±4
+abc-B                              n=355   hit 81%  fail 3%  part 5%  stall 12%  ran-past 35%  luck 81% ±4
+abc-C                              n=627   hit 62%  fail 0%  part 12%  stall 25%  ran-past 45%  luck 62% ±4
+abc-X-wxy                          n=801   hit 77%  fail 1%  part 5%  stall 17%  ran-past 46%  luck 74% ±3
+abc-Y-wxy                          n=734   hit 52%  fail 1%  part 13%  stall 34%  ran-past 42%  luck 51% ±4
+impulse-3                          n=2865  hit 53%  fail 10%  part 13%  stall 24%  ran-past 48%  luck 50% ±2 ▲ above luck
+impulse-4                          n=2186  hit 59%  fail 4%  part 10%  stall 27%  ran-past 35%  luck 61% ±2 ▼ below luck
+impulse-5                          n=1047  hit 51%  fail 10%  part 14%  stall 25%  ran-past 48%  luck 48% ±3
+
+== WEAKEST (at least 30 tests, hit rate minus luck)
+pattern and timeframe: impulse-4 · n=836   hit 56%  fail 4%  part 10%  stall 31%  ran-past 39%  luck 60% ±3 ▼ below luck  (-5 pts)
+pattern and timeframe: impulse-4 · n=732   hit 60%  fail 4%  part 11%  stall 25%  ran-past 29%  luck 64% ±4  (-3 pts)
+pattern (wave type - phase): impul n=2186  hit 59%  fail 4%  part 10%  stall 27%  ran-past 35%  luck 61% ±2 ▼ below luck  (-3 pts)
+pattern and timeframe: abc-A · 1h  n=255   hit 47%  fail 38%  part 8%  stall 6%  ran-past 44%  luck 49% ±6  (-2 pts)
+pattern and timeframe: abc-B · 1h  n=111   hit 79%  fail 4%  part 4%  stall 14%  ran-past 36%  luck 81% ±8  (-2 pts)
+pattern and timeframe: abc-C · 1d  n=242   hit 62%  fail 0%  part 12%  stall 26%  ran-past 45%  luck 64% ±6  (-2 pts)
+pattern and timeframe: abc-B · 4h  n=111   hit 80%  fail 5%  part 5%  stall 10%  ran-past 38%  luck 81% ±7  (-1 pts)
+pattern (wave type - phase): abc-B n=355   hit 81%  fail 3%  part 5%  stall 12%  ran-past 35%  luck 81% ±4  (-1 pts)
+
+== STRONGEST
+pattern and timeframe: impulse-5 · n=353   hit 51%  fail 8%  part 14%  stall 27%  ran-past 53%  luck 44% ±5 ▲ above luck  (+7 pts)
+pattern and timeframe: abc-X-wxy · n=253   hit 79%  fail 0%  part 5%  stall 16%  ran-past 45%  luck 73% ±5 ▲ above luck  (+6 pts)
+pattern and timeframe: impulse-3 · n=867   hit 55%  fail 9%  part 12%  stall 24%  ran-past 47%  luck 50% ±3 ▲ above luck  (+5 pts)
+pattern and timeframe: abc-C · 1h  n=189   hit 67%  fail 1%  part 10%  stall 23%  ran-past 45%  luck 62% ±7  (+4 pts)
+pattern (wave type - phase): impul n=2865  hit 53%  fail 10%  part 13%  stall 24%  ran-past 48%  luck 50% ±2 ▲ above luck  (+3 pts)
+
+== PATTERNS THAT FAIL MOST OFTEN
+abc-A                              n=683   hit 49%  fail 33%  part 9%  stall 9%  ran-past 41%  luck 50% ±4
+impulse-5                          n=1047  hit 51%  fail 10%  part 14%  stall 25%  ran-past 48%  luck 48% ±3
+impulse-3                          n=2865  hit 53%  fail 10%  part 13%  stall 24%  ran-past 48%  luck 50% ±2 ▲ above luck
+impulse-4                          n=2186  hit 59%  fail 4%  part 10%  stall 27%  ran-past 35%  luck 61% ±2 ▼ below luck
+abc-B                              n=355   hit 81%  fail 3%  part 5%  stall 12%  ran-past 35%  luck 81% ±4
+
+== PATTERNS WHOSE TARGET IS OFTEN TOO SMALL (price runs 2+ ATR past it)
+impulse-5                          n=1047  hit 51%  fail 10%  part 14%  stall 25%  ran-past 48%  luck 48% ±3
+impulse-3                          n=2865  hit 53%  fail 10%  part 13%  stall 24%  ran-past 48%  luck 50% ±2 ▲ above luck
+abc-X-wxy                          n=801   hit 77%  fail 1%  part 5%  stall 17%  ran-past 46%  luck 74% ±3
+abc-C                              n=627   hit 62%  fail 0%  part 12%  stall 25%  ran-past 45%  luck 62% ±4
+abc-Y-wxy                          n=734   hit 52%  fail 1%  part 13%  stall 34%  ran-past 42%  luck 51% ±4
+
+== WHEN THE TOP COUNT FAILED, WAS THE 2ND / 3RD COUNT RIGHT? (looking back, so only a hint)
+2nd ranked count hit its target first in 31% of 313 failed cases (its own fail: 24%)
+3rd ranked count hit its target first in 34% of 150 failed cases (its own fail: 34%)
+
+A group under 30 tests is a hint, not proof. "above / below luck" means more than the error margin away from random levels.
