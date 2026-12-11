@@ -572,16 +572,19 @@ const lvT=p=>p==null||isNaN(p)?'no data':p<1?'under 1%':Math.round(p)+'%';
 /* realistic zone: how far (in ATR) price moved in the first 65% to 50% of past cases, learned on the first 70% of the data and checked on the unseen 30% (Lab test, all patterns together, 48 candles). p = % that reached it on the unseen part. Shown only where the tool has no target. Only timeframes that were tested. */
 const RZ={18e5:{lo:2.2,hi:3.2,p:63},36e5:{lo:1.4,hi:2.2,p:79},144e5:{lo:2,hi:2.8,p:63},864e5:{lo:1.8,hi:2.8,p:63}};
 let RPC={k:'',v:null};
-function rzProb(up,lo){                           /* live %: of past 12-candle windows on this chart, how many moved at least lo ATR in this direction (null if too little data, then the tested value is used) */
+function rzProbs(lo){                             /* live %: among past windows on this chart that look like NOW (same 12-candle momentum and same place in the 48-candle range), how many moved at least lo ATR up / down within 12 candles. Returns {u:{p,n},d:{p,n}} or null (then the tested value is used) */
   const n=BARS.length,h=12;if(n<h+150)return null;
-  const key=n+'|'+BARS[n-1].c+'|'+IV+'|'+up+'|'+lo;if(RPC.k===key)return RPC.v;
+  const key=n+'|'+BARS[n-1].c+'|'+IV+'|'+lo;if(RPC.k===key)return RPC.v;
   const A=[];let a=0;for(let i=0;i<n;i++){const b=BARS[i],q=i?BARS[i-1].c:b.c,t=Math.max(b.h-b.l,Math.abs(b.h-q),Math.abs(b.l-q));a=i<14?(a*i+t)/(i+1):(a*13+t)/14;A[i]=a}
-  let hit=0,tot=0;for(let i=Math.max(20,n-1500);i<n-h;i++){if(!(A[i]>0))continue;let m=up?-1e300:1e300;
-    for(let j=i+1;j<=i+h;j++){if(up){if(BARS[j].h>m)m=BARS[j].h}else if(BARS[j].l<m)m=BARS[j].l}
-    tot++;if((up?m-BARS[i].c:BARS[i].c-m)>=lo*A[i])hit++}
-  const v=tot>=100?Math.round(100*hit/tot):null;RPC={k:key,v};return v}
+  const st=i=>{let hi=-1e300,l=1e300;for(let j=i-47;j<=i;j++){if(BARS[j].h>hi)hi=BARS[j].h;if(BARS[j].l<l)l=BARS[j].l}return{m:(BARS[i].c-BARS[i-12].c)/A[i],r:hi>l?(BARS[i].c-l)/(hi-l):.5}};
+  const now=st(n-1),W=[];
+  for(let i=Math.max(60,n-1500);i<n-h;i++){if(!(A[i]>0))continue;let hi=-1e300,l=1e300;for(let j=i+1;j<=i+h;j++){if(BARS[j].h>hi)hi=BARS[j].h;if(BARS[j].l<l)l=BARS[j].l}
+    const s=st(i);W.push({m:s.m,r:s.r,u:hi-BARS[i].c>=lo*A[i]?1:0,d:BARS[i].c-l>=lo*A[i]?1:0})}
+  let v=null;for(const f of[1,1.5,2]){const M=W.filter(w=>Math.abs(w.m-now.m)<=1.5*f&&Math.abs(w.r-now.r)<=.2*f);
+    if(M.length>=150){v={u:{p:Math.round(100*M.reduce((x,w)=>x+w.u,0)/M.length),n:M.length},d:{p:Math.round(100*M.reduce((x,w)=>x+w.d,0)/M.length),n:M.length}};break}}
+  RPC={k:key,v};return v}
 function rzone(c){const z=LAB.rz[LTF[IV]]||RZ[IV],n=c&&c.next;if(!z||!n||!(n.off||n.far)||legHits(c).length)return null;const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;
-  const lp=c.pts&&c.pts.length?c.pts[c.pts.length-1].p:null,up=n.far&&n.far.p!=null?n.far.p>cur:lp!=null&&lp!==cur?cur>lp:c.dir>0,zs=[up,!up].map(u=>{const k=u?1:-1,x=cur+k*z.lo*a,y=cur+k*z.hi*a;return{up:u,lo:Math.min(x,y),hi:Math.max(x,y),p:rzProb(u,z.lo)??z.p}});return Object.assign({zs},zs[0])}
+  const P=rzProbs(z.lo),zs=[true,false].map(u=>{const k=u?1:-1,x=cur+k*z.lo*a,y=cur+k*z.hi*a,q=P&&(u?P.u:P.d);return{up:u,lo:Math.min(x,y),hi:Math.max(x,y),p:q?q.p:z.p,n:q?q.n:0}});return{zs}}
 /* reliability per timeframe: [cases, % direction right, % by chance, margin] for the next 12 candles, from the Lab tests on 59 coins (last run 2026-12-09). Only patterns with 30 or more cases; the rest use the built-in file. */
 const REL={18e5:{'abc-C':[34,47,51,17],'abc-X':[80,55,51,11],'abc-Y':[57,54,50,13],'impulse-3':[249,55,50,6],'impulse-4':[214,49,47,7]},
   36e5:{'abc-C':[77,47,49,11],'abc-X':[76,49,51,11],'abc-Y':[101,50,49,10],'impulse-3':[477,43,50,4],'impulse-4':[369,58,50,5]},
@@ -711,7 +714,7 @@ function panelClean(c){
   const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='',rzT=null;
   if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
     return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
-  else if(rzT=rzone(c))rows=rzT.zs.map(z=>`<div class="tr"><span><b>${z.up?'▲':'▼'}</b> ${pr(z.lo)} – ${pr(z.hi)}</span><em class="ewpc">${z.p}%</em></div>`).join('')+`<div class="sm ca"><b>⚠ Warning:</b> not a forecast, direction has no edge. % = chance price reaches that distance in ${EWE.lbl(IV*12)} (12 candles), either way</div>`;
+  else if(rzT=rzone(c))rows=rzT.zs.map(z=>`<div class="tr"><span><b>${z.up?'▲':'▼'}</b> ${pr(z.lo)} – ${pr(z.hi)}</span><em class="ewpc">${z.p}%</em></div>`).join('')+`<div class="sm ca"><b>⚠ Warning:</b> not a forecast, direction has no edge. % = chance price reaches that distance in ${EWE.lbl(IV*12)} (12 candles), from ${rzT.zs[0].n?rzT.zs[0].n+' similar past situations':'a fixed past test'}, either way</div>`;
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
