@@ -10,7 +10,7 @@ on:
         default: "1h 4h 1d"
       moments:
         description: "tests per coin and timeframe (more = slower, more reliable)"
-        default: "200"
+        default: "400"
       candles_to_wait:
         description: "how many candles to wait for the target or the fail level"
         default: "48"
@@ -43,7 +43,7 @@ jobs:
 
       - name: Run the outcome test
         run: |
-          MAX="${{ github.event.inputs.moments }}"; [ -z "$MAX" ] && MAX=200
+          MAX="${{ github.event.inputs.moments }}"; [ -z "$MAX" ] && MAX=400
           HZ="${{ github.event.inputs.candles_to_wait }}"; [ -z "$HZ" ] && HZ=48
           TFLIST=$(echo $TFS | tr ' ' ',')
           node tools/ew-outcomes.js --tf=$TFLIST --max=$MAX --hz=$HZ
