@@ -483,7 +483,7 @@ function tChance(c){                              /* % chance price reaches the 
 const unlikely=c=>{const p=tChance(c);return p!=null&&p<30?`<em class="tu">Target unlikely (${lvT(p)})</em>`:''};
 const mx='<button class="x mx" data-a="x" title="Remove count">✕</button>';
 function nextDr(c){
-  const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;if(!n.legs.length&&!n.inv)return o;
+  const n=c.next,o=[],last=c.pts[c.pts.length-1],n0=BARS.length-1;const rz=rzone(c);if(!n.legs.length&&!n.inv&&!rz)return o;
   const hits=legHits(c),AL=n.legs.slice(hits.length),cur0=BARS[n0].c,up=AL.length?AL[0].p>cur0:n.curDir>=0;
   hits.forEach((i,k)=>{const a=atr14(),p=n.legs[k].p;
     o.push(Object.assign(newD('box',[{t:lToT(i-2),p:p-a/2},{t:lToT(i+2),p:p+a/2}]),{c:'#787b86',w:1,fa:.08,au:'ewn'}));
@@ -514,6 +514,9 @@ function nextDr(c){
     if(!j&&!(ch==null||ch>=30))return;
     const r=tRng(g.p),at=n0+Math.max(2,Math.round(n.md*.5))+j*n.md,strong=!j&&(ch==null||ch>=50),col=g.p>(j?AL[j-1].p:cur0)?'#089981':'#f23645';
     if(r)o.push(Object.assign(newD('box',[{t:lToT(at-2),p:r.lo},{t:lToT(at+2),p:r.hi}]),{c:strong?col:col+'59',w:strong?2:1,fa:strong?.35:.1,au:'ewn'},strong?{tags:[r.lo,r.hi]}:{}))});
+  if(rz&&!AL.length){const at=n0+Math.max(2,Math.round((n.md||6)*.5)),col='#2962ff';
+    o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:(rz.lo+rz.hi)/2}]),{c:col,w:1,ds:1,au:'ewn',lb:['','Zone '+rz.p+'%']}));
+    o.push(Object.assign(newD('box',[{t:lToT(at-2),p:rz.lo},{t:lToT(at+2),p:rz.hi}]),{c:col,w:1,fa:.2,au:'ewn',tags:[rz.lo,rz.hi]}))}
   return o;
 }
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
@@ -557,6 +560,10 @@ function atr14(){const n=BARS.length;let a=0,c=0;for(let i=Math.max(1,n-14);i<n;
 function lvP(arr,ks,k){if(k<=0)return 100;if(k>ks[ks.length-1])return 0;if(k<=ks[0])return 100-(100-arr[0])*k/ks[0];let i=1;while(ks[i]<k)i++;const t=(k-ks[i-1])/(ks[i]-ks[i-1]);return arr[i-1]+(arr[i]-arr[i-1])*t}
 const lvT=p=>p==null||isNaN(p)?'no data':p<1?'under 1%':Math.round(p)+'%';
 /* target shown as a narrow range: target ± half an ATR, because price rarely hits one exact number */
+/* realistic zone: how far (in ATR) price moved in the first 65% to 50% of past cases, learned on the first 70% of the data and checked on the unseen 30% (Lab test, all patterns together, 48 candles). p = % that reached it on the unseen part. Shown only where the tool has no target. Only timeframes that were tested. */
+const RZ={18e5:{lo:2.2,hi:3.2,p:63},36e5:{lo:1.4,hi:2.2,p:79},144e5:{lo:2,hi:2.8,p:63},864e5:{lo:1.8,hi:2.8,p:63}};
+function rzone(c){const z=RZ[IV],n=c&&c.next;if(!z||!n||!(n.off||n.far)||legHits(c).length)return null;const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;
+  const up=n.far&&n.far.p!=null?n.far.p>cur:c.dir>0,s=up?1:-1,x=cur+s*z.lo*a,y=cur+s*z.hi*a;return{up,lo:Math.min(x,y),hi:Math.max(x,y),p:z.p}}
 function tRng(p){const a=atr14(),cur=BARS[BARS.length-1].c;if(!a)return null;const lo=p-a/2,hi=p+a/2,near=p>cur?lo:hi;return{lo,hi,k:Math.max(0,(near-cur)*(p>cur?1:-1))/a}}
 let LKC={k:'',v:null};
 function likeRng(c){                              /* half of past 12-candle windows on this chart stayed within k ATR of their start, both sides */
@@ -676,9 +683,10 @@ function panelClean(c){
   const wn=c.draft?['cw','Draft · low confidence']:c.score<62?['cw','Loose pattern']:c.loose?['cw','Unclear start']:dis?['ca','Options disagree']:null;
   const v=c.vote,tx=l=>(l||[]).slice(0,2).join(' · ');
   const tr=v&&v.d&&v.label==='confirmed'?`<b class="cg">Trend agrees ${v.d>0?'▲':'▼'}</b>${v.ok&&v.ok.length?' · '+tx(v.ok):''}`:v&&v.d&&v.label==='lean'?`<b class="ca">Leaning ${v.d>0?'▲':'▼'}</b> (${v.yes} of ${v.total})${v.miss&&v.miss.length?' · '+tx(v.miss):''}`:`<b class="cw">No direction call</b> · ${v&&v.miss&&v.miss.length?tx(v.miss):'no level ahead of price'}`;
-  const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='';
+  const g=actLegs(c).slice(0,2),nh=legHits(c).length,fast=isFast(c);let rows='',rzT=null;
   if(g.length)rows=g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'';
     return`<div class="tr"><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${r?rngT(r):pr(x.p)}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">% = chance in ${hz}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
+  else if(rzT=rzone(c))rows=`<div class="tr"><span><b class="${rzT.up?'cg':'cw'}">${rzT.up?'▲':'▼'}</b> ${pr(rzT.lo)} – ${pr(rzT.hi)}</span><em class="ewpc ${rzT.up?'cg':'cw'}">${rzT.p}%</em></div><div class="sm">% = reached in ${EWE.lbl(IV*48)}, past tests</div>`;
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
@@ -691,7 +699,7 @@ function panelClean(c){
     mo.push(lvRow(c),`<div class="r2"><a data-a="det" style="cursor:pointer;text-decoration:underline;opacity:.75">Technical view</a></div>`)}
   ewp.innerHTML=`<div class="r1"><b class="${up?'cg':'cw'}">${up?'Rising':'Falling'} ${up?'▲':'▼'}</b><span>${ph}</span><i><b class="wn ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${fitW(c.score)[0].split(' ')[0]}</b>${wn?`<b class="wn ${wn[0]}">${wn[1]}</b>`:''}</i><button class="x fold" data-a="fold" title="${EW.fold?'Expand':'Collapse'}">${EW.fold?'⌄':'⌃'}</button>${mx}</div>`+
    `<div class="r2">${tr}</div>`+
-   `<div class="gd"><div class="tl t1"><h6>${fast?'Fast trend: either way':'If the count is right'}</h6>${rows}</div>${fl}`+
+   `<div class="gd"><div class="tl t1"><h6>${rzT?'Realistic zone':fast?'Fast trend: either way':'If the count is right'}</h6>${rows}</div>${fl}`+
    `<div class="tl"><h6>Likely range</h6><div class="big">${lk?rngT(lk):'–'}</div><div class="sm">next ${hz}</div></div>`+
    `<div class="tl"><h6>Reliability</h6><div class="big ${rc}">${rw}</div><div class="sm">${rs}</div></div>`+
    `<div class="tl"><h6>Pattern score</h6><div class="big ${c.score>=75?'cg':c.score>=62?'ca':'cw'}">${Math.round(c.score)} / 100</div><div class="sm">shape fit</div></div></div>`+
