@@ -70,15 +70,15 @@ dialog{border:0;border-radius:22px;padding:18px;width:min(680px,94vw);background
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .sp{height:8px}
 
-#optDlg h3{margin:0 0 4px;font-size:20px;letter-spacing:-.3px;color:#fff}
-#optDlg .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
-#optDlg .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;padding:12px;border-radius:14px;background:var(--in);border:1px solid var(--line);font-size:13px;max-height:34vh;overflow:auto}
-#optDlg .keys code{font:700 13px ui-monospace,Menlo,Consolas,monospace;color:#fff;white-space:nowrap}
-#optDlg .keys span{color:var(--mut)}
-#optDlg textarea{min-height:120px}
-#optDlg .ex{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
-#optDlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-#optDlg .acts button{min-width:110px}
+.rr{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-top:10px;min-height:36px}
+.rr input{width:22px;height:22px}
+.lbr{display:grid;grid-template-columns:1fr 70px 46px 52px;gap:6px;align-items:center;min-height:50px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.lbr.hd{min-height:26px;cursor:default;border-top:0;font-size:11px;color:var(--mut);font-weight:800;letter-spacing:.05em}
+.lbr .n{min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbr .n small{display:block;color:var(--mut);font-weight:500;font-size:11px}
+.lbr b{font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
+.eq{width:100%;height:40px;display:block;margin:2px 0 4px}
+.best{font-size:14px;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -107,15 +107,13 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <div class="ch"><h2>Tests</h2>
     <div class="mini"><button class="s" id="btnAll">All</button><button class="s" id="btnNone">None</button><button class="s" id="btnCopyAll">Copy all</button></div>
   </div>
-  <div class="row" id="optRow" style="margin:0 0 8px;gap:8px;align-items:flex-end">
-    <div class="grow"><label class="f">Speed</label><select id="selSpd"><option value="0.3">Quick</option><option value="0.6">Normal</option><option value="1">Full</option></select></div>
-    <div class="grow"><label class="f">Distance (ATR)</label><input type="text" id="numDist" inputmode="decimal" value="2"></div>
-    <div class="grow"><label class="f">Candles ahead</label><input type="text" id="numHd" inputmode="numeric" value="12"></div>
-  </div>
   <div id="sum" class="sum"></div>
   <div class="row" id="tfRow" style="margin-top:6px;flex-wrap:wrap;gap:10px;align-items:center"><span class="f" style="margin:0">Run on:</span></div>
+  <label class="rr"><input type="checkbox" id="chkForce"> Re-run unchanged tests (otherwise saved results are reused instantly)</label>
   <div class="msg" id="runMsg"></div>
 </section>
+
+<section class="card" id="lbCard" style="display:none"><div class="ch"><h2>Leaderboard · unseen 30%</h2><div class="mini" id="lbSort"></div></div><div id="lbBest" class="best"></div><div id="lb"></div></section>
 
 <div id="list"></div>
 
@@ -123,8 +121,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 </main>
 
 <nav class="dock"><div class="in">
+  <button id="btnPaste" class="p" style="order:-3">Paste &amp; Run</button>
   <button id="btnAdd">+ Add</button>
-  <button id="btnOpt">+ Pro option</button>
   <button id="btnDelSel">Delete ticked</button>
   <button id="btnDelAll">Delete all mine</button>
   <button id="btnCopy">Copy checked</button>
@@ -132,24 +130,11 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <button class="p" id="btnRun">▶ Run</button>
 </div></nav>
 
-<dialog id="optDlg">
-  <h3>Add Pro option tests</h3>
-  <p class="sub">One line = one test. Separate several tests with a semicolon ( ; ). Each is added on top of the Pro rules.</p>
-  <div class="keys">
-    <code>d1:1</code><span>test on daily candles (made from 4h data)</span>
-    <code>br:70</code><span>buy only if over 70% of Main coins are above their 50 average</span>
-    <code>bu:24</code><span>and that share is higher than 24 candles ago</span>
-    <code>mv:1.5</code><span>market not more than 1.5 times as jumpy as normal</span>
-    <code>ag:300</code><span>trend not older than 300 candles</span>
-    <code>bx:40</code><span>sell open trades if the share falls under 40%</span>
-    <code>rs:90, rsp:20</code><span>only coins in the top 20% by 90-day gain</span>
-    <code>sq:20, sqx:4</code><span>only after a quiet range of 20 candles, at most 4 ATR tall</span>
-  </div>
-  <p class="sub" style="margin-bottom:6px">br, bu, mv, ag, bx, rs and sq do not work with d1.</p>
-  <div class="ex"><button class="s" type="button" data-ex="tr:4, be:1 ; tr:4, be:1.5 ; ext:2">Example</button><button class="s" type="button" data-ex="">Clear</button></div>
-  <textarea id="optTxt" placeholder="tr:4, be:1 ; tr:4, be:1.5 ; ext:2" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-  <div class="msg" id="optErr" style="color:var(--bad)"></div>
-  <div class="acts"><button id="optCancel" type="button">Cancel</button><button id="optOk" class="p" type="button">Add tests</button></div>
+<dialog id="pasteDlg">
+  <h3 style="margin:0 0 8px;font-size:20px;color:#fff">Paste &amp; Run</h3>
+  <textarea id="pTxt" placeholder="Paste test code here" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div class="msg" id="pErr" style="color:var(--bad)"></div>
+  <div class="row" style="margin-top:8px"><button id="pCancel">Cancel</button><button class="p grow" id="pRun">Run</button></div>
 </dialog>
 <dialog id="dlg">
   <h2 style="margin:0 0 10px;font-size:18px" id="dlgTitle">Add test</h2>
@@ -158,7 +143,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <label class="f">Code: <code>function(H,D,log){ ... return H.evalParts(mainTrades,extraTrades,D.cut,{}); }</code></label>
   <textarea id="dCode" spellcheck="false"></textarea>
   <div class="msg" id="dErr" style="color:var(--bad)"></div>
-  <div class="row" style="margin-top:8px"><button class="p grow" id="dSave">Save</button><button id="dCancel">Cancel</button></div>
+  <div class="row" style="margin-top:8px"><button class="grow" id="dSave">Save</button><button class="p grow" id="dRun">Save &amp; Run</button><button id="dCancel">Cancel</button></div>
   <details><summary>Helpers you can use</summary><pre>D.btc, D.main[], D.ex[]  each {sym, bars:[{t,o,h,l,c,v,tb}], A (ATR14), at (Map time->index)}
 tb = volume bought by aggressive buyers (v - tb = aggressive sellers)
 D.cut  time where the NEW 30% starts
@@ -173,188 +158,6 @@ H.val(series,t)  value known at time t (no peeking)   H.idx(series,t)   H.rank(s
 <script>
 "use strict";
 /* ================= TESTS (each runs in its own worker) ================= */
-const T_CORR=function(H,D,log){
-  const btc=D.btc,bb=btc.bars,n=bb.length,STEP=H.STEP,W=84,MC=D.main;
-  const mr=new Array(n).fill(null);
-  for(let i=1;i<n;i++){let s=0,k=0;for(const c of MC){const j=c.at.get(bb[i].t);if(j>0&&c.at.has(bb[i-1].t)){s+=c.bars[j].c/c.bars[j-1].c-1;k++}}if(k>=5)mr[i]=s/k}
-  const cs=new Array(n).fill(null);
-  for(let i=W+1;i<n;i+=STEP){
-    let s=0,k=0;
-    for(const c of MC){
-      const j=c.at.get(bb[i].t);if(j==null||j<W+1)continue;
-      let sx=0,sy=0,sxx=0,syy=0,sxy=0,m=0,bad=false;
-      for(let q=0;q<W;q++){const y=mr[i-q],a=c.bars[j-q],p=c.bars[j-q-1];if(y==null||!a||!p||bb[i-q].t!==a.t){bad=true;break}const x=a.c/p.c-1;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;m++}
-      if(bad||m<W)continue;
-      const d=Math.sqrt((m*sxx-sx*sx)*(m*syy-sy*sy));if(d>0){s+=(m*sxy-sx*sy)/d;k++}
-    }
-    if(k>=5)cs[i]=s/k;
-    if(i%600<STEP)H.progress(i/n*0.7);
-  }
-  const idx=[];for(let i=0;i<n;i++)if(cs[i]!=null)idx.push(i);
-  const ev=[];let last=-1e9;
-  for(let p=180;p<idx.length;p++){
-    const i=idx[p];if(i-last<42)continue;
-    const hist=idx.slice(p-180,p).map(q=>cs[q]).sort((a,b)=>a-b),p90=hist[Math.floor(hist.length*0.9)],p50=hist[Math.floor(hist.length*0.5)];
-    let pk=-1,pi=-1;for(let q=p-5;q<=p;q++){if(cs[idx[q]]>pk){pk=cs[idx[q]];pi=idx[q]}}
-    if(pk<p90||cs[i]>pk-0.5*(pk-p50))continue;
-    let hi=0;for(let q=pi-41;q<=pi;q++)hi=Math.max(hi,bb[q].h);
-    if(bb[pi].c>hi*0.94)continue;
-    ev.push(i);last=i;
-  }
-  log('correlation events found: '+ev.length);
-  const set=new Set(ev);
-  const go=list=>{const T=[];for(let i=85;i<n;i+=STEP){for(const c of list){const j=c.at.get(bb[i].t);if(j==null||j<120)continue;const r=H.trade(c.bars,c.A,j);if(r==null)continue;T.push({g:'ctl',t:bb[i].t,r});if(set.has(i))T.push({g:'sig',t:bb[i].t,r})}}return T};
-  const TM=go(D.main);H.progress(0.85);const TX=go(D.ex);
-  return H.evalParts(TM,TX,D.cut,{notes:['correlation events: '+ev.length]});
-};
-const T_LAG=function(H,D,log){
-  const bb=D.btc.bars,n=bb.length,STEP=H.STEP;
-  const go=list=>{
-    const T=[];let last=-1e9;
-    for(let i=85;i<n;i+=STEP){
-      if(i<6||bb[i].c/bb[i-6].c-1<0.03||i-last<12)continue;last=i;
-      const rk=[];for(const c of list){const j=c.at.get(bb[i].t);if(j==null||j<120)continue;rk.push({c,j,v:c.bars[j].c/c.bars[j-6].c-1})}
-      if(rk.length<9)continue;rk.sort((a,b)=>a.v-b.v);const k=Math.floor(rk.length/3);
-      const put=(arr,g)=>arr.forEach(x=>{const r=H.trade(x.c.bars,x.c.A,x.j);if(r!=null)T.push({g,t:bb[i].t,r})});
-      put(rk.slice(0,k),'sig');put(rk.slice(-k),'ctl');
-    }
-    return T;
-  };
-  const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
-  return H.evalParts(TM,TX,D.cut,{});
-};
-const T_PAIN=function(H,D,log){
-  const bb=D.btc.bars,n=bb.length,STEP=H.STEP,calm=new Map();
-  for(let i=42;i<n;i++){let h=0,l=Infinity;for(let q=i-41;q<=i;q++){h=Math.max(h,bb[q].h);l=Math.min(l,bb[q].l)}calm.set(bb[i].t,(h-l)/bb[i].c<=0.10)}
-  const go=(list,base)=>{
-    const T=[];let k=0;
-    for(const c of list){
-      const b=c.bars,P=[];let lastSig=-1e9;
-      for(let j=1081;j<b.length;j+=STEP){
-        let hi=0,hq=0;for(let q=j-1080;q<=j;q++)if(b[q].h>=hi){hi=b[q].h;hq=q}
-        const pain=(1-b[j].c/hi)*((j-hq)/6);P.push(pain);
-        if(P.length<181||!calm.get(b[j].t))continue;
-        let lo=0;for(let z=P.length-181;z<P.length-1;z++)if(P[z]<pain)lo++;const rank=lo/180;
-        if(rank>=0.95&&j-lastSig>=42){const r=H.trade(b,c.A,j);if(r!=null)T.push({g:'sig',t:b[j].t,r});lastSig=j}
-        else if(rank<0.5){const r=H.trade(b,c.A,j);if(r!=null)T.push({g:'ctl',t:b[j].t,r})}
-      }
-      H.progress(base+0.5*(++k/list.length));
-    }
-    return T;
-  };
-  const TM=go(D.main,0),TX=go(D.ex,0.5);
-  return H.evalParts(TM,TX,D.cut,{});
-};
-const T_FUND=function(H,D,log){
-  const n=D.btc.bars.length,STEP=H.STEP,N=540,syms=Object.keys(D.fund||{});
-  if(!syms.length)throw new Error('No funding data. Press Download extra data first.');
-  const go=list=>{
-    const T=[];let k=0;
-    for(const c of list){
-      const s=D.fund[c.sym];k++;if(!s||s.t.length<N+10)continue;const b=c.bars;
-      for(let j=120;j<b.length-2;j+=STEP){
-        const fi=H.idx(s,b[j].t);if(fi<N)continue;
-        const r=H.trade(b,c.A,j);if(r==null)continue;
-        T.push({g:'ctl',t:b[j].t,r});
-        if(H.rank(s,fi,N)<=0.10)T.push({g:'sig',t:b[j].t,r});
-      }
-      H.progress(0.5*k/list.length);
-    }
-    return T;
-  };
-  return H.evalParts(go(D.main),go(D.ex),D.cut,{notes:['coins with funding data: '+syms.length]});
-};
-const T_FNG=function(H,D,log){
-  if(!D.fng)throw new Error('No Fear & Greed data. Press Download extra data first.');
-  const bb=D.btc.bars,n=bb.length,STEP=H.STEP;
-  const go=list=>{
-    const T=[];
-    for(let i=85;i<n;i+=STEP){
-      const v=H.val(D.fng,bb[i].t);if(v==null)continue;
-      for(const c of list){
-        const j=c.at.get(bb[i].t);if(j==null||j<120)continue;
-        const r=H.trade(c.bars,c.A,j);if(r==null)continue;
-        T.push({g:'ctl',t:bb[i].t,r});
-        if(v<=20)T.push({g:'sig',t:bb[i].t,r});
-      }
-    }
-    return T;
-  };
-  const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
-  return H.evalParts(TM,TX,D.cut,{});
-};
-const T_STB=function(H,D,log){
-  const S=D.stable;if(!S)throw new Error('No stablecoin data. Press Download extra data first.');
-  const bb=D.btc.bars,n=bb.length,STEP=H.STEP,ch=new Array(S.t.length).fill(null);
-  for(let i=30;i<S.t.length;i++)ch[i]=S.v[i]/S.v[i-30]-1;
-  const go=list=>{
-    const T=[];
-    for(let i=85;i<n;i+=STEP){
-      const q=H.idx(S,bb[i].t);if(q<30+365)continue;
-      let lo=0;for(let k=q-364;k<q;k++)if(ch[k]<ch[q])lo++;
-      const sig=lo/364>=0.7;
-      for(const c of list){
-        const j=c.at.get(bb[i].t);if(j==null||j<120)continue;
-        const r=H.trade(c.bars,c.A,j);if(r==null)continue;
-        T.push({g:'ctl',t:bb[i].t,r});
-        if(sig)T.push({g:'sig',t:bb[i].t,r});
-      }
-    }
-    return T;
-  };
-  const TM=go(D.main);H.progress(0.6);const TX=go(D.ex);
-  return H.evalParts(TM,TX,D.cut,{});
-};
-const T_BTCG=function(H,D,log){
-  if(!H.SPOT)throw new Error('Could not load the app rules (js/25-spot.js). Open Lab from the app site.');
-  const S=H.SPOT,bb=D.btc.bars,n=bb.length,L=1200,sma=new Array(n).fill(null);
-  let sum=0;for(let i=0;i<n;i++){sum+=bb[i].c;if(i>=L)sum-=bb[i-L].c;if(i>=L-1)sma[i]=sum/L}
-  const up=t=>{const i=D.btc.at.get(t);return i!=null&&sma[i]!=null&&bb[i].c>sma[i]};
-  const go=(list,base)=>{
-    const T=[];let k=0;
-    for(const c of list){
-      const b=c.bars,cache={},o=S.optFor(b);
-      const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,{btc:up}),cache);
-      for(const t of A.trades)T.push({g:'ctl',t:t.t0,r:t.ret});
-      for(const t of B.trades)T.push({g:'sig',t:t.t0,r:t.ret});
-      H.progress(base+0.5*(++k/list.length));
-    }
-    return T;
-  };
-  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
-};
-const T_EXT=function(H,D,log){
-  if(!H.SPOT)throw new Error('Could not load the app rules (js/25-spot.js). Open Lab from the app site.');
-  const S=H.SPOT;
-  const go=(list,base)=>{
-    const T=[];let k=0;
-    for(const c of list){
-      const b=c.bars,cache={},o=S.optFor(b);
-      const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,{ext:2}),cache);
-      for(const t of A.trades)T.push({g:'ctl',t:t.t0,r:t.ret});
-      for(const t of B.trades)T.push({g:'sig',t:t.t0,r:t.ret});
-      H.progress(base+0.5*(++k/list.length));
-    }
-    return T;
-  };
-  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
-};
-const T_TRL=function(H,D,log){
-  if(!H.SPOT)throw new Error('Could not load the app rules (js/25-spot.js). Open Lab from the app site.');
-  const S=H.SPOT;
-  const go=(list,base)=>{
-    const T=[];let k=0;
-    for(const c of list){
-      const b=c.bars,cache={},o=S.optFor(b);
-      const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,{tr:4}),cache);
-      for(const t of A.trades)T.push({g:'ctl',t:t.t0,r:t.ret});
-      for(const t of B.trades)T.push({g:'sig',t:t.t0,r:t.ret});
-      H.progress(base+0.5*(++k/list.length));
-    }
-    return T;
-  };
-  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:['CONTROL = the rules the Pro button uses now']});
-};
 const T_ELL=function(H,D,log){
   const E=H.EWE,rsiCalc=H.rsiCalc;
   if(!E||!rsiCalc)throw new Error('Could not load the Elliott engine (js/22-elliott-auto.js). Open Lab from the app site.');
@@ -410,143 +213,6 @@ const T_ELL=function(H,D,log){
   const n1=rows.filter(x=>x.h0!=null),n2=n1.filter(x=>x.has2);
   L.push(' second target shown today in '+pct(n2.length/Math.max(1,n1.length))+' of counts; of those, reached after the first one was reached: '+pct(mean(n2.filter(x=>x.h0),'h2'))+' (n='+n2.filter(x=>x.h0).length+')');
   const fr=rows.filter(x=>x.far);L.push(' far targets hidden today: '+fr.length+' counts; price reached them '+pct(mean(fr,'fh'))+' (random levels '+pct(mean(fr,'fb'))+')');
-  return {parts:[],info:true,pass:false,notes:[],lines:L};
-};
-const T_ZONE=function(H,D,log){
-  const O=H.OPT||{},Q=O.q||.6,LO=O.dist||2,HD=O.hd||12,K=20,WIN=1500,MINM=150,MAXC=Math.max(8,Math.round(67*Q)),PK=Math.max(1,Math.round(1/Q));
-  const pct=x=>x==null?'  - ':(100*x).toFixed(0).padStart(3)+'%';
-  const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
-  const corr=(a,b)=>{const n=a.length;if(n<10)return null;const ma=mean(a),mb=mean(b);let sab=0,saa=0,sbb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;sbb+=(b[i]-mb)**2}return saa>0&&sbb>0?sab/Math.sqrt(saa*sbb):null};
-  const coins=D.main.concat(D.ex),rows=[];
-  coins.forEach((cn,ci)=>{
-    const b=cn.bars,A=cn.A,n=b.length;if(n<400)return;
-    const m=[],r=[],u=[],d=[];
-    for(let i=0;i<n;i++){
-      if(i<48||!(A[i]>0)){m[i]=null;continue}
-      let hi=-1e300,l=1e300;for(let j=i-47;j<=i;j++){if(b[j].h>hi)hi=b[j].h;if(b[j].l<l)l=b[j].l}
-      m[i]=(b[i].c-b[i-12].c)/A[i];r[i]=hi>l?(b[i].c-l)/(hi-l):.5;
-      if(i+HD<n){let H2=-1e300,L2=1e300;for(let j=i+1;j<=i+HD;j++){if(b[j].h>H2)H2=b[j].h;if(b[j].l<L2)L2=b[j].l}
-        u[i]=H2-b[i].c>=LO*A[i]?1:0;d[i]=b[i].c-L2>=LO*A[i]?1:0}
-    }
-    const ci0=b.findIndex(x=>x.t>=D.cut),cut=ci0<0?n:ci0;
-    const probs=i=>{
-      for(const f of[1,1.5,2]){let c=0,su=0,sd=0;
-        for(let j=Math.max(60,i-WIN);j<=i-HD-1;j++){
-          if(m[j]==null||u[j]==null)continue;
-          if(Math.abs(m[j]-m[i])<=1.5*f&&Math.abs(r[j]-r[i])<=.2*f){c++;su+=u[j];sd+=d[j]}}
-        if(c>=MINM)return{pu:su/c,pd:sd/c}}
-      return null};
-    const cand=[];let pc=0;
-    for(let i=250;i<n-Math.max(HD,K);i++){
-      if(m[i]==null)continue;
-      let top=true,bot=true;
-      for(let j=i-K;j<=i+K&&(top||bot);j++){if(j===i)continue;if(b[j].h>b[i].h)top=false;if(b[j].l<b[i].l)bot=false}
-      if((top||bot)&&(pc++%PK===0))cand.push({i,g:top?'top':'bot'})}
-    const step=Math.max(3,Math.ceil((n-250-HD)/(MAXC*5)));
-    for(let i=250;i<n-HD;i+=step)cand.push({i,g:'any'});
-    for(const q of cand){
-      const p=probs(q.i);if(!p)continue;
-      rows.push({g:q.g,un:q.i>=cut,pu:p.pu,pd:p.pd,u:u[q.i],d:d[q.i],up:b[q.i+HD].c>b[q.i].c?1:0})}
-    H.progress((ci+1)/coins.length);
-  });
-  const L=[];
-  L.push(rows.length+' points, '+coins.length+' coins. % = chance price reaches '+LO+' ATR up / down in '+HD+' candles (same method as the app, past data only). Speed '+(Q>=1?'Full':Q>=.6?'Normal':'Quick')+'.');
-  L.push('top / bottom = highest high / lowest low within '+K+' candles each side (picked after the fact). any = ordinary points.');
-  L.push('NOTE: what really happened after tops/bottoms is built in, so only the SHOWN % are fair there. Real outcomes are judged on ordinary points (section 3).');
-  const grp=(name,a)=>{
-    if(a.length<10){L.push(' '+name.padEnd(8)+' too few ('+a.length+')');return}
-    L.push(' '+name.padEnd(8)+'n='+String(a.length).padEnd(5)+' shown up '+pct(mean(a.map(x=>x.pu)))+'  down '+pct(mean(a.map(x=>x.pd)))+'  | down bigger in '+pct(a.filter(x=>x.pd>x.pu).length/a.length))};
-  L.push('','1) THE TWO % AT TURNS (all data, then unseen only)');
-  for(const g of['top','bot','any'])grp(g,rows.filter(x=>x.g===g));
-  L.push(' -- unseen only');
-  for(const g of['top','bot','any'])grp(g,rows.filter(x=>x.g===g&&x.un));
-  L.push('','2) ARE THE TWO % RELATED? (1 = move together, 0 = none, -1 = opposite)');
-  for(const g of['top','bot','any']){const a=rows.filter(x=>x.g===g),c=corr(a.map(x=>x.pu),a.map(x=>x.pd));
-    L.push(' '+g.padEnd(8)+'up vs down: '+(c==null?'-':c.toFixed(2))+'   up+down total: '+pct(mean(a.map(x=>x.pu+x.pd))))}
-  L.push('','3) DOES THE GAP (down% minus up%) SAY WHAT HAPPENS? ordinary points only');
-  const bk=[['down far bigger (>+20)',x=>x>20],['down bigger (+5..+20)',x=>x>5&&x<=20],['about equal (-5..+5)',x=>x>=-5&&x<=5],['up bigger (-20..-5)',x=>x<-5&&x>=-20],['up far bigger (<-20)',x=>x<-20]];
-  for(const [nm,fn] of bk){const a=rows.filter(x=>x.g==='any'&&fn(100*(x.pd-x.pu)));
-    L.push(' '+nm.padEnd(24)+(a.length<10?'too few ('+a.length+')':'n='+String(a.length).padEnd(5)+' really reached up '+pct(mean(a.map(x=>x.u)))+'  down '+pct(mean(a.map(x=>x.d)))+'  closed higher '+pct(mean(a.map(x=>x.up)))+' (+/-'+(196*Math.sqrt(.25/a.length)).toFixed(0)+'%)'))}
-  return {parts:[],info:true,pass:false,notes:[],lines:L};
-};
-const T_LEAN=function(H,D,log){
-  const O=H.OPT||{},Q=O.q||.6,LO=O.dist||2,HD=O.hd||12,FT=Math.max(.5,LO/2),MINP=300,MINO=100,MAXC=Math.max(8,Math.round(100*Q));
-  const pct=x=>x==null?'  - ':(100*x).toFixed(0).padStart(3)+'%';
-  const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1]};
-  const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
-  const luck=(p,n,p0)=>{if(n<20||p0<=0||p0>=1)return'';const z=(p-p0)/Math.sqrt(p0*(1-p0)/n);const v=1-erf(Math.abs(z)/Math.SQRT2);return ' luck '+(v<.01?'<1':Math.round(100*v))+'%'};
-  const coins=D.main.concat(D.ex),F=[];
-  coins.forEach((cn,ci)=>{
-    const b=cn.bars,A=cn.A,n=b.length;if(n<400)return;
-    const m=new Array(n).fill(null),r=[],u=[],d=[],fr=[];
-    for(let i=48;i<n;i++){
-      if(!(A[i]>0))continue;
-      let hi=-1e300,l=1e300;for(let j=i-47;j<=i;j++){if(b[j].h>hi)hi=b[j].h;if(b[j].l<l)l=b[j].l}
-      m[i]=(b[i].c-b[i-12].c)/A[i];r[i]=hi>l?(b[i].c-l)/(hi-l):.5;
-      if(i+HD<n){let H2=-1e300,L2=1e300,f=0,done=false;
-        for(let j=i+1;j<=i+HD;j++){
-          if(b[j].h>H2)H2=b[j].h;if(b[j].l<L2)L2=b[j].l;
-          if(!done){const hu=b[j].h>=b[i].c+FT*A[i],hd=b[j].l<=b[i].c-FT*A[i];
-            if(hu&&!hd){f=1;done=true}else if(hd&&!hu){f=-1;done=true}else if(hu&&hd)done=true}}
-        u[i]=(H2-b[i].c)/A[i];d[i]=(b[i].c-L2)/A[i];fr[i]=f}
-    }
-    const ci0=b.findIndex(x=>x.t>=D.cut);
-    F.push({b,n,m,r,u,d,fr,cut:ci0<0?n:ci0});
-    H.progress(.3*(ci+1)/coins.length);
-  });
-  const PU=[],PD=[],PF=[],grid=new Map();
-  const mkq=x=>Math.max(-16,Math.min(16,Math.floor(x/.5))),rkq=x=>Math.floor(x*10-1e-9);
-  F.forEach(c=>{for(let j=60;j<=c.cut-HD-1;j++){if(c.m[j]==null||c.u[j]==null)continue;
-    const id=PU.length;PU.push(c.u[j]);PD.push(c.d[j]);PF.push(c.fr[j]);
-    const k=mkq(c.m[j])*100+rkq(c.r[j]);let g=grid.get(k);if(!g){g=[];grid.set(k,g)}g.push(id)}});
-  const poolMatch=(mm,rr)=>{
-    for(const f of[1,1.5,2]){const qm=mkq(mm),qr=rkq(rr),dm=Math.ceil(1.5*f/.5)+1,dr=Math.ceil(.2*f/.1)+1,ids=[];
-      for(let a=-dm;a<=dm;a++)for(let c=-dr;c<=dr;c++){const g=grid.get((qm+a)*100+qr+c);if(g)for(const id of g)ids.push(id)}
-      if(ids.length>=MINP)return ids}
-    return null};
-  const rows=[];
-  F.forEach((c,ci)=>{
-    if(c.cut>=c.n-HD-2)return;
-    const step=Math.max(1,Math.ceil((c.n-HD-c.cut)/MAXC));
-    for(let i=c.cut;i<c.n-HD;i+=step){
-      if(c.m[i]==null||c.u[i]==null)continue;
-      const ids=poolMatch(c.m[i],c.r[i]);if(!ids)continue;
-      const mu=med(ids.map(k=>PU[k])),md=med(ids.map(k=>PD[k]));
-      let fu=0,fd=0;for(const k of ids){if(PF[k]>0)fu++;else if(PF[k]<0)fd++}
-      let ou=[],od=[];
-      for(let j=Math.max(60,c.cut-1500);j<=c.cut-HD-1;j++){if(c.m[j]==null||c.u[j]==null)continue;
-        if(Math.abs(c.m[j]-c.m[i])<=2&&Math.abs(c.r[j]-c.r[i])<=.3){ou.push(c.u[j]);od.push(c.d[j])}}
-      rows.push({A:mu-md,B:(fu-fd)/ids.length,C:ou.length>=MINO?med(ou)-med(od):null,
-        up:c.b[i+HD].c>c.b[i].c?1:0,f:c.fr[i],y:new Date(c.b[i].t).getUTCFullYear()});
-    }
-    H.progress(.3+.7*(ci+1)/F.length);
-  });
-  const L=[];
-  const base=rows.length?rows.reduce((s,x)=>s+x.up,0)/rows.length:0;
-  L.push(rows.length+' unseen points, '+coins.length+' coins. Past data pooled from all coins is used to predict later data only. Speed '+(Q>=1?'Full':Q>=.6?'Normal':'Quick')+'.');
-  L.push('Settings: distance '+LO+' ATR, '+HD+' candles ahead, first touch at +/-'+FT+' ATR. lean > 0 means the past says UP is easier.');
-  L.push('Columns: price closed higher after '+HD+' candles (margin, and chance it is luck vs baseline) | which side was touched first.');
-  L.push('Baseline (all points): closed higher '+pct(base));
-  const stat=s=>{const n=s.length;return{n,cu:s.reduce((z,x)=>z+x.up,0)/n,fu:s.filter(x=>x.f>0).length/n,fd:s.filter(x=>x.f<0).length/n}};
-  const line=(t,s)=>{if(s.length<20)return' '+t.padEnd(21)+'too few ('+s.length+')';const o=stat(s);
-    return' '+t.padEnd(21)+'n='+String(o.n).padEnd(5)+' closed higher '+pct(o.cu)+' (+/-'+(196*Math.sqrt(.25/o.n)).toFixed(0)+'%'+luck(o.cu,o.n,base)+')  first touch: up '+pct(o.fu)+'  down '+pct(o.fd)};
-  const show=(name,get,list)=>{
-    const a=list.filter(x=>get(x)!=null);if(a.length<100){L.push('',name,' too few ('+a.length+')');return}
-    const v=a.map(get).sort((x,y)=>x-y),q=p=>v[Math.min(v.length-1,Math.floor(p*v.length))];
-    const cuts=[q(.05),q(.2),q(.8),q(.95)],nm=['very DOWN (low 5%)','down (5-20%)','middle (20-80%)','up (80-95%)','very UP (top 5%)'];
-    L.push('',name);
-    nm.forEach((t,k)=>L.push(line(t,a.filter(x=>{const y=get(x);return(y<=cuts[0]?0:y<=cuts[1]?1:y<=cuts[2]?2:y<=cuts[3]?3:4)===k}))))};
-  show('A) DISTANCE: typical reach up vs down in past cases (all coins pooled)',x=>x.A,rows);
-  show('B) FIRST TOUCH: which side was touched first in past cases (all coins pooled)',x=>x.B,rows);
-  show('C) DISTANCE, own coin only (like the app now) - for comparison',x=>x.C,rows);
-  const qv=(k,p)=>{const v=rows.map(x=>x[k]).sort((x,y)=>x-y);return v[Math.floor(p*(v.length-1))]};
-  if(rows.length>=200){const a2=qv('A',.2),a8=qv('A',.8),b2=qv('B',.2),b8=qv('B',.8);
-    L.push('','D) A and B AGREE (both in the strong 20% on the same side)');
-    L.push(line('agree UP',rows.filter(x=>x.A>=a8&&x.B>=b8)),line('agree DOWN',rows.filter(x=>x.A<=a2&&x.B<=b2)));
-    L.push('','E) SAME EDGE EVERY YEAR? A: strong UP 20% vs strong DOWN 20%, closed higher');
-    for(const y of[...new Set(rows.map(x=>x.y))].sort()){const U=rows.filter(x=>x.y===y&&x.A>=a8),W=rows.filter(x=>x.y===y&&x.A<=a2);
-      L.push(' '+y+'  '+(U.length<15||W.length<15?'too few ('+U.length+' / '+W.length+')':'up side '+pct(stat(U).cu)+' (n='+U.length+')  vs  down side '+pct(stat(W).cu)+' (n='+W.length+')'))}}
-  L.push('','Edge = VERY UP clearly above baseline AND VERY DOWN clearly below it, beyond the margin, with low luck %, and the same direction in most years (E).');
   return {parts:[],info:true,pass:false,notes:[],lines:L};
 };
 const T_ELL2=function(H,D,log){
@@ -617,24 +283,14 @@ const T_ELL2=function(H,D,log){
   return {parts:[],info:true,pass:false,notes:[],lines:L};
 };
 const BUILTIN=[
-  {id:'corr',name:'1 · Correlation break',desc:'After a panic, coins stop moving together. Buy all coins then.',fn:T_CORR},
-  {id:'lag',name:'2 · Buy the laggards',desc:'BTC jumps 3% in a day. Buy the coins that did not follow yet.',fn:T_LAG},
-  {id:'pain',name:'3 · Coin pain',desc:'Coin is at its own worst pain level and BTC is calm.',fn:T_PAIN},
-  {id:'fund',name:'4 · Funding extremes',desc:'Coin funding rate is in its lowest 10% of 180 days (crowd is betting down). Buy.',fn:T_FUND},
-  {id:'fng',name:'5 · Extreme fear',desc:'Fear & Greed index is 20 or lower (yesterday value). Buy all coins.',fn:T_FNG},
-  {id:'stb',name:'6 · Stablecoin inflow',desc:'Stablecoin supply grew fast over 30 days (top 30% of the last year). Buy all coins.',fn:T_STB},
-  {id:'btcg',name:'7 · Pro + BTC gate',desc:'The Pro button rules, but buy only while BTC is above its 200-day average. Control = Pro as it is now.',fn:T_BTCG},
-  {id:'ext',name:'8 · Pro + no extended buys',desc:'The Pro button rules, but no buy when price is more than 2 ATR above its 20 average (stops buying tops). Control = Pro as it is now.',fn:T_EXT},
-  {id:'trl',name:'9 · Pro + wider trailing stop',desc:'The Pro button rules, but the trailing stop sits 4 ATR below the high instead of 3 (fewer sells at the bottom). Control = Pro as it is now.',fn:T_TRL},
   {id:'ell',name:'10 · Elliott ideas (info only)',desc:'Tests the Elliott tool: exact target vs zone, ABC vs WXY, bigger chart, the move after the next. Slow: tick only this one. No pass/no: it prints numbers.',fn:T_ELL},
-  {id:'ell2',name:'11 · Elliott: failure line, clean counts, long trade (info only)',desc:'Does the failure line protect better than a random line? Do clean counts do better? Does buying a pullback with that stop make money? Slow: tick only this one.',fn:T_ELL2},
-  {id:'zone',name:'12 · Zone lab: up % vs down % at tops and bottoms (info only)',desc:'Compares the two Realistic zone percentages at major tops, bottoms and ordinary points, checks if they are related and if the gap tells which side happens. Uses the Speed, Distance and Candles settings above. Tick only this one.',fn:T_ZONE},
-  {id:'lean',name:'13 · Lean lab: can the past show direction? (info only)',desc:'Four ideas in one: typical reach up vs down, which side is touched first, all coins pooled vs own coin, and both agreeing. Learns on the old 70%, graded on the new 30%, with margin, luck % and a per-year check. Uses the Speed, Distance and Candles settings above. Tick only this one.',fn:T_LEAN}
+  {id:'ell2',name:'11 · Elliott: failure line, clean counts, long trade (info only)',desc:'Does the failure line protect better than a random line? Do clean counts do better? Does buying a pullback with that stop make money? Slow: tick only this one.',fn:T_ELL2}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
+
 
 /* ================= WORKER ================= */
 function workerMain(){
-  const COST=0.002,HOLD=84,STEP=6;
+  const COST=0.002,HOLD=84,STEP=6;let CUR=0;const CD={};
   const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
   const mon=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()};
   function atr(b,n){const o=[null];let a=null;for(let i=1;i<b.length;i++){const t=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a=a==null?t:a+(t-a)/n;o[i]=i>=n?a:null}return o}
@@ -652,7 +308,7 @@ function workerMain(){
   }
   function part(label,a){
     const s=a.filter(t=>t.g==='sig'),w=a.filter(t=>t.g==='ctl');
-    const st=l=>{const o=l.slice().sort((x,y)=>x.t-y.t);let c=0,pk=0,dd=0,w=0;for(const t of o){c+=t.r;if(c>pk)pk=c;if(pk-c>dd)dd=pk-c;if(t.r<w)w=t.r}return{n:l.length,avg:avg(l.map(t=>t.r)),won:l.length?l.filter(t=>t.r>0).length/l.length:0,worst:w,dd}};   /* worst = biggest single loss; dd = worst drop in a row, adding up trades in time order (1 = losing one whole trade stake) */
+    const st=l=>{const o=l.slice().sort((x,y)=>x.t-y.t);let c=0,pk=0,dd=0,w=0,gp=0,gl=0,s2=0;const cs=[];for(const t of o){c+=t.r;cs.push(c);if(c>pk)pk=c;if(pk-c>dd)dd=pk-c;if(t.r<w)w=t.r;if(t.r>0)gp+=t.r;else gl-=t.r;s2+=t.r*t.r}const n=l.length,av=avg(l.map(t=>t.r)),eq=[],K=Math.min(n,48);for(let k=0;k<K;k++)eq.push(+cs[K<2?0:Math.round(k*(n-1)/(K-1))].toFixed(4));return{n,avg:av,won:n?l.filter(t=>t.r>0).length/n:0,worst:w,dd,pf:gl>0?gp/gl:(gp>0?99:0),sd:n>1?Math.sqrt(Math.max(0,(s2-n*av*av)/(n-1))):0,eq}};   /* worst = biggest single loss; dd = worst drop in a row, adding up trades in time order (1 = losing one whole trade stake) */
     let n=0,win=0;
     for(const m of new Set(s.map(t=>mon(t.t)))){const p=s.filter(t=>mon(t.t)===m),q=w.filter(t=>mon(t.t)===m);if(q.length){const ap=avg(p.map(t=>t.r)),aq=avg(q.map(t=>t.r));if(p.length===q.length&&Math.abs(ap-aq)<1e-12)continue;n++;if(ap>aq)win++}}
     const S=st(s),C=st(w),why=[];
@@ -662,31 +318,43 @@ function workerMain(){
     if(S.n&&S.avg<=C.avg)why.push('does not beat control');
     if(n>=5&&win<=n/2)why.push('wins too few months');
     const ML=[];{const ms=[...new Set(s.map(t=>mon(t.t)))].sort((x,y)=>x-y);for(const m of ms){const p=s.filter(t=>mon(t.t)===m);ML.push((Math.floor(m/12))+'-'+String(m%12+1).padStart(2,'0')+':'+p.length+'t:'+(avg(p.map(t=>t.r))*100).toFixed(1)+'%')}}
-    return {label,sig:S,ctl:C,win,months:n,ok:why.length===0,why,ML};
+    const se=Math.sqrt((S.n>1?S.sd*S.sd/S.n:0)+(C.n>1?C.sd*C.sd/C.n:0)),tt=se>0?(S.avg-C.avg)/se:0;
+    return {label,sig:S,ctl:C,win,months:n,ok:why.length===0,why,ML,edge:S.avg-C.avg,t:tt};
   }
   function idx(s,t){let lo=0,hi=s.t.length-1,r=-1;const g=s.lag||0;while(lo<=hi){const m=(lo+hi)>>1;if(s.t[m]+g<=t){r=m;lo=m+1}else hi=m-1}return r}
   function val(s,t){const i=idx(s,t);return i<0?null:s.v[i]}
   function rank(s,i,n){if(i<n-1)return null;let lo=0;for(let k=i-n+1;k<i;k++)if(s.v[k]<s.v[i])lo++;return lo/(n-1)}
-  const H={COST,HOLD,STEP,avg,mon,atr,trade,idx,val,rank,progress:p=>postMessage({type:'p',p}),
+  const H={COST,HOLD,STEP,avg,mon,atr,trade,idx,val,rank,progress:p=>postMessage({type:'p',p,j:CUR}),
     evalParts(TM,TX,cut,meta){
       const parts=[part('OLD 70%',TM.filter(t=>t.t<cut)),part('NEW 30%',TM.filter(t=>t.t>=cut)),part('EXTRA',TX)];
       return {parts,pass:parts.every(p=>p.ok),notes:(meta&&meta.notes)||[]};
     }};
+  const memoSpot=S=>{const sh=new WeakMap(),memo=new WeakMap(),orig=S.replay;
+    S.replay=(bars,opt,cache)=>{let c=sh.get(bars);if(!c){c={};sh.set(bars,c)}
+      let ok=true,key;try{key=JSON.stringify(opt||null,(k,v)=>{if(typeof v==='function')ok=false;return v})}catch(e){ok=false}
+      if(!ok)return orig(bars,opt,c);
+      let m=memo.get(bars);if(!m){m=new Map();memo.set(bars,m)}
+      if(!m.has(key))m.set(key,orig(bars,opt,c));return m.get(key)}};
   onmessage=e=>{
+    const q=e.data;
     try{
-      const {src,data,opt}=e.data;H.OPT=opt||{};
-      const mk=l=>l.map(c=>{const f=c.buf,n=f.length/7,bars=new Array(n);for(let i=0;i<n;i++){const k=i*7;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5],tb:f[k+6]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
-      const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
-      D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
-      if(data.spot){try{H.SPOT=new Function(data.spot+'\nreturn SPOT;')()}catch(e){}}
-      if(data.ell){try{H.EWE=new Function(data.ell+'\nreturn EWE;')()}catch(e){}}
-      if(data.rsi){try{H.rsiCalc=new Function(data.rsi+';return rsiCalc')()}catch(e){}}
-      const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
-      if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
-      const fn=new Function('return ('+src+')')();
-      const res=fn(H,D,m=>postMessage({type:'log',m}));
-      postMessage({type:'done',res});
-    }catch(err){postMessage({type:'err',m:String(err&&err.message||err)})}
+      if(q.cmd==='load'){
+        const data=q.data;
+        const mk=l=>l.map(c=>{const f=c.buf,n=f.length/7,bars=new Array(n);for(let i=0;i<n;i++){const k=i*7;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5],tb:f[k+6]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
+        const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
+        D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
+        if(data.spot&&!H.SPOT){try{H.SPOT=new Function(data.spot+'\nreturn SPOT;')();memoSpot(H.SPOT)}catch(e){}}
+        if(data.ell&&!H.EWE){try{H.EWE=new Function(data.ell+'\nreturn EWE;')()}catch(e){}}
+        if(data.rsi&&!H.rsiCalc){try{H.rsiCalc=new Function(data.rsi+';return rsiCalc')()}catch(e){}}
+        const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
+        if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
+        CD[q.tf]=D;postMessage({type:'loaded',tf:q.tf});return;
+      }
+      CUR=q.j;const D=CD[q.tf];if(!D)throw new Error('data not loaded');
+      const fn=new Function('return ('+q.src+')')();
+      const res=fn(H,D,m=>postMessage({type:'log',m,j:q.j}));
+      postMessage({type:'done',res,j:q.j});
+    }catch(err){postMessage({type:q.cmd==='load'?'loaderr':'err',m:String(err&&err.message||err),j:q.j,tf:q.tf})}
   };
 }
 const WORKER_URL=URL.createObjectURL(new Blob(['('+workerMain.toString()+')()'],{type:'text/javascript'}));
@@ -829,6 +497,40 @@ const all=()=>[...BUILTIN,...customs.map(c=>({...c,custom:true}))];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
 const cls=v=>v>0?'pos':v<0?'neg':'';
+function spark(p){
+  const a=p.sig&&p.sig.eq,b=p.ctl&&p.ctl.eq;if(!a||!b||a.length<2)return '';
+  const all=a.concat(b),lo=Math.min(0,...all),hi=Math.max(0.0001,...all),W=300,Hh=40,pt=(v,i,n)=>(i/(n-1)*W).toFixed(1)+','+(Hh-2-(v-lo)/(hi-lo)*(Hh-4)).toFixed(1);
+  const line=(x,c,w)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" points="'+x.map((v,i)=>pt(v,i,x.length)).join(' ')+'"/>';
+  return '<svg class="eq" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none"><line x1="0" x2="'+W+'" y1="'+(Hh-2-(0-lo)/(hi-lo)*(Hh-4)).toFixed(1)+'" y2="'+(Hh-2-(0-lo)/(hi-lo)*(Hh-4)).toFixed(1)+'" stroke="rgba(255,255,255,.12)"/>'+line(b,'#8c8c91',1.2)+line(a,'#089981',2)+'</svg>';
+}
+function extra(p){
+  if(p.t==null)return '';
+  return '<div class="why">edge '+pc(p.edge)+' per trade · t-stat '+p.t.toFixed(1)+(p.t>=2?' (significant)':' (weak)')+' · profit factor '+p.sig.pf.toFixed(2)+' · worst drop '+(p.sig.dd*100).toFixed(0)+'%</div>';
+}
+function liveCard(id){
+  const c=$('c-'+id);if(!c)return;const r=results[id];
+  c.querySelector('.st').innerHTML=r?(r.err?'<span class="pill no">error</span>':r.res.lines?'<span class="pill">done</span>':r.res.pass?'<span class="pill ok">PASS</span>':'<span class="pill no">NO</span>'):'<span class="pill">not run</span>';
+  c.querySelector('.body').innerHTML=chips(r);c.querySelector('.detail').firstElementChild.outerHTML=resHTML(r);
+  lb();
+}
+/* leaderboard: ranks finished tests on the unseen 30% */
+let lbSort=LS.get('lab:lbs','edge');
+function lbRows(){
+  return all().map(t=>{const r=results[t.id];if(!r||r.err||!r.res.parts||!r.res.parts.length)return null;
+    const P=r.res.parts,u=P[1]||P[0];let tfp=0,tfn=0;for(const tf in mres){const q=mres[tf]&&mres[tf][t.id];if(q&&!q.err&&q.res&&q.res.parts&&q.res.parts.length){tfn++;if(q.res.pass)tfp++}}
+    return {t,r,u,pass:r.res.pass,edge:u.sig.n?u.sig.avg-u.ctl.avg:-9,avg:u.sig.n?u.sig.avg:-9,tt:u.t==null?-99:u.t,tfp,tfn}}).filter(Boolean);
+}
+function lb(){
+  const rows=lbRows(),card=$('lbCard');if(!rows.length){card.style.display='none';return}card.style.display='';
+  const key={edge:x=>x.edge,avg:x=>x.avg,t:x=>x.tt,pass:x=>(x.pass?1e3:0)+x.edge};rows.sort((a,b)=>key[lbSort](b)-key[lbSort](a));
+  $('lbSort').innerHTML=[['edge','Edge'],['avg','Avg'],['t','t-stat'],['pass','Pass']].map(([k,l])=>'<button class="s'+(lbSort===k?' p':'')+'" data-s="'+k+'">'+l+'</button>').join('');
+  const good=rows.filter(x=>x.pass&&x.tt>=2).sort((a,b)=>b.edge-a.edge)[0];
+  $('lbBest').innerHTML=good?'Best: <b>'+esc(good.t.name)+'</b> · '+pc(good.edge)+' better than control per trade on unseen data, t '+good.tt.toFixed(1):'No test is both PASS and statistically significant (t ≥ 2) yet.';
+  $('lb').innerHTML='<div class="lbr hd"><span>TEST</span><span style="text-align:right">EDGE</span><span style="text-align:right">T</span><span style="text-align:right">TF OK</span></div>'+rows.map(x=>
+    '<div class="lbr" data-go="'+x.t.id+'"><span class="n">'+(x.pass?'✓ ':'')+esc(x.t.name)+'<small>'+x.u.sig.n+' trades · avg '+(x.u.sig.n?pc(x.u.sig.avg):'–')+'</small></span><b class="'+cls(x.edge)+'">'+(x.edge<=-9?'–':pc(x.edge))+'</b><b>'+(x.tt<=-99?'–':x.tt.toFixed(1))+'</b><b>'+x.tfp+'/'+x.tfn+'</b></div>').join('');
+}
+$('lbCard').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){lbSort=b.dataset.s;LS.set('lab:lbs',lbSort);lb();return}
+  const g=e.target.closest('[data-go]');if(g){const c=$('c-'+g.dataset.go);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});const d=c.querySelector('details');if(d)d.open=true}}});
 function resHTML(r){
   if(!r)return '<div class="why">Not run yet.</div>';
   if(r.err)return '<div class="res neg">Error: '+esc(r.err)+'</div>';
@@ -837,7 +539,7 @@ function resHTML(r){
   h+=r.res.parts.map(p=>'<div class="part"><div class="l">'+p.label+'<span class="h">'+(p.ok?'✓ ok':'✗ no')+'</span></div>'+
     '<div class="v"><span class="h">Signal · '+p.sig.n+' trades</span><b class="'+cls(p.sig.avg)+'">'+pc(p.sig.avg)+'</b></div>'+
     '<div class="v"><span class="h">Control · '+p.ctl.n+'</span><b class="'+cls(p.ctl.avg)+'">'+pc(p.ctl.avg)+'</b></div>'+
-    '<div class="v"><span class="h">Months</span><b>'+p.win+'/'+p.months+'</b></div></div>'+
+    '<div class="v"><span class="h">Months</span><b>'+p.win+'/'+p.months+'</b></div></div>'+spark(p)+extra(p)+
     (p.why.length?'<div class="why">'+esc(p.why.join(', '))+'</div>':'')).join('');
   if(r.res.notes&&r.res.notes.length)h+='<div class="why">'+esc(r.res.notes.join(' · '))+'</div>';
   if(r.logs&&r.logs.length)h+='<div class="why neg">'+esc(r.logs.join(' · '))+'</div>';
@@ -853,8 +555,8 @@ function render(){
   const L=all();let np=0,nn=0,nr=0;
   L.forEach(t=>{const r=results[t.id];if(!r)nr++;else if(!r.err&&r.res.lines){}else if(!r.err&&r.res.pass)np++;else nn++});
   $('sum').innerHTML='<span class="pill">'+L.length+' tests</span><span class="pill ok">'+np+' pass</span><span class="pill no">'+nn+' no</span><span class="pill">'+nr+' not run</span>';
-  updCount();
-  $('list').innerHTML=L.map(t=>{
+  updCount();lb();
+  $('list').innerHTML=!L.length?'<section class="card"><div class="why">No tests yet. Tap <b>Paste &amp; Run</b> and paste test code.</div></section>':L.map(t=>{
     const r=results[t.id],st=r?(r.err?'<span class="pill no">error</span>':r.res.lines?'<span class="pill">done</span>':r.res.pass?'<span class="pill ok">PASS</span>':'<span class="pill no">NO</span>'):'<span class="pill">not run</span>';
     return '<section class="card test" id="c-'+t.id+'"><div class="th">'+
       '<label class="sw"><input type="checkbox" data-id="'+t.id+'" '+(off[t.id]?'':'checked')+'><i></i></label>'+
@@ -878,19 +580,27 @@ $('list').addEventListener('click',e=>{
 });
 
 /* ================= RUN ================= */
-let workers=[],running=false;
+let workers=[],running=false;const POOL=[];
+const DC={},SRC={};
+async function loadSrc(){
+  if(SRC.ok)return SRC;
+  const g=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.text():null}catch(e){return null}};
+  const [spot,ell,rsi]=await Promise.all([g('../js/25-spot.js'),g('../js/22-elliott-auto.js'),g('../js/05-indicator-math.js')]);
+  Object.assign(SRC,{spot,ell,rsi});if(spot&&ell&&rsi)SRC.ok=true;return SRC;
+}
 async function loadData(tf){
   const meta=await kvGet(TFN[tf][1]);if(!meta)throw new Error('No '+TFN[tf][2]+' data. Download it first');
-  const N=+$('selMain').value,M=+$('selEx').value;
+  const N=+$('selMain').value,M=+$('selEx').value,x=await kvGet('x:data'),key=[tf,meta.updated,N,M,x&&x.updated].join('~');
+  const [src]=await Promise.all([loadSrc()]);
+  const ck=key+'~'+(src.spot&&src.spot.length)+'~'+(src.ell&&src.ell.length)+'~'+(src.rsi&&src.rsi.length);
+  if(DC[tf]&&DC[tf].ck===ck)return DC[tf].d;
   const get=async s=>{const o=await kvGet(TFN[tf][0]+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
-  const btc=await get('BTCUSDT');if(!btc)throw new Error('No Bitcoin data ('+TFN[tf][2]+')');
-  const main=(await Promise.all(meta.rank.slice(0,N).map(get))).filter(Boolean);
-  const ex=(await Promise.all(meta.rank.slice(N,N+M).map(get))).filter(Boolean);
+  const [btc,main0,ex0]=await Promise.all([get('BTCUSDT'),Promise.all(meta.rank.slice(0,N).map(get)),Promise.all(meta.rank.slice(N,N+M).map(get))]);
+  if(!btc)throw new Error('No Bitcoin data ('+TFN[tf][2]+')');
+  const main=main0.filter(Boolean),ex=ex0.filter(Boolean);
   if(main.length<9)throw new Error('Need at least 9 main coins ('+TFN[tf][2]+'). Download more.');
-  const x=await kvGet('x:data');
-  let spot=null;try{const r=await fetch('../js/25-spot.js',{cache:'no-store'});if(r.ok)spot=await r.text()}catch(e){}
-  let ell=null,rsi=null;try{const r=await fetch('../js/22-elliott-auto.js',{cache:'no-store'});if(r.ok)ell=await r.text();const q=await fetch('../js/05-indicator-math.js',{cache:'no-store'});if(q.ok)rsi=await q.text()}catch(e){}
-  return {btc,main,ex,x:x||null,spot,ell,rsi};
+  const fp=[tf,meta.updated,N,M,btc.buf.length,btc.buf[btc.buf.length-7],x&&x.updated,src.spot&&src.spot.length,src.ell&&src.ell.length,src.rsi&&src.rsi.length].join('~');
+  const d={btc,main,ex,x:x||null,spot:src.spot,ell:src.ell,rsi:src.rsi,fp};DC[tf]={ck,d};return d;
 }
 /* several timeframes in one run: every test x timeframe gets its own worker, a few at a time */
 const TFS=Object.keys(TFN);let tfsOn=LS.get('lab:tfs',[]),mres=LS.get('lab:mres',{}),mst=LS.get('lab:mst',{}),lastTfs=LS.get('lab:last',[]);
@@ -899,47 +609,56 @@ $('tfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.data
 function dropM(ids){for(const tf in mres)ids.forEach(i=>delete mres[tf][i]);LS.set('lab:mres',mres)}
 async function statusOf(tf){const meta=await kvGet(TFN[tf][1]),b=await kvGet(TFN[tf][0]+'BTCUSDT');if(!meta||!b||!b.buf)return'no data';
   return'Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC'}
-/* settings for the Zone / Lean labs: speed, distance in ATR, candles ahead (saved on this device) */
-const OPT=()=>({q:+$('selSpd').value||.6,dist:Math.max(.5,Math.min(5,parseFloat($('numDist').value)||2)),hd:Math.max(3,Math.min(48,Math.round(+$('numHd').value)||12))});
-{const o=LS.get('lab:opt',null)||{};if(o.q)$('selSpd').value=String(o.q);if(o.dist)$('numDist').value=o.dist;if(o.hd)$('numHd').value=o.hd;
- ['selSpd','numDist','numHd'].forEach(id=>$(id).onchange=()=>LS.set('lab:opt',OPT()))}
-/* many ideas tried = some look good by luck: count them and raise the bar */
-function triesNote(k){const n=(LS.get('lab:tries',0)||0)+k;LS.set('lab:tries',n);const z=n<=1?1.96:n<=5?2.58:n<=20?3:n<=100?3.5:3.9;return ' Ideas tried so far: '+n+'. With this many, trust a gap only if it is beyond '+z.toFixed(1)+' times its margin (luck % under '+(n<=1?5:n<=5?1:n<=20?0.3:0.05)+').'}
-async function run(){
+async function run(only){
   if(running||busy)return;
-  const tests=all().filter(t=>!off[t.id]);
+  const tests=only?all().filter(t=>only.includes(t.id)):all().filter(t=>!off[t.id]);
   if(!tests.length){$('runMsg').textContent='Tick at least one test.';return}
   const tfs=TFS.filter(t=>tfsOn.includes(t));if(!tfs.length)tfs.push(TF());
   running=true;$('btnRun').disabled=true;$('btnStop').disabled=false;
   const msg=$('runMsg');msg.textContent='Loading data…';
   const DATA={};
   try{for(const tf of tfs){DATA[tf]=await loadData(tf);mst[tf]=await statusOf(tf)}}catch(e){msg.textContent=e.message;running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;return}
-  const jobs=[];tests.forEach(t=>tfs.forEach(tf=>jobs.push({t,tf})));
-  msg.textContent='Running '+tests.length+' test'+(tests.length>1?'s':'')+' on '+tfs.map(x=>TFN[x][2]).join(', ')+'…';
+  const force=$('chkForce').checked,hash=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
+  const jobs=[];let reused=0;
+  tests.forEach(t=>tfs.forEach(tf=>{const k=DATA[tf].fp+'~'+hash(t.src),old=mres[tf]&&mres[tf][t.id];
+    if(!force&&old&&!old.err&&old.k===k){reused++;return}jobs.push({t,tf,k,j:jobs.length,est:(old&&old.sec)||(/^ell/.test(t.id)?600:20)})}));
+  jobs.sort((x,y)=>y.est-x.est);jobs.forEach((x,i)=>x.j=i);
   const t0=performance.now(),prog={},left={};
-  tests.forEach(t=>{const card=$('c-'+t.id);card.querySelector('.bar').style.display='block';card.querySelector('.bar').firstElementChild.style.width='3%';card.querySelector('.st').innerHTML='<span class="pill run">running</span>';prog[t.id]={};left[t.id]=tfs.length});
-  const show=id=>{const v=Object.values(prog[id]),p=v.reduce((a,b)=>a+b,0)/tfs.length;$('c-'+id).querySelector('.bar').firstElementChild.style.width=Math.max(3,Math.min(99,p*100))+'%'};
-  const one=({t,tf})=>new Promise(done=>{
-    const lg=[];const w=new Worker(WORKER_URL);workers.push(w);const s0=performance.now();
-    const fin=rec=>{(mres[tf]=mres[tf]||{})[t.id]=rec;prog[t.id][tf]=1;show(t.id);
-      if(!--left[t.id])$('c-'+t.id).querySelector('.bar').style.display='none';try{w.terminate()}catch(e){}done()};
+  tests.forEach(t=>{prog[t.id]={};tfs.forEach(tf=>prog[t.id][tf]=1);left[t.id]=0});
+  jobs.forEach(x=>{prog[x.t.id][x.tf]=0;left[x.t.id]++});
+  jobs.forEach(x=>{const card=$('c-'+x.t.id);if(!card)return;const bar=card.querySelector('.bar');bar.style.display='block';bar.firstElementChild.style.width='3%';card.querySelector('.st').innerHTML='<span class="pill run">running</span>'});
+  const show=id=>{const v=Object.values(prog[id]),p=v.reduce((a,b)=>a+b,0)/tfs.length;const c=$('c-'+id);if(c)c.querySelector('.bar').firstElementChild.style.width=Math.max(3,Math.min(99,p*100))+'%'};
+  let doneN=0;const say=()=>{msg.textContent='Running '+jobs.length+' job'+(jobs.length>1?'s':'')+' ('+doneN+' done)'+(reused?' · '+reused+' reused from saved results':'')+'…'};
+  if(jobs.length)say();else msg.textContent='Nothing changed: all '+reused+' results reused.';
+  const main0=tfs.includes(TF())?TF():tfs[0],logs={};
+  const finish=(x,rec)=>{rec.k=x.k;(mres[x.tf]=mres[x.tf]||{})[x.t.id]=rec;prog[x.t.id][x.tf]=1;show(x.t.id);doneN++;say();
+    if(!--left[x.t.id]){const c=$('c-'+x.t.id);if(c)c.querySelector('.bar').style.display='none';const r=mres[main0]&&mres[main0][x.t.id];if(r){results[x.t.id]=r;liveCard(x.t.id)}}};
+  const queue=jobs.slice(),nW=Math.max(1,Math.min(jobs.length,(navigator.hardwareConcurrency||4)-1,8));
+  const runWorker=(_,slot)=>new Promise(fin=>{
+    let ent=POOL[slot];if(!ent){ent={w:new Worker(WORKER_URL),loaded:{}};POOL[slot]=ent;workers=POOL.map(e=>e.w)}
+    const w=ent.w;let cur=null,s0=0;
+    const next=()=>{
+      if(!running||!queue.length)return fin();
+      let q=queue.findIndex(x=>ent.loaded[x.tf]===DATA[x.tf].fp);if(q<0)q=0;cur=queue.splice(q,1)[0];logs[cur.j]=[];
+      if(ent.loaded[cur.tf]===DATA[cur.tf].fp){s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
+      else w.postMessage({cmd:'load',tf:cur.tf,data:DATA[cur.tf]})};
     w.onmessage=e=>{const m=e.data;
-      if(m.type==='p'){prog[t.id][tf]=m.p;show(t.id)}
-      else if(m.type==='log')lg.push(m.m);
-      else if(m.type==='done')fin({res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:lg});
-      else if(m.type==='err')fin({err:m.m,at:Date.now(),sec:0})};
-    w.onerror=e=>fin({err:e.message||'worker error',at:Date.now(),sec:0});
-    w.postMessage({src:t.src,data:DATA[tf],opt:OPT()})});
-  await pool(jobs,Math.max(2,Math.min(jobs.length,(navigator.hardwareConcurrency||4)-1)),one);
+      if(m.type==='loaded'){ent.loaded[m.tf]=DATA[m.tf].fp;s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
+      else if(m.type==='p'){if(cur){prog[cur.t.id][cur.tf]=m.p;show(cur.t.id)}}
+      else if(m.type==='log'){if(cur)logs[cur.j].push(m.m)}
+      else if(m.type==='done'){finish(cur,{res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:logs[cur.j]});next()}
+      else if(m.type==='err'||m.type==='loaderr'){finish(cur,{err:m.m,at:Date.now(),sec:0});next()}};
+    w.onerror=e=>{if(cur)finish(cur,{err:e.message||'worker error',at:Date.now(),sec:0});try{w.terminate()}catch(_){}POOL[slot]=null;fin()};
+    next()});
+  await Promise.all(Array.from({length:nW},runWorker));
   if(!running)return;
   const main=tfs.includes(TF())?TF():tfs[0];tests.forEach(t=>{const r=mres[main]&&mres[main][t.id];if(r)results[t.id]=r});
   lastTfs=tfs;LS.set('lab:last',lastTfs);LS.set('lab:mres',mres);LS.set('lab:mst',mst);LS.set('lab:res',results);
-  workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;
-  msg.textContent='Finished '+tfs.length+' timeframe'+(tfs.length>1?'s':'')+' in '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(tfs.length>1?' Cards show '+TFN[main][2]+'. Copy gives all timeframes.':'');
-  {const k=tests.filter(t=>t.id==='zone'||t.id==='lean'||/^u/.test(t.id)).length;if(k)msg.textContent+=triesNote(k)}
+  running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;
+  msg.textContent=(reused?reused+' reused · ':'')+'Finished '+tfs.length+' timeframe'+(tfs.length>1?'s':'')+' in '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(tfs.length>1?' Cards show '+TFN[main][2]+'. Copy gives all timeframes.':'');
   render();
 }
-$('btnStop').onclick=()=>{workers.forEach(w=>w.terminate());workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;$('runMsg').textContent='Stopped.';render()};
+$('btnStop').onclick=()=>{POOL.forEach(e=>e&&e.w.terminate());POOL.length=0;workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;$('runMsg').textContent='Stopped.';render()};
 
 /* ================= ADD / EDIT ================= */
 let editing=null;
@@ -950,40 +669,40 @@ function openDlg(id){
 }
 $('btnDelSel').onclick=()=>{
   const ids=customs.filter(c=>!off[c.id]).map(c=>c.id);
-  if(!ids.length){alert('No ticked tests of yours. Tick the ones to delete first (built-in tests 1 to 9 are never deleted).');return}
+  if(!ids.length){alert('No ticked tests of yours. Tick the ones to delete first.');return}
   if(!confirm('Delete '+ids.length+' ticked test(s) of yours?'))return;
   customs=customs.filter(c=>!ids.includes(c.id));ids.forEach(i=>{delete results[i];delete off[i]});dropM(ids);
   LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
 };
 $('btnDelAll').onclick=()=>{
   if(!customs.length){alert('You have no tests of your own.');return}
-  if(!confirm('Delete all '+customs.length+' tests you added? Built-in tests 1 to 9 stay.'))return;
+  if(!confirm('Delete all '+customs.length+' tests you added?'))return;
   dropM(customs.map(c=>c.id));customs.forEach(c=>{delete results[c.id];delete off[c.id]});customs=[];
   LS.set('lab:custom',customs);LS.set('lab:res',results);LS.set('lab:off',off);render();
 };
-$('btnOpt').onclick=()=>{$('optErr').textContent='';$('optDlg').showModal();setTimeout(()=>$('optTxt').focus(),50)};
-$('optCancel').onclick=()=>$('optDlg').close();
-document.querySelectorAll('#optDlg [data-ex]').forEach(b=>b.onclick=()=>{$('optTxt').value=b.dataset.ex;$('optTxt').focus()});
-$('optOk').onclick=()=>{
-  const x=$('optTxt').value;
-  if(!x||!x.trim()){$('optErr').textContent='Type at least one test.';return}
-  const lines=x.split(';').map(v=>v.trim()).filter(Boolean),made=[];
-  for(const line of lines){
-    let o;try{o=new Function('return ({'+line+'})')()}catch(e){$('optErr').textContent='Could not read: '+line+' ('+e.message+')';return}
-    const ov=JSON.stringify(o),src='function(H,D,log){\n  if(!H.SPOT)throw new Error("Could not load the app rules (js/25-spot.js). Open Lab from the app site.");\n  const S=H.SPOT,ov='+ov+';\n  const dd=ov.d1;delete ov.d1;const DAY=r=>{const m=new Map();for(const x of r){const d=Math.floor(x.t/864e5),a=m.get(d);if(!a)m.set(d,{t:d*864e5,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0,tb:x.tb||0,n:1});else{if(x.h>a.h)a.h=x.h;if(x.l<a.l)a.l=x.l;a.c=x.c;a.v+=x.v||0;a.tb+=x.tb||0;a.n++}}return[...m.values()].filter(x=>x.n===6)};\n  const GK={};for(const q of ["br","rs","rsp","sq","sqx","bu","mv","ag","bx"]){if(ov[q]!=null){GK[q]=ov[q];delete ov[q]}}let gateFor=()=>({});if(["br","rs","sq","bu","mv","ag","bx"].some(q=>GK[q]!=null)){if(dd)throw new Error("br, rs, sq, bu, mv, ag and bx do not work with d1");const ms=(()=>{const g=[],bb=D.btc.bars;for(let i=Math.max(1,bb.length-60);i<bb.length;i++)g.push(bb[i].t-bb[i-1].t);g.sort((x,y)=>x-y);return g[g.length>>1]})();const nb=GK.rs!=null?Math.round(GK.rs*864e5/ms):0;const UP=new Map(),RT=new Map();for(const c of D.main){const bs=c.bars;let sm=0;for(let i=0;i<bs.length;i++){sm+=bs[i].c;if(i>=50)sm-=bs[i-50].c;if(i>=49){let e=UP.get(bs[i].t);if(!e){e=[0,0,0];UP.set(bs[i].t,e)}if(bs[i].c>sm/50)e[0]++;e[1]++;e[2]+=c.A[i]/bs[i].c}if(nb&&i>=nb){const r=bs[i].c/bs[i-nb].c-1;let a=RT.get(bs[i].t);if(!a){a=[];RT.set(bs[i].t,a)}a.push(r)}}}for(const a of RT.values())a.sort((x,y)=>x-y);const TT=[...UP.keys()].sort((x,y)=>x-y),IX=new Map(TT.map((t,i)=>[t,i])),BR=TT.map(t=>{const e=UP.get(t);return 100*e[0]/e[1]}),MV=TT.map(t=>{const e=UP.get(t);return e[2]/e[1]}),MN=new Array(TT.length).fill(0);{let cs=0;for(let i=0;i<MV.length;i++){if(i>=200)MN[i]=cs/200;cs+=MV[i];if(i>=200)cs-=MV[i-200]}}const AG=new Map(),ageOf=c=>{let a=AG.get(c);if(!a){a=new Array(c.bars.length).fill(0);let sm=0,r=0;for(let i=0;i<c.bars.length;i++){sm+=c.bars[i].c;if(i>=50)sm-=c.bars[i-50].c;r=(i>=49&&c.bars[i].c>sm/50)?r+1:0;a[i]=r}AG.set(c,a)}return a};gateFor=c=>{const g={btc:t=>{const j=IX.get(t);if(GK.br!=null&&(j==null||BR[j]<GK.br))return false;if(GK.bu!=null&&(j==null||j<GK.bu||BR[j]<=BR[j-GK.bu]))return false;if(GK.mv!=null&&(j==null||j<200||MV[j]>GK.mv*MN[j]))return false;const i=c.at.get(t);if(GK.rs!=null){if(i==null||i<nb)return false;const a=RT.get(t);if(!a||a.length<5)return false;const r=c.bars[i].c/c.bars[i-nb].c-1,pc=GK.rsp||20,th=a[Math.min(a.length-1,Math.floor(a.length*(1-pc/100)))];if(r<th)return false}if(GK.sq!=null){const n=GK.sq;if(i==null||i<n+2)return false;let h=-Infinity,l=Infinity;for(let k=i-n;k<i;k++){if(c.bars[k].h>h)h=c.bars[k].h;if(c.bars[k].l<l)l=c.bars[k].l}if(h-l>(GK.sqx||4)*c.A[i-1])return false}if(GK.ag!=null){if(i==null||ageOf(c)[i]>GK.ag)return false}return true}};if(GK.bx!=null)g.exf=t=>{const j=IX.get(t);return j!=null&&BR[j]<GK.bx};return g}}\n  const go=(list,base)=>{const T=[];let k=0;for(const c of list){const b=dd?DAY(c.bars):c.bars,cache={},o=S.optFor(b);const A=S.replay(b,o,cache),B=S.replay(b,Object.assign({},o,ov,gateFor(c)),cache);for(const t of A.trades)T.push({g:"ctl",t:t.t0,r:t.ret});for(const t of B.trades)T.push({g:"sig",t:t.t0,r:t.ret});H.progress(base+0.5*(++k/list.length))}return T};\n  return H.evalParts(go(D.main,0),go(D.ex,0.5),D.cut,{notes:["CONTROL = the rules the Pro button uses now"]});\n}';
-    made.push({id:'u'+Date.now().toString(36)+made.length,name:'Pro + '+line,src,desc:'Pro rules plus: '+line+'. Control = Pro as it is now.'});
-  }
-  customs.push(...made);LS.set('lab:custom',customs);render();$('optDlg').close();$('optTxt').value='';
-};
+function afterAdd(ids){const c=$('c-'+ids[0]);if(c)c.scrollIntoView({block:'center'});run(ids)}
 $('btnAdd').onclick=()=>openDlg(null);
+$('btnPaste').onclick=async()=>{$('pErr').textContent='';$('pTxt').value='';$('pasteDlg').showModal();
+  try{const t=await navigator.clipboard.readText();if(t&&/function|=>/.test(t))$('pTxt').value=t}catch(e){}$('pTxt').focus()};
+$('pCancel').onclick=()=>$('pasteDlg').close();
+$('pRun').onclick=()=>{
+  let src=$('pTxt').value.trim().replace(/^```\w*\n?|```$/g,'').trim();if(!src){$('pErr').textContent='Paste the test code first.';return}
+  const nm=(src.match(/\/\*\s*name:\s*(.+?)\s*\*\//i)||[])[1];
+  if(!/^(async\s+)?(function|\()/.test(src.replace(/^(\s*(\/\*[\s\S]*?\*\/|\/\/[^\n]*))+/,'').trim()))src='function(H,D,log){\n'+src+'\n}';
+  try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){$('pErr').textContent='Code error: '+e.message;return}
+  const id='u'+Date.now().toString(36);customs.push({id,name:nm||('Test '+(customs.length+1)),src,desc:'Pasted test'});
+  LS.set('lab:custom',customs);$('pasteDlg').close();render();afterAdd([id]);
+};
 $('dCancel').onclick=()=>$('dlg').close();
-$('dSave').onclick=()=>{
+const saveDlg=go=>{
   const name=$('dName').value.trim()||('Test '+(customs.length+1)),src=$('dCode').value.trim();
   try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){$('dErr').textContent='Code error: '+e.message;return}
   if(editing){const c=customs.find(x=>x.id===editing);c.name=name;c.src=src;delete results[editing];dropM([editing])}
-  else customs.push({id:'u'+Date.now().toString(36),name,src,desc:'Your own test'});
+  let id=editing;if(!id){id='u'+Date.now().toString(36);customs.push({id,name,src,desc:'Your own test'})}
   LS.set('lab:custom',customs);LS.set('lab:res',results);$('dlg').close();render();
+  if(go)afterAdd([id]);
 };
+$('dSave').onclick=()=>saveDlg(false);$('dRun').onclick=()=>saveDlg(true);
 
 /* ================= COPY ================= */
 function report(list){
@@ -1018,6 +737,8 @@ $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off)
 $('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus()};
 $('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=run;
 tfRow();render();refreshStatus();
+/* warm start: load the data and start the workers now, so Add & Run begins instantly */
+setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1));for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=d.fp};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},300);
 </script>
 </body>
 </html>
