@@ -207,15 +207,15 @@ function counterRatio(U,ja,jb){
     else{if(x<run)run=x;else worst=Math.max(worst,x-run)}}
   return worst/len;
 }
-let MAXCTR=.4,DRAFT=false;
+let MAXCTR=.4,DRAFT=false,ROUGH=false,NOISEMIN=3,PROPK=12;   /* ROUGH = last-resort tier (only on a request for a draft): looser swing-size, proportion and start rules, every count flagged draft */
 /* waves 1, 3 and 5 must be of comparable duration and size: a 2-day wave 1 followed by a 30-day wave 3 is not one structure */
 function proportion(Q,full){
   const k=Q.length-1;if(k<3)return{e:0,p:0};
   const d=(a,b)=>Math.max(1,Q[b].i-Q[a].i),d1=d(0,1),d3=d(2,3),L1=Math.abs(Q[1].v-Q[0].v),L3=Math.abs(Q[3].v-Q[2].v);
-  if(d3/d1>12||L3/L1>10)return null;
-  if(k>=4&&(d1/d3>12))return null;
+  if(d3/d1>PROPK||L3/L1>10)return null;
+  if(k>=4&&(d1/d3>PROPK))return null;
   let r=Math.max(d3/d1,d1/d3);
-  if(k>=5){const d5=d(4,5);if(full&&(d5/d3>12||d3/d5>12||d5/d1>12||d1/d5>12))return null;if(full)r=Math.max(r,d5/d1,d1/d5,d5/d3,d3/d5)}
+  if(k>=5){const d5=d(4,5);if(full&&(d5/d3>PROPK||d3/d5>PROPK||d5/d1>PROPK||d1/d5>PROPK))return null;if(full)r=Math.max(r,d5/d1,d1/d5,d5/d3,d3/d5)}
   if(k===3)r=d3/d1;
   return{e:r<=3?5:r<=6?3:1,p:5};
 }
@@ -232,7 +232,7 @@ function rate(c,U,pre,bars,rsi,deep){
   for(let i=0;i<c.seq.length-1;i+=2)if(counterRatio(U,c.seq[i],c.seq[i+1])>MAXCTR)return rj('counter');
   for(let i=0;i+1<iq.length;i+=2)if(iq[i+1].i-iq[i].i<BRMIN)return rj('short');   /* waves 1, 3, 5 must each last 4+ candles: a 2-3 candle spike is not a wave */
   for(const j of DRAFT?[]:[1,3])if(j+2<Q.length&&Q[j+1].i-Q[j].i<Math.max(BRMIN,Math.round((Q[j].i-Q[j-1].i)*BRF)))return rj('brief');   /* a finished wave 2 or 4 must last 4+ candles and 10%+ of the wave before it */
-  if(dg.min<3)return rj('noise');                                               /* every driving wave must be a real swing, not noise */
+  if(dg.min<NOISEMIN)return rj('noise');                                               /* every driving wave must be a real swing, not noise */
   const tp=proportion(iq,c.kind==='abc');if(!tp)return rj('prop');
   const X={bars,pre,rsi};if(deep)X.mult=Math.max(1.2,Math.min(8,dg.m*.35));
   const ei=evalImpulse(iq,dir,c.kind==='abc',X,prev,false,true);if(!ei)return null;
@@ -246,10 +246,13 @@ function rate(c,U,pre,bars,rsi,deep){
       const wM=subMotive(pre,Q[5].i,Q[6].i,-dir,X.mult),yM=Q.length>8&&Q[8].i-Q[7].i>=9?subMotive(pre,Q[7].i,Q[8].i,-dir,X.mult):false;
       combo=!wM&&!yM}}
   e+=tp.e;p+=tp.p;parts.proportion=[tp.e,tp.p];
-  if(START==null&&LB>=0&&!isExtreme(pre,iq,dir))return rj('extreme');e+=LB>=0?4:0;p+=4;
-  let sc=e/p*100;if(ei.trunc)sc*=.92;if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
+  let ext=true;if(START==null&&LB>=0&&!isExtreme(pre,iq,dir)){if(!ROUGH)return rj('extreme');ext=false}
+  e+=ext&&LB>=0?4:0;p+=4;
+  let sc=e/p*100;if(ei.trunc)sc*=.92;
+  /* Lab test (4h, 1h, 30m; past and unseen agree): while the correction is at wave A or B/X, a first leg under 24% or over 79% of the impulse breaks about twice as often at the same score. Not on 1d (no effect there) and not at wave C/Y (rarely breaks) */
+  if(c.kind==='abc'&&Q.length<=8&&bars.length>1&&bars[bars.length-1].t-bars[bars.length-2].t<=144e5){const A0=Math.abs(pre.inv(Q[5].v)-pre.inv(Q[0].v)),dp=A0>0?Math.abs(pre.inv(Q[5].v)-pre.inv(Q[6].v))/A0:0;if(dp<.236||dp>.786)sc-=10}if(c.kind==='impulse')sc*=k===3?.94:k===4?.98:1;
   const span=Q[Q.length-1].i-Q[0].i;dg.name=span<45?'small':span<130?'medium':'large';const size=Math.max(0,Math.min(5,Math.log2(span/25)*2));
-  return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc,parts};
+  return{Q,dg,score:sc,rank:sc+size,combo,trunc:!!ei.trunc,parts,loose:!ext};
 }
 function runOne(bars,o){
   o=o||{};
@@ -277,7 +280,7 @@ function runOne(bars,o){
     deep.sort((a,b)=>b.rank-a.rank);
     if(deep[0]&&(!last||deep[0].score>last.score))last=deep[0];
     for(const c of deep){
-      if(c.score<FLOOR)continue;pool.push(Object.assign({},c));
+      if(c.score<(ROUGH?38:FLOOR))continue;pool.push(Object.assign({},c));
       const k=c.kind+c.Q[0].i;if(seenS.has(k))continue;seenS.add(k);
       counts.push(mk(c));if(counts.length>=3)break;
     }
@@ -304,9 +307,9 @@ function trendDir(bars){
   const a=sma(n-1),b=sma(n-21),c=bars[n-1].c;
   return c>a&&a>b?1:c<a&&a<b?-1:0;
 }
-function scales(bars,o){
+function scales(bars,o,list){
   const all=[],seen=new Set();let why='';
-  for(const f of SCALES){
+  for(const f of list||SCALES){
     FINE=f;let r;try{r=runOne(bars,o)}finally{FINE=1.6}
     if(r.counts.length){for(const c of r.counts){const k=c.kind+c.pts[0].i+'|'+c.pts[1].i;if(seen.has(k))continue;seen.add(k);all.push(c)}}
     else if(!why)why=r.why;
@@ -333,6 +336,10 @@ function runMulti(bars,o){
   if(!all.length&&o.draft){                            /* only when asked and nothing passes: allow deeper counter-moves. Three Elliott rules still apply. Never used for tests */
     MAXCTR=.7;DRAFT=true;BRMIN=3;BRF=.03;
     try{const r=scales(bars,o);all=r.all;all.forEach(c=>c.draft=true)}finally{MAXCTR=.4;DRAFT=false;BRMIN=4;BRF=.1}
+  }
+  if(!all.length&&o.draft){                            /* still nothing: last tier, flagged draft + rough. Swings may be smaller (down to 2 ATR legs), uneven in time (25x), and wave 0 need not be the clear extreme. The three hard Elliott rules always stay */
+    MAXCTR=.9;DRAFT=true;BRMIN=2;BRF=0;ROUGH=true;NOISEMIN=2;PROPK=25;
+    try{const r=scales(bars,o,[1.6,2.6,1.0,4.0,.7,6.0]);all=r.all;all.forEach(c=>{c.draft=true;c.rough=true})}finally{MAXCTR=.4;DRAFT=false;BRMIN=4;BRF=.1;ROUGH=false;NOISEMIN=3;PROPK=12}
   }
   if(!all.length)return{counts:[],why};
   const key=c=>c.score-(c.relaxed?3:0);
@@ -533,8 +540,8 @@ function nextDr(c){
     const r=tRng(g.p),at=n0+Math.max(2,Math.round(n.md*.5))+j*n.md,strong=!j&&!(LP&&LP.unl),col=g.p>(j?AL[j-1].p:cur0)?'#089981':'#f23645';
     if(r)o.push(Object.assign(newD('box',[{t:lToT(at-2),p:r.lo},{t:lToT(at+2),p:r.hi}]),{c:strong?col:col+'59',w:strong?2:1,fa:strong?.35:.1,au:'ewn'},strong?{tags:[r.lo,r.hi]}:{}))});
   if(rz&&!AL.length){const M=moveTile();if(M){const at=n0+Math.max(2,Math.round((n.md||6)*.5)),h=atr14()/4;   /* same Buy / Sell targets as the panel; one price tag each, so the price bar stays readable */
-    [[1,'#089981','Up target'],[-1,'#f23645','Down target']].forEach(([k,col,tx])=>{const tp=M.cur+k*M.t;
-      o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:tp}]),{c:col+'99',w:1,ds:1,au:'ewn',lb:['',tx]}));
+    [[1,'#089981'],[-1,'#f23645']].forEach(([k,col])=>{const tp=M.cur+k*M.t;
+      o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:tp}]),{c:col+'99',w:1,ds:1,au:'ewn'}));
       o.push(Object.assign(newD('box',[{t:lToT(at-2),p:tp-h},{t:lToT(at+2),p:tp+h}]),{c:col,w:1,fa:.18,au:'ewn',tags:[tp]}))})}}
   return o;
 }
@@ -605,7 +612,8 @@ function volCue(){const n=BARS.length;if(n<160||BARS[n-1].v==null)return null;co
   const cur=R[R.length-1];let v=null;if(cur!=null){const w=R.filter(x=>x!=null).sort((a,b)=>a-b);let k=0;while(k<w.length&&w[k]<cur)k++;const p=k/w.length;v=p>=.8?'high':p<=.2?'low':null}
   VC={k:key,v};return v}
 function moveTile(){const m=MQ[IV],P=m&&rzProbs(2),a=atr14(),cur=BARS[BARS.length-1].c;if(!m||!P||!a)return null;
-  const sum=P.u.p+P.d.p;let q=0;while(q<4&&sum>=m.c[q])q++;return{q,name:MQN[q],t:m.t[q]*a,s:m.s[q]*a,cur,vol:volCue()}}
+  const sum=P.u.p+P.d.p;let q=0;while(q<4&&sum>=m.c[q])q++;const vol=volCue();if(vol==='high'&&q<4)q++;else if(vol==='low'&&q>0)q--;   /* volume moves the size one step, so the label, the gauge, the targets and the volume line always agree */
+  return{q,name:MQN[q],t:m.t[q]*a,s:m.s[q]*a,cur,vol}}
 /* reliability per timeframe: [cases, % direction right, % by chance, margin] for the next 12 candles, from the Lab tests on 59 coins (last run 2026-12-09). Only patterns with 30 or more cases; the rest use the built-in file. */
 const REL={18e5:{'abc-C':[34,47,51,17],'abc-X':[80,55,51,11],'abc-Y':[57,54,50,13],'impulse-3':[249,55,50,6],'impulse-4':[214,49,47,7]},
   36e5:{'abc-C':[77,47,49,11],'abc-X':[76,49,51,11],'abc-Y':[101,50,49,10],'impulse-3':[477,43,50,4],'impulse-4':[369,58,50,5]},
@@ -740,7 +748,7 @@ function panelClean(c){
     `<div class="sm" style="display:flex;justify-content:space-between;margin:0 0 1px"><span>Target</span><span>Stop</span></div>`+
     `<div class="tr"><span style="white-space:nowrap"><b class="cg">▲ Up</b> <b>${pr(M.cur+M.t)}</b></span><em>${pr(M.cur-M.s)}</em></div>`+
     `<div class="tr"><span style="white-space:nowrap"><b class="cw">▼ Down</b> <b>${pr(M.cur-M.t)}</b></span><em>${pr(M.cur+M.s)}</em></div>`+
-    (M.vol?`<div class="sm"><b>Volume ${M.vol}</b> · ${M.vol==='high'?'bigger':'smaller'} moves likely</div>`:`<div class="sm">Target is reached about half the time. Size only, not a forecast.</div>`):`<div class="big">No data</div><div class="sm">needs more history</div>`}
+    (M.vol?`<div class="sm"><b>Volume ${M.vol}</b> · size ${M.vol==='high'?'raised':'lowered'} one step</div>`:`<div class="sm">Target is reached about half the time. Size only, not a forecast.</div>`):`<div class="big">No data</div><div class="sm">needs more history</div>`}
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
   if(n.inv){const k=a?Math.abs(n.inv.p-cur)/a:0,close=a&&k<1,pcn=L&&a?lvT(lvP(L.h12,L.ks,k)):'',dr=n.inv.p>cur?'above':'below';why=REASON[n.inv.l]||wl(c,n.inv.l);
