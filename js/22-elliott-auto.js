@@ -532,11 +532,10 @@ function nextDr(c){
   AL.forEach((g,j)=>{
     const r=tRng(g.p),at=n0+Math.max(2,Math.round(n.md*.5))+j*n.md,strong=!j&&!(LP&&LP.unl),col=g.p>(j?AL[j-1].p:cur0)?'#089981':'#f23645';
     if(r)o.push(Object.assign(newD('box',[{t:lToT(at-2),p:r.lo},{t:lToT(at+2),p:r.hi}]),{c:strong?col:col+'59',w:strong?2:1,fa:strong?.35:.1,au:'ewn'},strong?{tags:[r.lo,r.hi]}:{}))});
-  if(rz&&!AL.length){const at=n0+Math.max(2,Math.round((n.md||6)*.5)),col='#787b86';
-    const mxp=Math.max(...rz.zs.map(z=>z.p)),weak=mxp<(RZMIN[IV]||60);
-    rz.zs.forEach(z=>{const hi=!weak&&z.p>=mxp,cc=hi?col:col+'59';
-      o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:(z.lo+z.hi)/2}]),{c:cc,w:1,ds:1,au:'ewn',lb:['','⚠ Zone '+(z.up?'▲ ':'▼ ')+z.p+'%']}));
-      o.push(Object.assign(newD('box',[{t:lToT(at-2),p:z.lo},{t:lToT(at+2),p:z.hi}]),{c:cc,w:hi?2:1,fa:hi?.25:.08,au:'ewn',tags:[z.lo,z.hi]}))})}
+  if(rz&&!AL.length){const M=moveTile();if(M){const at=n0+Math.max(2,Math.round((n.md||6)*.5)),h=atr14()/4;   /* same Buy / Sell targets as the panel; one price tag each, so the price bar stays readable */
+    [[1,'#089981','Up target'],[-1,'#f23645','Down target']].forEach(([k,col,tx])=>{const tp=M.cur+k*M.t;
+      o.push(Object.assign(newD('ew2',[{t:BARS[n0].t,p:cur0},{t:lToT(at),p:tp}]),{c:col+'99',w:1,ds:1,au:'ewn',lb:['',tx]}));
+      o.push(Object.assign(newD('box',[{t:lToT(at-2),p:tp-h},{t:lToT(at+2),p:tp+h}]),{c:col,w:1,fa:.18,au:'ewn',tags:[tp]}))})}}
   return o;
 }
 function reveal(c){                                /* make sure the whole count is on screen, so a new count never looks like "nothing appeared" */
@@ -738,8 +737,9 @@ function panelClean(c){
   if(g.length)rows=(LP&&LP.unl?`<div class="ewban">⚠ Far target · under ${UNLIKELY}%</div>`:fastUnl?`<div class="ewban">⚠ Far target · not a wrong call</div>`:'')+g.map((x,j)=>{const r=tRng(x.p),pv=j?g[0].p:cur,pct=LP&&j?(LP.p[1]==null?'then':LP.p[1]<1?'<1%':Math.round(LP.p[1])+'%'):r?(rIn(r)?'in range':L?lvT(lvP(L.h12,L.ks,r.k)):'no data'):'',un=fast&&L&&r&&!rIn(r)&&lvP(L.h12,L.ks,r.k)<UNLIKELY,fd=LP?(j||LP.unl):(un||(fH>=0&&fH!==j)),fb=fast&&fH===j&&!un,rg=r?rngT(r):pr(x.p);
     return`<div class="tr"${fd?' style="opacity:.55"':''}><span><b class="${x.p>pv?'cg':'cw'}">${x.p>pv?'▲':'▼'}</b> ${(LP&&!j)||fb?'<b>'+rg+'</b>':rg}</span><em class="${pct?'ewpc '+(x.p>pv?'cg':'cw'):''}">${pct||(j?'then':'')}</em></div>`}).join('')+(L?`<div class="sm">%${LP&&g.length>1?'':' = chance'} in ${hz}${fH>=0?' · bold = reached first more often':''}${LP&&g.length>1?(LP.unl?' · second row = if the first doesn\'t happen':' · bold = likely first · faded = after the first'):''}</div>`:'<div class="sm">No past-test data for this timeframe: run Test</div>');
   else if(rzT=rzone(c)){const M=moveTile();rows=M?`<div class="big">${M.name} move expected</div><div style="display:flex;gap:3px;margin:3px 0 5px">${[0,1,2,3,4].map(i=>`<i style="flex:1;height:4px;border-radius:2px;background:currentColor;opacity:${i<=M.q?.85:.2}"></i>`).join('')}</div>`+
-    `<div class="tr"><span><b class="cg">Buy</b> target <b>${pr(M.cur+M.t)}</b></span><em>stop ${pr(M.cur-M.s)}</em></div>`+
-    `<div class="tr"><span><b class="cw">Sell</b> target <b>${pr(M.cur-M.t)}</b></span><em>stop ${pr(M.cur+M.s)}</em></div>`+
+    `<div class="sm" style="display:flex;justify-content:space-between;margin:0 0 1px"><span>Target</span><span>Stop</span></div>`+
+    `<div class="tr"><span style="white-space:nowrap"><b class="cg">▲ Up</b> <b>${pr(M.cur+M.t)}</b></span><em>${pr(M.cur-M.s)}</em></div>`+
+    `<div class="tr"><span style="white-space:nowrap"><b class="cw">▼ Down</b> <b>${pr(M.cur-M.t)}</b></span><em>${pr(M.cur+M.s)}</em></div>`+
     (M.vol?`<div class="sm"><b>Volume ${M.vol}</b> · ${M.vol==='high'?'bigger':'smaller'} moves likely</div>`:`<div class="sm">Target is reached about half the time. Size only, not a forecast.</div>`):`<div class="big">No data</div><div class="sm">needs more history</div>`}
   else rows=`<div class="big">${n.off?'No target (no edge)':nh?'Target reached':n.far?'No realistic target':'No clear level'}</div>`;
   let fl='<div class="tl"><h6>Fails</h6><div class="big">–</div><div class="sm">no level</div></div>',why='';
