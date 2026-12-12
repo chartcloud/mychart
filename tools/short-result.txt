@@ -1,49 +1,49 @@
 ===== THREE NEW IDEAS (4h) | after costs =====
-new part starts 2025-09-17 | correlation events found: 1
+new part starts 2025-09-18 | correlation events found: 2
 
 1 CORR  correlation break
   OLD 70%
-    SIGNAL      27 trades  -2.60%  won 15%
-    CONTROL  27330 trades  -0.33%  won 34%
-    months where SIGNAL beat CONTROL: 0 of 1
+    SIGNAL      54 trades  +9.30%  won 81%
+    CONTROL  27326 trades  -0.21%  won 35%
+    months where SIGNAL beat CONTROL: 2 of 2
   NEW 30%
     SIGNAL       0 trades  +0.00%  won 0%
-    CONTROL  11516 trades  -1.29%  won 28%
+    CONTROL  11527 trades  -1.31%  won 27%
     months where SIGNAL beat CONTROL: 0 of 0
   EXTRA
-    SIGNAL      24 trades  -3.04%  won 13%
-    CONTROL  35242 trades  -0.75%  won 32%
-    months where SIGNAL beat CONTROL: 1 of 1
+    SIGNAL      48 trades  +7.08%  won 83%
+    CONTROL  35239 trades  -0.65%  won 32%
+    months where SIGNAL beat CONTROL: 2 of 2
   -> no
 
 2 LAG   buy the laggards when BTC jumps
   OLD 70%
-    SIGNAL     853 trades  -1.23%  won 29%
-    CONTROL    852 trades  -1.02%  won 29%
-    months where SIGNAL beat CONTROL: 14 of 32
+    SIGNAL     742 trades  +0.03%  won 35%
+    CONTROL    745 trades  +0.53%  won 37%
+    months where SIGNAL beat CONTROL: 12 of 30
   NEW 30%
-    SIGNAL     197 trades  -0.89%  won 28%
-    CONTROL    199 trades  -2.07%  won 23%
-    months where SIGNAL beat CONTROL: 10 of 13
+    SIGNAL     246 trades  -1.22%  won 25%
+    CONTROL    248 trades  -1.71%  won 25%
+    months where SIGNAL beat CONTROL: 8 of 15
   EXTRA
-    SIGNAL     976 trades  -1.32%  won 28%
-    CONTROL    977 trades  -1.08%  won 29%
-    months where SIGNAL beat CONTROL: 21 of 45
+    SIGNAL     924 trades  -0.21%  won 35%
+    CONTROL    926 trades  +0.34%  won 35%
+    months where SIGNAL beat CONTROL: 22 of 45
   -> no
 
 3 PAIN  coin pain at its own extreme
   OLD 70%
-    SIGNAL     522 trades  +0.24%  won 31%
-    CONTROL   5112 trades  +0.49%  won 39%
-    months where SIGNAL beat CONTROL: 11 of 16
+    SIGNAL     545 trades  -0.02%  won 36%
+    CONTROL   5132 trades  +0.56%  won 41%
+    months where SIGNAL beat CONTROL: 8 of 16
   NEW 30%
-    SIGNAL     210 trades  -1.24%  won 25%
-    CONTROL   4130 trades  -1.10%  won 27%
-    months where SIGNAL beat CONTROL: 8 of 13
+    SIGNAL     211 trades  -0.33%  won 33%
+    CONTROL   4209 trades  -1.23%  won 26%
+    months where SIGNAL beat CONTROL: 7 of 13
   EXTRA
-    SIGNAL     647 trades  -0.82%  won 26%
-    CONTROL   8558 trades  -0.08%  won 34%
-    months where SIGNAL beat CONTROL: 14 of 27
+    SIGNAL     653 trades  -1.20%  won 28%
+    CONTROL   8636 trades  -0.11%  won 34%
+    months where SIGNAL beat CONTROL: 14 of 24
   -> no
 
 VERDICT: 1 no | 2 no | 3 no  (PASS = signal makes money, beats control, wins most months, in all three parts)
