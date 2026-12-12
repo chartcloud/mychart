@@ -88,17 +88,19 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 <section class="card">
   <div class="ch"><h2 id="dataTitle">Data · 4h candles</h2></div>
   <div id="dataStatus" class="dstat">Checking saved data…</div>
+  <div class="row" id="dlTfRow" style="margin-bottom:6px;gap:10px"></div>
   <div class="row"><button class="p grow" id="btnDl">Download data</button></div>
   <div class="bar" id="dlBar"><i></i></div>
   <div class="msg" id="dlMsg"></div>
+  <div class="msg" id="dlSaved"></div>
   <div class="row" style="margin-top:6px"><button class="grow" id="btnDlX">Download extra data (funding · fear &amp; greed · stablecoins)</button></div>
   <div class="msg" id="dlxMsg"></div>
   <details><summary>Data settings</summary>
     <div class="row" style="margin-top:8px">
       <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
       <div class="grow"><label class="f">Extra coins</label><select id="selEx"><option>0</option><option>10</option><option selected>20</option><option>40</option></select></div>
-      <div class="grow"><label class="f">Candles</label><select id="selTf"><option value="4h" selected>4h</option><option value="1h">1 hour</option><option value="30m">30 min</option><option value="1d">1 day</option><option value="1w">1 week</option></select></div>
-      <div class="grow"><label class="f">History</label><select id="selYears"><option value="1">1 year</option><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option><option value="10">10 years</option></select></div>
+      <div class="grow"><label class="f">Candles</label><select id="selTf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m">5 min</option><option value="15m">15 min</option><option value="30m">30 min</option><option value="1h">1 hour</option><option value="2h">2 hours</option><option value="4h" selected>4h</option><option value="6h">6 hours</option><option value="8h">8 hours</option><option value="12h">12 hours</option><option value="1d">1 day</option><option value="3d">3 days</option><option value="1w">1 week</option></select></div>
+      <div class="grow"><label class="f">History</label><select id="selYears"><option value="0.08">1 month</option><option value="0.25">3 months</option><option value="0.5">6 months</option><option value="1">1 year</option><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option><option value="10">10 years</option></select></div>
     </div>
   </details>
 </section>
@@ -377,7 +379,7 @@ async function kvPut(k,v){const d=await db();return new Promise((ok,no)=>{const 
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const H4=144e5;
-const TFN={'4h':['c7:','meta','4h',4],'1h':['c60:','meta60','1 hour',2],'30m':['c30:','meta30','30 min',1],'1d':['c1d:','meta1d','1 day',10],'1w':['c1w:','meta1w','1 week',10]};
+const TFN={'1m':['c1m:','meta1m','1 min',.08],'3m':['c3m:','meta3m','3 min',.25],'5m':['c5m:','meta5m','5 min',.25],'15m':['c15m:','meta15m','15 min',.5],'30m':['c30:','meta30','30 min',1],'1h':['c60:','meta60','1 hour',2],'2h':['c2h:','meta2h','2 hours',3],'4h':['c7:','meta','4h',4],'6h':['c6h:','meta6h','6 hours',4],'8h':['c8h:','meta8h','8 hours',4],'12h':['c12h:','meta12h','12 hours',6],'1d':['c1d:','meta1d','1 day',10],'3d':['c3d:','meta3d','3 days',10],'1w':['c1w:','meta1w','1 week',10]};   /* [saved-data key, meta key, label, years of history to download]. The key is also the Binance interval */
 const TF=()=>$('selTf').value,PFX=()=>TFN[TF()][0],MK=()=>TFN[TF()][1];   /* 4h and 30 min data are saved apart */
 async function api(path){
   let err;
@@ -391,10 +393,10 @@ async function api(path){
   }
   throw err;
 }
-async function klines(sym,from){
+async function klines(sym,from,tf=TF()){
   const out=[],now=Date.now();let s=from;
   for(;;){
-    const rows=await api('/api/v3/klines?symbol='+sym+'&interval='+TF()+'&limit=1000&startTime='+s);
+    const rows=await api('/api/v3/klines?symbol='+sym+'&interval='+tf+'&limit=1000&startTime='+s);
     for(const r of rows)if(r[6]<=now)out.push(r[0],+r[1],+r[2],+r[3],+r[4],+r[5],+r[9]);
     if(rows.length<1000)break;
     s=rows[rows.length-1][0]+1;
@@ -404,39 +406,53 @@ async function klines(sym,from){
 const BAD=/^(USDC|FDUSD|TUSD|USDP|BUSD|DAI|USDD|PAXG|XAUT|EUR|EURI|AEUR|GBP|TRY|BRL|USD1|RLUSD|BFUSD|UST|USTC|XUSD|USDE|PYUSD)$|(UP|DOWN|BULL|BEAR)$/;
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const it=items[i++];await fn(it)}}))}
 let busy=false;
+/* Download: one or many timeframes at the same time. Nothing ticked = the Candles setting. One timeframe = the History setting; several = each uses its own history (shown next to it), so short candles do not become huge */
+const YL=y=>y<1?Math.round(y*12)+' mo':y+' y';
+let dlOn=LS.get('lab:dltfs',[]);
+function dlRow(){$('dlTfRow').innerHTML='<span class="f" style="margin:0;width:100%">Download together (history each): <span style="opacity:.7">none ticked = the Candles setting</span></span>'+Object.keys(TFN).map(t=>'<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'>'+TFN[t][2]+' <span style="opacity:.6">'+YL(TFN[t][3])+'</span></label>').join('')}
+$('dlTfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.dl;if(!t)return;dlOn=e.target.checked?[...new Set([...dlOn,t])]:dlOn.filter(x=>x!==t);LS.set('lab:dltfs',dlOn)});
 async function download(){
   if(busy)return;busy=true;
-  const N=+$('selMain').value,M=+$('selEx').value,years=+$('selYears').value;
+  const N=+$('selMain').value,M=+$('selEx').value;
+  const tfs=Object.keys(TFN).filter(t=>dlOn.includes(t));if(!tfs.length)tfs.push(TF());
+  const yearsOf=tf=>(tfs.length===1&&tf===TF())?+$('selYears').value:TFN[tf][3];
   const bar=$('dlBar'),fill=bar.firstElementChild,msg=$('dlMsg');
   $('btnDl').disabled=true;$('btnRun').disabled=true;bar.style.display='block';fill.style.width='2%';
+  const failBy={};tfs.forEach(t=>failBy[t]=0);
   try{
     msg.textContent='Getting coin list…';
     const tick=await api('/api/v3/ticker/24hr');
     const rank=tick.filter(x=>x.symbol.endsWith('USDT')&&!BAD.test(x.symbol.slice(0,-4))&&+x.quoteVolume>0).sort((a,b)=>b.quoteVolume-a.quoteVolume).map(x=>x.symbol).filter(s=>s!=='BTCUSDT');
     const syms=['BTCUSDT',...rank.slice(0,N+M)];
-    const start=Date.now()-years*365*864e5;let done=0,fail=0;
-    await pool(syms,4,async sym=>{
+    const tasks=[];tfs.forEach(tf=>syms.forEach(sym=>tasks.push({tf,sym})));
+    let done=0;
+    await pool(tasks,tfs.length>1?6:4,async({tf,sym})=>{
       try{
-        const old=await kvGet(PFX()+sym);
+        const start=Date.now()-yearsOf(tf)*365*864e5,key=TFN[tf][0]+sym,old=await kvGet(key);
         let buf;
         if(old&&old.buf&&old.buf.length&&old.buf[0]<=start+7*864e5){
           const last=old.buf[old.buf.length-7];
-          const add=await klines(sym,last+1);
+          const add=await klines(sym,last+1,tf);
           buf=new Float64Array(old.buf.length+add.length);buf.set(old.buf);buf.set(add,old.buf.length);
-        }else buf=Float64Array.from(await klines(sym,start));
-        if(buf.length>=7*300)await kvPut(PFX()+sym,{buf});else fail++;
-      }catch(e){fail++;msg.textContent='Skipped '+sym+': '+e.message}
-      done++;fill.style.width=Math.round(2+98*done/syms.length)+'%';
-      if(!fail)msg.textContent='Downloaded '+done+' of '+syms.length+' · '+sym;
+        }else buf=Float64Array.from(await klines(sym,start,tf));
+        if(buf.length>=7*300)await kvPut(key,{buf});else failBy[tf]++;
+      }catch(e){failBy[tf]++;msg.textContent='Skipped '+sym+' ('+tf+'): '+e.message}
+      done++;fill.style.width=Math.round(2+98*done/tasks.length)+'%';
+      if(!Object.values(failBy).some(x=>x))msg.textContent='Downloaded '+done+' of '+tasks.length+' · '+TFN[tf][2]+' '+sym;
     });
-    await kvPut(MK(),{rank:rank.slice(0,N+M),years,updated:Date.now()});
-    msg.textContent='Done'+(fail?' ('+fail+' coins skipped)':'')+'.';
+    for(const tf of tfs)await kvPut(TFN[tf][1],{rank:rank.slice(0,N+M),years:yearsOf(tf),updated:Date.now()});
+    const fails=Object.entries(failBy).filter(([,v])=>v).map(([k,v])=>TFN[k][2]+': '+v);
+    msg.textContent='Done: '+tfs.map(t=>TFN[t][2]).join(', ')+(fails.length?' (coins skipped - '+fails.join(', ')+')':'')+'.';
   }catch(e){msg.textContent='Download failed: '+e.message+'. Check the internet and try again.'}
   bar.style.display='none';busy=false;$('btnDl').disabled=false;$('btnRun').disabled=false;
   refreshStatus();
 }
+async function savedLine(){
+  const parts=[];for(const tf of Object.keys(TFN)){const m=await kvGet(TFN[tf][1]);if(m)parts.push(TFN[tf][2]+' ✓ '+(m.rank.length+1)+' coins · '+YL(m.years))}
+  $('dlSaved').textContent=parts.length?'Saved on this device: '+parts.join(' | '):'';
+}
 async function refreshStatus(){
-  xRefresh();
+  xRefresh();savedLine();
   const meta=await kvGet(MK()),el=$('dataStatus'),b=await kvGet(PFX()+'BTCUSDT');$('dataTitle').textContent='Data · '+TFN[TF()][2]+' candles';
   if(!meta||!b){el.textContent='No '+TFN[TF()][2]+' data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
   const last=b&&b.buf?new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
@@ -570,8 +586,9 @@ function render(){
       '<div class="st">'+st+'</div></div>'+
       '<div class="bar" style="display:none"><i></i></div>'+
       '<div class="body">'+chips(r)+'</div>'+
+      '<div class="row" style="margin:8px 0 2px"><button class="s p" data-copy="'+t.id+'">Copy result</button></div>'+
       '<details><summary>Details &amp; code</summary><div class="detail">'+resHTML(r)+
-      '<div class="row acts"><button class="s" data-copy="'+t.id+'">Copy result</button>'+
+      '<div class="row acts">'+
       (t.custom?'<button class="s" data-edit="'+t.id+'">Edit</button><button class="s dng" data-del="'+t.id+'">Delete</button>':'')+'</div>'+
       '<pre>'+esc(t.src)+'</pre></div></details></section>';
   }).join('');
@@ -581,7 +598,7 @@ $('list').addEventListener('click',e=>{
   const g=k=>{const x=e.target.closest('[data-'+k+']');return x?x.dataset[k]:null};
   const ed=g('edit'),dl=g('del'),cp=g('copy');
   if(ed)openDlg(ed);
-  if(cp){const t=all().find(x=>x.id===cp);if(t&&results[t.id])copyText(report([t]));else $('runMsg').textContent='Run this test first.'}
+  if(cp){const t=all().find(x=>x.id===cp),b=e.target.closest('[data-copy]');if(t&&results[t.id])copyText(report([t])).then(ok=>{if(ok&&b){const o=b.textContent;b.textContent='Copied ✓';setTimeout(()=>{b.textContent=o},1600)}});else{$('runMsg').textContent='Run this test first.';if(b){const o=b.textContent;b.textContent='Run it first';setTimeout(()=>{b.textContent=o},1600)}}}
   if(dl&&confirm('Delete this test?')){customs=customs.filter(c=>c.id!==dl);LS.set('lab:custom',customs);delete results[dl];dropM([dl]);LS.set('lab:res',results);render()}
 });
 
@@ -734,8 +751,8 @@ function reportTF(list,tf,RS,stat){
   return L.join('\n');
 }
 async function copyText(txt){
-  try{await navigator.clipboard.writeText(txt);$('runMsg').textContent='Copied. Paste it in the chat.'}
-  catch(e){$('dCode').value=txt;$('dlgTitle').textContent='Copy this text';editing=null;$('dlg').showModal()}
+  try{await navigator.clipboard.writeText(txt);$('runMsg').textContent='Copied. Paste it in the chat.';return true}
+  catch(e){$('dCode').value=txt;$('dlgTitle').textContent='Copy this text';editing=null;$('dlg').showModal();return false}
 }
 $('btnCopy').onclick=()=>{$('moreDlg').close();copyText(report(all().filter(t=>!off[t.id])))};
 $('btnCopyAll').onclick=()=>copyText(report(all()));
@@ -744,7 +761,7 @@ $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off)
 
 $('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus()};
 $('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=run;
-tfRow();render();refreshStatus();
+dlRow();tfRow();render();refreshStatus();
 /* warm start: load the data and start the workers now, so Add & Run begins instantly */
 setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1));for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=d.fp};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},300);
 </script>
