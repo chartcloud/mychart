@@ -12,7 +12,15 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-u
 .top .back{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;background:var(--in);border:1px solid var(--line);color:var(--acc);font-weight:700;font-size:14px;text-decoration:none}
 .top h1{margin:0;font-size:20px;letter-spacing:-.4px;color:#fff}
 .app{max-width:820px;margin:0 auto;padding:14px 14px 170px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:0 0 12px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 10px;}
+.tfs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tfs .f{width:100%;margin:2px 0 0;font-size:12px;color:var(--mut)}
+.tc{position:relative;display:inline-block}
+.tc input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
+.tc span{display:inline-block;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--in);color:var(--mut);font-size:13px;font-weight:700;white-space:nowrap}
+.tc input:checked+span{background:#fff;color:#000;border-color:#fff}
+.tc small{opacity:.6;font-weight:600;margin-left:3px}
+button.cp{min-height:32px;padding:0 14px;font-size:13px;border-radius:99px;background:transparent;color:var(--ink)}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .ch h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0}
 .mini{display:flex;gap:6px;flex-wrap:wrap}
@@ -79,6 +87,39 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .lbr b{font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
 .eq{width:100%;height:40px;display:block;margin:2px 0 4px}
 .best{font-size:14px;margin:0 0 8px}
+
+/* ---- refined look ---- */
+.top{padding-bottom:12px}.top h1{font-size:19px;font-weight:700}
+.app{padding-top:16px}
+.card{background:linear-gradient(180deg,#101012,#0a0a0b);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.ch h2{font-size:11px;font-weight:800;letter-spacing:.12em}
+.dstat{font-size:14px;font-weight:600;color:#fff;margin:0 0 6px}
+.msg{font-size:12px;line-height:1.5}
+.msg:empty{display:none}
+#dlSaved{background:var(--in);border-radius:12px;padding:8px 10px;margin-top:10px}
+#dlSaved:empty{display:none}
+button{min-height:44px;border-radius:12px;font-weight:600}
+button.p{font-weight:700}
+.tc span{padding:5px 10px;font-size:12.5px;font-weight:600;transition:.12s}
+.tc input:checked+span{box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.tc input:checked+span small{opacity:.55}
+#btnDl,#btnDlX{margin-top:4px}
+#btnDlX{background:transparent;font-size:13px;min-height:40px;color:var(--mut)}
+.mini .s{min-height:34px;font-size:13px;font-weight:600;background:transparent}
+.sum .pill{font-size:11.5px}
+.rr{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin-top:6px}
+.test{padding:12px 14px}
+.tt b{font-size:15.5px;font-weight:700;line-height:1.3}
+.tt small{font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sw{width:42px;height:26px}.sw i::after{width:20px;height:20px;top:3px;left:3px}.sw input:checked+i::after{transform:translateX(16px)}
+.test .st .pill{font-size:11px;padding:3px 9px}
+button.cp{border-color:var(--line);color:var(--mut);min-height:30px;font-size:12.5px;font-weight:600}
+button.cp:active{color:#fff}
+details{margin-top:6px}summary{padding:4px 0;font-size:12.5px}
+.dock{padding-top:8px}
+.dock button{min-height:46px;font-size:15px;border-radius:14px}
+.dock #btnPaste{flex:1 1 38%}.dock #btnMore{flex:0 0 50px}
+dialog{border:1px solid var(--line);border-radius:20px}
 </style>
 </head>
 <body>
@@ -88,7 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 <section class="card">
   <div class="ch"><h2 id="dataTitle">Data · 4h candles</h2></div>
   <div id="dataStatus" class="dstat">Checking saved data…</div>
-  <div class="row" id="dlTfRow" style="margin-bottom:6px;gap:10px"></div>
+  <div class="tfs" id="dlTfRow"></div>
   <div class="row"><button class="p grow" id="btnDl">Download data</button></div>
   <div class="bar" id="dlBar"><i></i></div>
   <div class="msg" id="dlMsg"></div>
@@ -110,7 +151,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     <div class="mini"><button class="s" id="btnAll">All</button><button class="s" id="btnNone">None</button><button class="s" id="btnCopyAll">Copy all</button></div>
   </div>
   <div id="sum" class="sum"></div>
-  <div class="row" id="tfRow" style="margin-top:6px;flex-wrap:wrap;gap:10px;align-items:center"><span class="f" style="margin:0">Run on:</span></div>
+  <div class="tfs" id="tfRow"><span class="f">Run on</span></div>
   <label class="rr"><input type="checkbox" id="chkForce"> Re-run unchanged tests (otherwise saved results are reused instantly)</label>
   <div class="msg" id="runMsg"></div>
 </section>
@@ -140,7 +181,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 
 <dialog id="pasteDlg">
   <h3 style="margin:0 0 8px;font-size:20px;color:#fff">Paste &amp; Run</h3>
-  <textarea id="pTxt" placeholder="Paste test code here" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <textarea id="pTxt" placeholder="Paste one or many tests here (each starts with /* name: ... */ or function(H,D,log){ )" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
   <div class="msg" id="pErr" style="color:var(--bad)"></div>
   <div class="row" style="margin-top:8px"><button id="pCancel">Cancel</button><button class="p grow" id="pRun">Run</button></div>
 </dialog>
@@ -409,7 +450,7 @@ let busy=false;
 /* Download: one or many timeframes at the same time. Nothing ticked = the Candles setting. One timeframe = the History setting; several = each uses its own history (shown next to it), so short candles do not become huge */
 const YL=y=>y<1?Math.round(y*12)+' mo':y+' y';
 let dlOn=LS.get('lab:dltfs',[]);
-function dlRow(){$('dlTfRow').innerHTML='<span class="f" style="margin:0;width:100%">Download together (history each): <span style="opacity:.7">none ticked = the Candles setting</span></span>'+Object.keys(TFN).map(t=>'<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'>'+TFN[t][2]+' <span style="opacity:.6">'+YL(TFN[t][3])+'</span></label>').join('')}
+function dlRow(){$('dlTfRow').innerHTML='<span class="f">Download together · none ticked = Candles setting</span>'+Object.keys(TFN).map(t=>'<label class="tc"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'<small>'+YL(TFN[t][3])+'</small></span></label>').join('')}
 $('dlTfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.dl;if(!t)return;dlOn=e.target.checked?[...new Set([...dlOn,t])]:dlOn.filter(x=>x!==t);LS.set('lab:dltfs',dlOn)});
 async function download(){
   if(busy)return;busy=true;
@@ -586,7 +627,7 @@ function render(){
       '<div class="st">'+st+'</div></div>'+
       '<div class="bar" style="display:none"><i></i></div>'+
       '<div class="body">'+chips(r)+'</div>'+
-      '<div class="row" style="margin:8px 0 2px"><button class="s p" data-copy="'+t.id+'">Copy result</button></div>'+
+      '<div class="row" style="margin:6px 0 0"><button class="cp" data-copy="'+t.id+'">Copy result</button></div>'+
       '<details><summary>Details &amp; code</summary><div class="detail">'+resHTML(r)+
       '<div class="row acts">'+
       (t.custom?'<button class="s" data-edit="'+t.id+'">Edit</button><button class="s dng" data-del="'+t.id+'">Delete</button>':'')+'</div>'+
@@ -627,7 +668,7 @@ async function loadData(tf){
 }
 /* several timeframes in one run: every test x timeframe gets its own worker, a few at a time */
 const TFS=Object.keys(TFN);let tfsOn=LS.get('lab:tfs',[]),mres=LS.get('lab:mres',{}),mst=LS.get('lab:mst',{}),lastTfs=LS.get('lab:last',[]);
-function tfRow(){$('tfRow').innerHTML='<span class="f" style="margin:0">Run on:</span>'+TFS.map(t=>'<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" data-tf="'+t+'" '+(tfsOn.includes(t)?'checked':'')+'>'+TFN[t][2]+'</label>').join('')+'<span class="f" style="margin:0;opacity:.7">(none ticked = the Candles setting)</span>'}
+function tfRow(){$('tfRow').innerHTML='<span class="f">Run on · none ticked = Candles setting</span>'+TFS.map(t=>'<label class="tc"><input type="checkbox" data-tf="'+t+'" '+(tfsOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'</span></label>').join('')}
 $('tfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.tf;if(!t)return;tfsOn=e.target.checked?[...new Set([...tfsOn,t])]:tfsOn.filter(x=>x!==t);LS.set('lab:tfs',tfsOn)});
 function dropM(ids){for(const tf in mres)ids.forEach(i=>delete mres[tf][i]);LS.set('lab:mres',mres)}
 async function statusOf(tf){const meta=await kvGet(TFN[tf][1]),b=await kvGet(TFN[tf][0]+'BTCUSDT');if(!meta||!b||!b.buf)return'no data';
@@ -636,11 +677,14 @@ async function run(only){
   if(running||busy)return;
   const tests=only?all().filter(t=>only.includes(t.id)):all().filter(t=>!off[t.id]);
   if(!tests.length){$('runMsg').textContent='Tick at least one test.';return}
-  const tfs=TFS.filter(t=>tfsOn.includes(t));if(!tfs.length)tfs.push(TF());
+  let tfs=TFS.filter(t=>tfsOn.includes(t));if(!tfs.length)tfs.push(TF());
   running=true;$('btnRun').disabled=true;$('btnStop').disabled=false;
   const msg=$('runMsg');msg.textContent='Loading data…';
   const DATA={};
-  try{for(const tf of tfs){DATA[tf]=await loadData(tf);mst[tf]=await statusOf(tf)}}catch(e){msg.textContent=e.message;running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;return}
+  const skipped=[];for(const tf of tfs){try{DATA[tf]=await loadData(tf);mst[tf]=await statusOf(tf)}catch(e){skipped.push(TFN[tf][2]+': '+e.message)}}
+  tfs=tfs.filter(t=>DATA[t]);
+  if(!tfs.length){msg.textContent='Cannot run. '+skipped.join(' | ');msg.style.color='#f66';running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;return}
+  msg.style.color='';
   const force=$('chkForce').checked,hash=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
   const jobs=[];let reused=0;
   tests.forEach(t=>tfs.forEach(tf=>{const k=DATA[tf].fp+'~'+hash(t.src),old=mres[tf]&&mres[tf][t.id];
@@ -678,7 +722,7 @@ async function run(only){
   const main=tfs.includes(TF())?TF():tfs[0];tests.forEach(t=>{const r=mres[main]&&mres[main][t.id];if(r)results[t.id]=r});
   lastTfs=tfs;LS.set('lab:last',lastTfs);LS.set('lab:mres',mres);LS.set('lab:mst',mst);LS.set('lab:res',results);
   running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;
-  msg.textContent=(reused?reused+' reused · ':'')+'Finished '+tfs.length+' timeframe'+(tfs.length>1?'s':'')+' in '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(tfs.length>1?' Cards show '+TFN[main][2]+'. Copy gives all timeframes.':'');
+  msg.textContent=(skipped.length?'Skipped (no data): '+skipped.map(x=>x.split(':')[0]).join(', ')+' · ':'')+(reused?reused+' reused · ':'')+'Finished '+tfs.length+' timeframe'+(tfs.length>1?'s':'')+' in '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(tfs.length>1?' Cards show '+TFN[main][2]+'. Copy gives all timeframes.':'');
   render();
 }
 $('btnStop').onclick=()=>{POOL.forEach(e=>e&&e.w.terminate());POOL.length=0;workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;$('runMsg').textContent='Stopped.';render()};
@@ -710,13 +754,29 @@ $('btnMore').onclick=()=>$('moreDlg').showModal();$('mClose').onclick=()=>$('mor
 $('btnPaste').onclick=async()=>{$('pErr').textContent='';$('pTxt').value='';$('pasteDlg').showModal();
   try{const t=await navigator.clipboard.readText();if(t&&/function|=>/.test(t))$('pTxt').value=t}catch(e){}$('pTxt').focus()};
 $('pCancel').onclick=()=>$('pasteDlg').close();
+function splitTests(raw){
+  let t=raw.replace(/```\w*\n?/g,'').trim();
+  const lines=t.split('\n'),cut=[];
+  lines.forEach((l,k)=>{if(/^\s*\/\*\s*name:/i.test(l))cut.push(k)});
+  if(cut.length<2){cut.length=0;lines.forEach((l,k)=>{if(/^(async\s+)?function\s*\(\s*H\s*,/.test(l))cut.push(k)})}
+  if(cut.length<2)return [t];
+  const out=[];
+  // a leading comment block directly above a function line belongs to that test
+  const starts=cut.map(k=>{let a=k;while(a>0&&/^\s*(\/\*.*\*\/|\/\/.*)\s*$/.test(lines[a-1]))a--;return a});
+  starts.forEach((a,n)=>{const b=n+1<starts.length?starts[n+1]:lines.length;out.push(lines.slice(a,b).join('\n').trim())});
+  return out.filter(x=>x);
+}
 $('pRun').onclick=()=>{
-  let src=$('pTxt').value.trim().replace(/^```\w*\n?|```$/g,'').trim();if(!src){$('pErr').textContent='Paste the test code first.';return}
-  const nm=(src.match(/\/\*\s*name:\s*(.+?)\s*\*\//i)||[])[1];
-  if(!/^(async\s+)?(function|\()/.test(src.replace(/^(\s*(\/\*[\s\S]*?\*\/|\/\/[^\n]*))+/,'').trim()))src='function(H,D,log){\n'+src+'\n}';
-  try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){$('pErr').textContent='Code error: '+e.message;return}
-  const id='u'+Date.now().toString(36);customs.push({id,name:nm||('Test '+(customs.length+1)),src,desc:'Pasted test'});
-  LS.set('lab:custom',customs);$('pasteDlg').close();render();afterAdd([id]);
+  const raw=$('pTxt').value.trim();if(!raw){$('pErr').textContent='Paste the test code first.';return}
+  const parts=splitTests(raw),ids=[],bad=[];
+  parts.forEach((src0,n)=>{
+    let src=src0;
+    const nm=(src.match(/\/\*\s*name:\s*(.+?)\s*\*\//i)||[])[1];
+    if(!/^(async\s+)?(function|\()/.test(src.replace(/^(\s*(\/\*[\s\S]*?\*\/|\/\/[^\n]*))+/,'').trim()))src='function(H,D,log){\n'+src+'\n}';
+    try{const f=new Function('return ('+src+')')();if(typeof f!=='function')throw new Error('Code must be one function')}catch(e){bad.push('Test '+(n+1)+': '+e.message);return}
+    const id='u'+Date.now().toString(36)+n;customs.push({id,name:nm||('Test '+(customs.length+1)),src,desc:'Pasted test'});ids.push(id)});
+  if(bad.length){$('pErr').textContent='Code error → '+bad.join(' | ')+(ids.length?' (the others were added)':'');if(!ids.length)return}
+  LS.set('lab:custom',customs);if(!bad.length)$('pasteDlg').close();render();if(ids.length)afterAdd(ids);
 };
 $('dCancel').onclick=()=>$('dlg').close();
 const saveDlg=go=>{
@@ -760,7 +820,7 @@ $('btnAll').onclick=()=>{all().forEach(t=>off[t.id]=false);LS.set('lab:off',off)
 $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off);render()};
 
 $('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus()};
-$('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=run;
+$('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=()=>run();
 dlRow();tfRow();render();refreshStatus();
 /* warm start: load the data and start the workers now, so Add & Run begins instantly */
 setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1));for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=d.fp};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},300);
