@@ -605,15 +605,10 @@ function rzone(c){const z=LAB.rz[LTF[IV]]||RZ[IV],n=c&&c.next;if(!z||!n||!(n.off
 /* expected move: size group (1 small .. 5 big) from the Lab zone-size test (zone up% + down% for a 2 ATR move in 12 candles). c = cut-offs between the 5 groups, t = distance price reached half the time, s = distance reached 7 of 10 times (used for the stop). Size only, not direction. */
 const MQ={18e5:{c:[62,67,71,75.8],t:[1.1,1.3,1.4,1.4,1.4],s:[.7,.8,.8,.8,.8]},36e5:{c:[63,67.1,70.8,75.3],t:[1.4,1.4,1.4,1.4,1.5],s:[.7,.7,.8,.8,.8]},144e5:{c:[59.5,64.2,68.4,73.8],t:[1.3,1.4,1.4,1.4,1.5],s:[.7,.7,.8,.8,.9]},864e5:{c:[53.1,59.5,65.8,77.2],t:[1.1,1.1,1.2,1.3,1.6],s:[.7,.6,.7,.8,.9]}};
 const MQN=['Very small','Small','Normal','Big','Very big'];
-let VC={k:'',v:null};
 /* volume cue: volume of the last 3 candles vs the last 100, ranked against this chart's own history. Top 20% = high, bottom 20% = low (Lab: bigger volume goes with a bigger next move on 30m, 1h, 4h and 1d). Size only, not direction. */
-function volCue(){const n=BARS.length;if(n<160||BARS[n-1].v==null)return null;const key=n+'|'+BARS[n-1].t+'|'+BARS[n-1].v+'|'+IV;if(VC.k===key)return VC.v;
-  const ps=[0];for(let i=0;i<n;i++)ps.push(ps[i]+(BARS[i].v||0));const R=[];for(let i=100;i<n;i++){const a3=(ps[i+1]-ps[i-2])/3,a100=(ps[i+1]-ps[i-99])/100;R.push(a100>0?a3/a100:null)}
-  const cur=R[R.length-1];let v=null;if(cur!=null){const w=R.filter(x=>x!=null).sort((a,b)=>a-b);let k=0;while(k<w.length&&w[k]<cur)k++;const p=k/w.length;v=p>=.8?'high':p<=.2?'low':null}
-  VC={k:key,v};return v}
 function moveTile(){const m=MQ[IV],P=m&&rzProbs(2),a=atr14(),cur=BARS[BARS.length-1].c;if(!m||!P||!a)return null;
-  const sum=P.u.p+P.d.p;let q=0;while(q<4&&sum>=m.c[q])q++;const vol=volCue();if(vol==='high'&&q<4)q++;else if(vol==='low'&&q>0)q--;   /* volume moves the size one step, so the label, the gauge, the targets and the volume line always agree */
-  return{q,name:MQN[q],t:m.t[q]*a,s:m.s[q]*a,cur,vol}}
+  const sum=P.u.p+P.d.p;let q=0;while(q<4&&sum>=m.c[q])q++;/* volume was tested as a size step (Lab, 4 timeframes) and gave no steady effect, so it is not used */
+  return{q,name:MQN[q],t:m.t[q]*a,s:m.s[q]*a,cur,vol:null}}
 /* reliability per timeframe: [cases, % direction right, % by chance, margin] for the next 12 candles, from the Lab tests on 59 coins (last run 2026-12-09). Only patterns with 30 or more cases; the rest use the built-in file. */
 const REL={18e5:{'abc-C':[34,47,51,17],'abc-X':[80,55,51,11],'abc-Y':[57,54,50,13],'impulse-3':[249,55,50,6],'impulse-4':[214,49,47,7]},
   36e5:{'abc-C':[77,47,49,11],'abc-X':[76,49,51,11],'abc-Y':[101,50,49,10],'impulse-3':[477,43,50,4],'impulse-4':[369,58,50,5]},
