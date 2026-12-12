@@ -107,6 +107,11 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <div class="ch"><h2>Tests</h2>
     <div class="mini"><button class="s" id="btnAll">All</button><button class="s" id="btnNone">None</button><button class="s" id="btnCopyAll">Copy all</button></div>
   </div>
+  <div class="row" id="optRow" style="margin:0 0 8px;gap:8px;align-items:flex-end">
+    <div class="grow"><label class="f">Speed</label><select id="selSpd"><option value="0.3">Quick</option><option value="0.6">Normal</option><option value="1">Full</option></select></div>
+    <div class="grow"><label class="f">Distance (ATR)</label><input type="text" id="numDist" inputmode="decimal" value="2"></div>
+    <div class="grow"><label class="f">Candles ahead</label><input type="text" id="numHd" inputmode="numeric" value="12"></div>
+  </div>
   <div id="sum" class="sum"></div>
   <div class="row" id="tfRow" style="margin-top:6px;flex-wrap:wrap;gap:10px;align-items:center"><span class="f" style="margin:0">Run on:</span></div>
   <div class="msg" id="runMsg"></div>
@@ -407,6 +412,143 @@ const T_ELL=function(H,D,log){
   const fr=rows.filter(x=>x.far);L.push(' far targets hidden today: '+fr.length+' counts; price reached them '+pct(mean(fr,'fh'))+' (random levels '+pct(mean(fr,'fb'))+')');
   return {parts:[],info:true,pass:false,notes:[],lines:L};
 };
+const T_ZONE=function(H,D,log){
+  const O=H.OPT||{},Q=O.q||.6,LO=O.dist||2,HD=O.hd||12,K=20,WIN=1500,MINM=150,MAXC=Math.max(8,Math.round(67*Q)),PK=Math.max(1,Math.round(1/Q));
+  const pct=x=>x==null?'  - ':(100*x).toFixed(0).padStart(3)+'%';
+  const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+  const corr=(a,b)=>{const n=a.length;if(n<10)return null;const ma=mean(a),mb=mean(b);let sab=0,saa=0,sbb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;sbb+=(b[i]-mb)**2}return saa>0&&sbb>0?sab/Math.sqrt(saa*sbb):null};
+  const coins=D.main.concat(D.ex),rows=[];
+  coins.forEach((cn,ci)=>{
+    const b=cn.bars,A=cn.A,n=b.length;if(n<400)return;
+    const m=[],r=[],u=[],d=[];
+    for(let i=0;i<n;i++){
+      if(i<48||!(A[i]>0)){m[i]=null;continue}
+      let hi=-1e300,l=1e300;for(let j=i-47;j<=i;j++){if(b[j].h>hi)hi=b[j].h;if(b[j].l<l)l=b[j].l}
+      m[i]=(b[i].c-b[i-12].c)/A[i];r[i]=hi>l?(b[i].c-l)/(hi-l):.5;
+      if(i+HD<n){let H2=-1e300,L2=1e300;for(let j=i+1;j<=i+HD;j++){if(b[j].h>H2)H2=b[j].h;if(b[j].l<L2)L2=b[j].l}
+        u[i]=H2-b[i].c>=LO*A[i]?1:0;d[i]=b[i].c-L2>=LO*A[i]?1:0}
+    }
+    const ci0=b.findIndex(x=>x.t>=D.cut),cut=ci0<0?n:ci0;
+    const probs=i=>{
+      for(const f of[1,1.5,2]){let c=0,su=0,sd=0;
+        for(let j=Math.max(60,i-WIN);j<=i-HD-1;j++){
+          if(m[j]==null||u[j]==null)continue;
+          if(Math.abs(m[j]-m[i])<=1.5*f&&Math.abs(r[j]-r[i])<=.2*f){c++;su+=u[j];sd+=d[j]}}
+        if(c>=MINM)return{pu:su/c,pd:sd/c}}
+      return null};
+    const cand=[];let pc=0;
+    for(let i=250;i<n-Math.max(HD,K);i++){
+      if(m[i]==null)continue;
+      let top=true,bot=true;
+      for(let j=i-K;j<=i+K&&(top||bot);j++){if(j===i)continue;if(b[j].h>b[i].h)top=false;if(b[j].l<b[i].l)bot=false}
+      if((top||bot)&&(pc++%PK===0))cand.push({i,g:top?'top':'bot'})}
+    const step=Math.max(3,Math.ceil((n-250-HD)/(MAXC*5)));
+    for(let i=250;i<n-HD;i+=step)cand.push({i,g:'any'});
+    for(const q of cand){
+      const p=probs(q.i);if(!p)continue;
+      rows.push({g:q.g,un:q.i>=cut,pu:p.pu,pd:p.pd,u:u[q.i],d:d[q.i],up:b[q.i+HD].c>b[q.i].c?1:0})}
+    H.progress((ci+1)/coins.length);
+  });
+  const L=[];
+  L.push(rows.length+' points, '+coins.length+' coins. % = chance price reaches '+LO+' ATR up / down in '+HD+' candles (same method as the app, past data only). Speed '+(Q>=1?'Full':Q>=.6?'Normal':'Quick')+'.');
+  L.push('top / bottom = highest high / lowest low within '+K+' candles each side (picked after the fact). any = ordinary points.');
+  L.push('NOTE: what really happened after tops/bottoms is built in, so only the SHOWN % are fair there. Real outcomes are judged on ordinary points (section 3).');
+  const grp=(name,a)=>{
+    if(a.length<10){L.push(' '+name.padEnd(8)+' too few ('+a.length+')');return}
+    L.push(' '+name.padEnd(8)+'n='+String(a.length).padEnd(5)+' shown up '+pct(mean(a.map(x=>x.pu)))+'  down '+pct(mean(a.map(x=>x.pd)))+'  | down bigger in '+pct(a.filter(x=>x.pd>x.pu).length/a.length))};
+  L.push('','1) THE TWO % AT TURNS (all data, then unseen only)');
+  for(const g of['top','bot','any'])grp(g,rows.filter(x=>x.g===g));
+  L.push(' -- unseen only');
+  for(const g of['top','bot','any'])grp(g,rows.filter(x=>x.g===g&&x.un));
+  L.push('','2) ARE THE TWO % RELATED? (1 = move together, 0 = none, -1 = opposite)');
+  for(const g of['top','bot','any']){const a=rows.filter(x=>x.g===g),c=corr(a.map(x=>x.pu),a.map(x=>x.pd));
+    L.push(' '+g.padEnd(8)+'up vs down: '+(c==null?'-':c.toFixed(2))+'   up+down total: '+pct(mean(a.map(x=>x.pu+x.pd))))}
+  L.push('','3) DOES THE GAP (down% minus up%) SAY WHAT HAPPENS? ordinary points only');
+  const bk=[['down far bigger (>+20)',x=>x>20],['down bigger (+5..+20)',x=>x>5&&x<=20],['about equal (-5..+5)',x=>x>=-5&&x<=5],['up bigger (-20..-5)',x=>x<-5&&x>=-20],['up far bigger (<-20)',x=>x<-20]];
+  for(const [nm,fn] of bk){const a=rows.filter(x=>x.g==='any'&&fn(100*(x.pd-x.pu)));
+    L.push(' '+nm.padEnd(24)+(a.length<10?'too few ('+a.length+')':'n='+String(a.length).padEnd(5)+' really reached up '+pct(mean(a.map(x=>x.u)))+'  down '+pct(mean(a.map(x=>x.d)))+'  closed higher '+pct(mean(a.map(x=>x.up)))+' (+/-'+(196*Math.sqrt(.25/a.length)).toFixed(0)+'%)'))}
+  return {parts:[],info:true,pass:false,notes:[],lines:L};
+};
+const T_LEAN=function(H,D,log){
+  const O=H.OPT||{},Q=O.q||.6,LO=O.dist||2,HD=O.hd||12,FT=Math.max(.5,LO/2),MINP=300,MINO=100,MAXC=Math.max(8,Math.round(100*Q));
+  const pct=x=>x==null?'  - ':(100*x).toFixed(0).padStart(3)+'%';
+  const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1]};
+  const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
+  const luck=(p,n,p0)=>{if(n<20||p0<=0||p0>=1)return'';const z=(p-p0)/Math.sqrt(p0*(1-p0)/n);const v=1-erf(Math.abs(z)/Math.SQRT2);return ' luck '+(v<.01?'<1':Math.round(100*v))+'%'};
+  const coins=D.main.concat(D.ex),F=[];
+  coins.forEach((cn,ci)=>{
+    const b=cn.bars,A=cn.A,n=b.length;if(n<400)return;
+    const m=new Array(n).fill(null),r=[],u=[],d=[],fr=[];
+    for(let i=48;i<n;i++){
+      if(!(A[i]>0))continue;
+      let hi=-1e300,l=1e300;for(let j=i-47;j<=i;j++){if(b[j].h>hi)hi=b[j].h;if(b[j].l<l)l=b[j].l}
+      m[i]=(b[i].c-b[i-12].c)/A[i];r[i]=hi>l?(b[i].c-l)/(hi-l):.5;
+      if(i+HD<n){let H2=-1e300,L2=1e300,f=0,done=false;
+        for(let j=i+1;j<=i+HD;j++){
+          if(b[j].h>H2)H2=b[j].h;if(b[j].l<L2)L2=b[j].l;
+          if(!done){const hu=b[j].h>=b[i].c+FT*A[i],hd=b[j].l<=b[i].c-FT*A[i];
+            if(hu&&!hd){f=1;done=true}else if(hd&&!hu){f=-1;done=true}else if(hu&&hd)done=true}}
+        u[i]=(H2-b[i].c)/A[i];d[i]=(b[i].c-L2)/A[i];fr[i]=f}
+    }
+    const ci0=b.findIndex(x=>x.t>=D.cut);
+    F.push({b,n,m,r,u,d,fr,cut:ci0<0?n:ci0});
+    H.progress(.3*(ci+1)/coins.length);
+  });
+  const PU=[],PD=[],PF=[],grid=new Map();
+  const mkq=x=>Math.max(-16,Math.min(16,Math.floor(x/.5))),rkq=x=>Math.floor(x*10-1e-9);
+  F.forEach(c=>{for(let j=60;j<=c.cut-HD-1;j++){if(c.m[j]==null||c.u[j]==null)continue;
+    const id=PU.length;PU.push(c.u[j]);PD.push(c.d[j]);PF.push(c.fr[j]);
+    const k=mkq(c.m[j])*100+rkq(c.r[j]);let g=grid.get(k);if(!g){g=[];grid.set(k,g)}g.push(id)}});
+  const poolMatch=(mm,rr)=>{
+    for(const f of[1,1.5,2]){const qm=mkq(mm),qr=rkq(rr),dm=Math.ceil(1.5*f/.5)+1,dr=Math.ceil(.2*f/.1)+1,ids=[];
+      for(let a=-dm;a<=dm;a++)for(let c=-dr;c<=dr;c++){const g=grid.get((qm+a)*100+qr+c);if(g)for(const id of g)ids.push(id)}
+      if(ids.length>=MINP)return ids}
+    return null};
+  const rows=[];
+  F.forEach((c,ci)=>{
+    if(c.cut>=c.n-HD-2)return;
+    const step=Math.max(1,Math.ceil((c.n-HD-c.cut)/MAXC));
+    for(let i=c.cut;i<c.n-HD;i+=step){
+      if(c.m[i]==null||c.u[i]==null)continue;
+      const ids=poolMatch(c.m[i],c.r[i]);if(!ids)continue;
+      const mu=med(ids.map(k=>PU[k])),md=med(ids.map(k=>PD[k]));
+      let fu=0,fd=0;for(const k of ids){if(PF[k]>0)fu++;else if(PF[k]<0)fd++}
+      let ou=[],od=[];
+      for(let j=Math.max(60,c.cut-1500);j<=c.cut-HD-1;j++){if(c.m[j]==null||c.u[j]==null)continue;
+        if(Math.abs(c.m[j]-c.m[i])<=2&&Math.abs(c.r[j]-c.r[i])<=.3){ou.push(c.u[j]);od.push(c.d[j])}}
+      rows.push({A:mu-md,B:(fu-fd)/ids.length,C:ou.length>=MINO?med(ou)-med(od):null,
+        up:c.b[i+HD].c>c.b[i].c?1:0,f:c.fr[i],y:new Date(c.b[i].t).getUTCFullYear()});
+    }
+    H.progress(.3+.7*(ci+1)/F.length);
+  });
+  const L=[];
+  const base=rows.length?rows.reduce((s,x)=>s+x.up,0)/rows.length:0;
+  L.push(rows.length+' unseen points, '+coins.length+' coins. Past data pooled from all coins is used to predict later data only. Speed '+(Q>=1?'Full':Q>=.6?'Normal':'Quick')+'.');
+  L.push('Settings: distance '+LO+' ATR, '+HD+' candles ahead, first touch at +/-'+FT+' ATR. lean > 0 means the past says UP is easier.');
+  L.push('Columns: price closed higher after '+HD+' candles (margin, and chance it is luck vs baseline) | which side was touched first.');
+  L.push('Baseline (all points): closed higher '+pct(base));
+  const stat=s=>{const n=s.length;return{n,cu:s.reduce((z,x)=>z+x.up,0)/n,fu:s.filter(x=>x.f>0).length/n,fd:s.filter(x=>x.f<0).length/n}};
+  const line=(t,s)=>{if(s.length<20)return' '+t.padEnd(21)+'too few ('+s.length+')';const o=stat(s);
+    return' '+t.padEnd(21)+'n='+String(o.n).padEnd(5)+' closed higher '+pct(o.cu)+' (+/-'+(196*Math.sqrt(.25/o.n)).toFixed(0)+'%'+luck(o.cu,o.n,base)+')  first touch: up '+pct(o.fu)+'  down '+pct(o.fd)};
+  const show=(name,get,list)=>{
+    const a=list.filter(x=>get(x)!=null);if(a.length<100){L.push('',name,' too few ('+a.length+')');return}
+    const v=a.map(get).sort((x,y)=>x-y),q=p=>v[Math.min(v.length-1,Math.floor(p*v.length))];
+    const cuts=[q(.05),q(.2),q(.8),q(.95)],nm=['very DOWN (low 5%)','down (5-20%)','middle (20-80%)','up (80-95%)','very UP (top 5%)'];
+    L.push('',name);
+    nm.forEach((t,k)=>L.push(line(t,a.filter(x=>{const y=get(x);return(y<=cuts[0]?0:y<=cuts[1]?1:y<=cuts[2]?2:y<=cuts[3]?3:4)===k}))))};
+  show('A) DISTANCE: typical reach up vs down in past cases (all coins pooled)',x=>x.A,rows);
+  show('B) FIRST TOUCH: which side was touched first in past cases (all coins pooled)',x=>x.B,rows);
+  show('C) DISTANCE, own coin only (like the app now) - for comparison',x=>x.C,rows);
+  const qv=(k,p)=>{const v=rows.map(x=>x[k]).sort((x,y)=>x-y);return v[Math.floor(p*(v.length-1))]};
+  if(rows.length>=200){const a2=qv('A',.2),a8=qv('A',.8),b2=qv('B',.2),b8=qv('B',.8);
+    L.push('','D) A and B AGREE (both in the strong 20% on the same side)');
+    L.push(line('agree UP',rows.filter(x=>x.A>=a8&&x.B>=b8)),line('agree DOWN',rows.filter(x=>x.A<=a2&&x.B<=b2)));
+    L.push('','E) SAME EDGE EVERY YEAR? A: strong UP 20% vs strong DOWN 20%, closed higher');
+    for(const y of[...new Set(rows.map(x=>x.y))].sort()){const U=rows.filter(x=>x.y===y&&x.A>=a8),W=rows.filter(x=>x.y===y&&x.A<=a2);
+      L.push(' '+y+'  '+(U.length<15||W.length<15?'too few ('+U.length+' / '+W.length+')':'up side '+pct(stat(U).cu)+' (n='+U.length+')  vs  down side '+pct(stat(W).cu)+' (n='+W.length+')'))}}
+  L.push('','Edge = VERY UP clearly above baseline AND VERY DOWN clearly below it, beyond the margin, with low luck %, and the same direction in most years (E).');
+  return {parts:[],info:true,pass:false,notes:[],lines:L};
+};
 const T_ELL2=function(H,D,log){
   const E=H.EWE,rsiCalc=H.rsiCalc;
   if(!E||!rsiCalc)throw new Error('Could not load the Elliott engine (js/22-elliott-auto.js). Open Lab from the app site.');
@@ -485,7 +627,9 @@ const BUILTIN=[
   {id:'ext',name:'8 · Pro + no extended buys',desc:'The Pro button rules, but no buy when price is more than 2 ATR above its 20 average (stops buying tops). Control = Pro as it is now.',fn:T_EXT},
   {id:'trl',name:'9 · Pro + wider trailing stop',desc:'The Pro button rules, but the trailing stop sits 4 ATR below the high instead of 3 (fewer sells at the bottom). Control = Pro as it is now.',fn:T_TRL},
   {id:'ell',name:'10 · Elliott ideas (info only)',desc:'Tests the Elliott tool: exact target vs zone, ABC vs WXY, bigger chart, the move after the next. Slow: tick only this one. No pass/no: it prints numbers.',fn:T_ELL},
-  {id:'ell2',name:'11 · Elliott: failure line, clean counts, long trade (info only)',desc:'Does the failure line protect better than a random line? Do clean counts do better? Does buying a pullback with that stop make money? Slow: tick only this one.',fn:T_ELL2}
+  {id:'ell2',name:'11 · Elliott: failure line, clean counts, long trade (info only)',desc:'Does the failure line protect better than a random line? Do clean counts do better? Does buying a pullback with that stop make money? Slow: tick only this one.',fn:T_ELL2},
+  {id:'zone',name:'12 · Zone lab: up % vs down % at tops and bottoms (info only)',desc:'Compares the two Realistic zone percentages at major tops, bottoms and ordinary points, checks if they are related and if the gap tells which side happens. Uses the Speed, Distance and Candles settings above. Tick only this one.',fn:T_ZONE},
+  {id:'lean',name:'13 · Lean lab: can the past show direction? (info only)',desc:'Four ideas in one: typical reach up vs down, which side is touched first, all coins pooled vs own coin, and both agreeing. Learns on the old 70%, graded on the new 30%, with margin, luck % and a per-year check. Uses the Speed, Distance and Candles settings above. Tick only this one.',fn:T_LEAN}
 ].map(t=>({...t,src:String(t.fn),builtin:true}));
 
 /* ================= WORKER ================= */
@@ -530,7 +674,7 @@ function workerMain(){
     }};
   onmessage=e=>{
     try{
-      const {src,data}=e.data;
+      const {src,data,opt}=e.data;H.OPT=opt||{};
       const mk=l=>l.map(c=>{const f=c.buf,n=f.length/7,bars=new Array(n);for(let i=0;i<n;i++){const k=i*7;bars[i]={t:f[k],o:f[k+1],h:f[k+2],l:f[k+3],c:f[k+4],v:f[k+5],tb:f[k+6]}}const o={sym:c.sym,bars};o.A=atr(bars,14);o.at=new Map(bars.map((x,i)=>[x.t,i]));return o});
       const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
       D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
@@ -755,6 +899,12 @@ $('tfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.data
 function dropM(ids){for(const tf in mres)ids.forEach(i=>delete mres[tf][i]);LS.set('lab:mres',mres)}
 async function statusOf(tf){const meta=await kvGet(TFN[tf][1]),b=await kvGet(TFN[tf][0]+'BTCUSDT');if(!meta||!b||!b.buf)return'no data';
   return'Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC'}
+/* settings for the Zone / Lean labs: speed, distance in ATR, candles ahead (saved on this device) */
+const OPT=()=>({q:+$('selSpd').value||.6,dist:Math.max(.5,Math.min(5,parseFloat($('numDist').value)||2)),hd:Math.max(3,Math.min(48,Math.round(+$('numHd').value)||12))});
+{const o=LS.get('lab:opt',null)||{};if(o.q)$('selSpd').value=String(o.q);if(o.dist)$('numDist').value=o.dist;if(o.hd)$('numHd').value=o.hd;
+ ['selSpd','numDist','numHd'].forEach(id=>$(id).onchange=()=>LS.set('lab:opt',OPT()))}
+/* many ideas tried = some look good by luck: count them and raise the bar */
+function triesNote(k){const n=(LS.get('lab:tries',0)||0)+k;LS.set('lab:tries',n);const z=n<=1?1.96:n<=5?2.58:n<=20?3:n<=100?3.5:3.9;return ' Ideas tried so far: '+n+'. With this many, trust a gap only if it is beyond '+z.toFixed(1)+' times its margin (luck % under '+(n<=1?5:n<=5?1:n<=20?0.3:0.05)+').'}
 async function run(){
   if(running||busy)return;
   const tests=all().filter(t=>!off[t.id]);
@@ -779,13 +929,14 @@ async function run(){
       else if(m.type==='done')fin({res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:lg});
       else if(m.type==='err')fin({err:m.m,at:Date.now(),sec:0})};
     w.onerror=e=>fin({err:e.message||'worker error',at:Date.now(),sec:0});
-    w.postMessage({src:t.src,data:DATA[tf]})});
+    w.postMessage({src:t.src,data:DATA[tf],opt:OPT()})});
   await pool(jobs,Math.max(2,Math.min(jobs.length,(navigator.hardwareConcurrency||4)-1)),one);
   if(!running)return;
   const main=tfs.includes(TF())?TF():tfs[0];tests.forEach(t=>{const r=mres[main]&&mres[main][t.id];if(r)results[t.id]=r});
   lastTfs=tfs;LS.set('lab:last',lastTfs);LS.set('lab:mres',mres);LS.set('lab:mst',mst);LS.set('lab:res',results);
   workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;
   msg.textContent='Finished '+tfs.length+' timeframe'+(tfs.length>1?'s':'')+' in '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(tfs.length>1?' Cards show '+TFN[main][2]+'. Copy gives all timeframes.':'');
+  {const k=tests.filter(t=>t.id==='zone'||t.id==='lean'||/^u/.test(t.id)).length;if(k)msg.textContent+=triesNote(k)}
   render();
 }
 $('btnStop').onclick=()=>{workers.forEach(w=>w.terminate());workers=[];running=false;$('btnRun').disabled=false;$('btnStop').disabled=true;$('runMsg').textContent='Stopped.';render()};
