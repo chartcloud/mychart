@@ -393,6 +393,7 @@ function workerMain(){
         const btc=mk([data.btc])[0],D={btc,main:mk(data.main),ex:mk(data.ex)};
         D.cut=btc.bars[Math.floor(btc.bars.length*0.7)].t;
         if(data.spot&&!H.SPOT){try{H.SPOT=new Function(data.spot+'\nreturn SPOT;')();memoSpot(H.SPOT)}catch(e){}}
+        if(data.ell)H.ELL=data.ell;
         if(data.ell&&!H.EWE){try{H.EWE=new Function(data.ell+'\nreturn EWE;')()}catch(e){}}
         if(data.rsi&&!H.rsiCalc){try{H.rsiCalc=new Function(data.rsi+';return rsiCalc')()}catch(e){}}
         const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
