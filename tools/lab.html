@@ -59,7 +59,6 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none}
 .chip b{font-size:18px;font-variant-numeric:tabular-nums}
 .chip .cs{font-size:11px;color:var(--mut)}
 .res{margin-top:6px;font-size:14px}
-.bn{margin:8px 0;padding:12px 14px;border-radius:12px;font-weight:800;font-size:15px}.bn.pos{background:var(--okb);color:var(--ok)}.bn.neg{background:var(--line);color:var(--mut)}
 .part{display:grid;grid-template-columns:78px 1fr 1fr 64px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .part .l{font-weight:700;font-size:13px}
 .part .h{color:var(--mut);font-size:11px;display:block}
@@ -206,7 +205,6 @@ H.val(series,t)  value known at time t (no peeking)   H.idx(series,t)   H.rank(s
 </dialog>
 
 <script>
-/* NOTE FOR ANYONE WRITING A TEST: for random candles use H.sample(lo,hi,n) (not your own random numbers). Lab then reuses saved Elliott counts, and the Sample A/B button re-runs the same test on different candles to confirm a positive result. */
 "use strict";
 /* ================= TESTS (each runs in its own worker) ================= */
 const T_ELL=function(H,D,log){
@@ -341,7 +339,7 @@ const BUILTIN=[
 
 /* ================= WORKER ================= */
 function workerMain(){
-  const COST=0.002,HOLD=84,STEP=6;let CUR=0,CURD=null;const CD={};
+  const COST=0.002,HOLD=84,STEP=6;let CUR=0;const CD={};
   const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
   const mon=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()};
   function atr(b,n){const o=[null];let a=null;for(let i=1;i<b.length;i++){const t=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a=a==null?t:a+(t-a)/n;o[i]=i>=n?a:null}return o}
@@ -375,9 +373,7 @@ function workerMain(){
   function idx(s,t){let lo=0,hi=s.t.length-1,r=-1;const g=s.lag||0;while(lo<=hi){const m=(lo+hi)>>1;if(s.t[m]+g<=t){r=m;lo=m+1}else hi=m-1}return r}
   function val(s,t){const i=idx(s,t);return i<0?null:s.v[i]}
   function rank(s,i,n){if(i<n-1)return null;let lo=0;for(let k=i-n+1;k<i;k++)if(s.v[k]<s.v[i])lo++;return lo/(n-1)}
-  const H={COST,HOLD,STEP,avg,mon,atr,trade,idx,val,rank,SEED:3,
-    /* standard candles for every test: sample(lo,hi,n) gives n candle numbers in [lo,hi). Same inputs = same candles in every test, so Lab reuses saved Elliott counts (fast). Sample A and B give different candles */
-    sample(lo,hi,n){let s=(H.SEED*1000003+lo*31+hi*7+n)%2147483647||1;const o=[];for(let i=0;i<n;i++){s=(s*48271)%2147483647;o.push(lo+Math.floor(s/2147483647*(hi-lo)))}return o},progress:p=>postMessage({type:'p',p,j:CUR}),
+  const H={COST,HOLD,STEP,avg,mon,atr,trade,idx,val,rank,progress:p=>postMessage({type:'p',p,j:CUR}),
     evalParts(TM,TX,cut,meta){
       const parts=[part('OLD 70%',TM.filter(t=>t.t<cut)),part('NEW 30%',TM.filter(t=>t.t>=cut)),part('EXTRA',TX)];
       return {parts,pass:parts.every(p=>p.ok),notes:(meta&&meta.notes)||[]};
@@ -401,24 +397,12 @@ function workerMain(){
         if(data.rsi&&!H.rsiCalc){try{H.rsiCalc=new Function(data.rsi+';return rsiCalc')()}catch(e){}}
         const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
         if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
-        D.cc=data.cnt||{};D.nc={};
-        if(H.EWE&&!H.EWE.__cached){ /* every E.run is remembered (and saved by Lab), so any test from any source gets faster */
-          const E=H.EWE,orig=E.run;
-          E.run=function(bars,opt){
-            const D0=CURD;if(!D0||!bars||bars.length<2)return orig.apply(this,arguments);
-            const n=bars.length,o=opt||{};
-            const k=n+'|'+bars[0].t+'|'+bars[n-1].t+'|'+bars[0].c+'|'+bars[n>>1].c+'|'+bars[n-1].c+'|'+(o.rsi?o.rsi.length+','+o.rsi[o.rsi.length-1]:'')+'|'+(o.htf?JSON.stringify(o.htf):'')+'|'+Object.keys(o).filter(x=>x!=='rsi'&&x!=='htf').sort().map(x=>x+'='+o[x]).join(',');
-            if(D0.cc[k])return D0.cc[k];
-            const r=orig.apply(this,arguments);D0.cc[k]=r;
-            try{if(JSON.stringify(r).length<30000){structuredClone(r);D0.nc[k]=r}}catch(e){}
-            return r};
-          E.__cached=1}
         CD[q.tf]=D;postMessage({type:'loaded',tf:q.tf});return;
       }
-      CUR=q.j;H.SEED=q.seed||3;const D=CD[q.tf];if(!D)throw new Error('data not loaded');CURD=D;
+      CUR=q.j;const D=CD[q.tf];if(!D)throw new Error('data not loaded');
       const fn=new Function('return ('+q.src+')')();
       const res=fn(H,D,m=>postMessage({type:'log',m,j:q.j}));
-      const nc=D.nc;D.nc={};postMessage({type:'done',res,j:q.j,nc});
+      postMessage({type:'done',res,j:q.j});
     }catch(err){postMessage({type:q.cmd==='load'?'loaderr':'err',m:String(err&&err.message||err),j:q.j,tf:q.tf})}
   };
 }
@@ -610,16 +594,10 @@ function lb(){
 }
 $('lbCard').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){lbSort=b.dataset.s;LS.set('lab:lbs',lbSort);lb();return}
   const g=e.target.closest('[data-go]');if(g){const c=$('c-'+g.dataset.go);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});const d=c.querySelector('details');if(d)d.open=true}}});
-/* clear verdict box for info tests: green = a positive result that must be re-run on the other sample before use; grey = nothing to do */
-function banner(r){
-  const L=r.res.lines||[],tx=L.join('\n'),hasV=/VERDICT|^\s*->/m.test(tx);
-  if(!hasV)return '';
-  const pos=/VERDICT:\s*HOLDS|FOLLOW works|OPPOSITE works|warning is useful|behind counts are (WORSE|BETTER)|looser is faster and/.test(tx);
-  return pos?'<div class="bn pos">POSITIVE result. Do not use it yet: re-run with the other sample (Sample '+(SAMP==='A'?'B':'A')+') and see if it stays.</div>':'<div class="bn neg">NEGATIVE result. Nothing to do.</div>'}
 function resHTML(r){
   if(!r)return '<div class="why">Not run yet.</div>';
   if(r.err)return '<div class="res neg">Error: '+esc(r.err)+'</div>';
-  if(r.res.lines)return '<div class="res">'+banner(r)+'<pre style="max-height:none">'+esc(r.res.lines.join('\n'))+'</pre><div class="why">Ran in '+(r.sec).toFixed(1)+' s · '+new Date(r.at).toLocaleString()+(r.samp?' · Sample '+r.samp:'')+'</div></div>';
+  if(r.res.lines)return '<div class="res"><pre style="max-height:none">'+esc(r.res.lines.join('\n'))+'</pre><div class="why">Ran in '+(r.sec).toFixed(1)+' s · '+new Date(r.at).toLocaleString()+'</div></div>';
   let h='<div class="res">';
   h+=r.res.parts.map(p=>'<div class="part"><div class="l">'+p.label+'<span class="h">'+(p.ok?'✓ ok':'✗ no')+'</span></div>'+
     '<div class="v"><span class="h">Signal · '+p.sig.n+' trades</span><b class="'+cls(p.sig.avg)+'">'+pc(p.sig.avg)+'</b></div>'+
@@ -668,8 +646,6 @@ $('list').addEventListener('click',e=>{
 /* ================= RUN ================= */
 let workers=[],running=false;const POOL=[];
 const DC={},SRC={};
-const hashS=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
-const LF=d=>d.fp+'~'+d.cv; /* worker reloads when saved counts grew */
 async function loadSrc(){
   if(SRC.ok)return SRC;
   const g=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.text():null}catch(e){return null}};
@@ -688,14 +664,11 @@ async function loadData(tf){
   const main=main0.filter(Boolean),ex=ex0.filter(Boolean);
   if(main.length<9)throw new Error('Need at least 9 main coins ('+TFN[tf][2]+'). Download more.');
   const fp=[tf,meta.updated,N,M,btc.buf.length,btc.buf[btc.buf.length-7],x&&x.updated,src.spot&&src.spot.length,src.ell&&src.ell.length,src.rsi&&src.rsi.length].join('~');
-  const cfp=fp+'~'+hashS(src.ell||''),ce=await kvGet('cnt:'+tf).catch(()=>null);
-  const d={btc,main,ex,x:x||null,spot:src.spot,ell:src.ell,rsi:src.rsi,fp,cfp,cnt:(ce&&ce.fp===cfp&&ce.m)||{},cv:0};DC[tf]={ck,d};return d;
+  const d={btc,main,ex,x:x||null,spot:src.spot,ell:src.ell,rsi:src.rsi,fp};DC[tf]={ck,d};return d;
 }
 /* several timeframes in one run: every test x timeframe gets its own worker, a few at a time */
 const TFS=Object.keys(TFN);let tfsOn=LS.get('lab:tfs',[]),mres=LS.get('lab:mres',{}),mst=LS.get('lab:mst',{}),lastTfs=LS.get('lab:last',[]);
-let SAMP=LS.get('lab:samp','A');const SEEDS={A:3,B:11};
-function tfRow(){$('tfRow').innerHTML='<span class="f">Run on · none ticked = Candles setting</span>'+'<button class="cp" data-samp="1" style="margin-left:6px">Sample '+SAMP+' (tap to switch)</button>'+TFS.map(t=>'<label class="tc"><input type="checkbox" data-tf="'+t+'" '+(tfsOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'</span></label>').join('')}
-$('tfRow').addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.samp){SAMP=SAMP==='A'?'B':'A';LS.set('lab:samp',SAMP);tfRow()}});
+function tfRow(){$('tfRow').innerHTML='<span class="f">Run on · none ticked = Candles setting</span>'+TFS.map(t=>'<label class="tc"><input type="checkbox" data-tf="'+t+'" '+(tfsOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'</span></label>').join('')}
 $('tfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.tf;if(!t)return;tfsOn=e.target.checked?[...new Set([...tfsOn,t])]:tfsOn.filter(x=>x!==t);LS.set('lab:tfs',tfsOn)});
 function dropM(ids){for(const tf in mres)ids.forEach(i=>delete mres[tf][i]);LS.set('lab:mres',mres)}
 async function statusOf(tf){const meta=await kvGet(TFN[tf][1]),b=await kvGet(TFN[tf][0]+'BTCUSDT');if(!meta||!b||!b.buf)return'no data';
@@ -717,7 +690,7 @@ async function run(only){
   tests.forEach(t=>tfs.forEach(tf=>{const k=DATA[tf].fp+'~'+hash(t.src),old=mres[tf]&&mres[tf][t.id];
     if(!force&&old&&!old.err&&old.k===k){reused++;return}jobs.push({t,tf,k,j:jobs.length,est:(old&&old.sec)||(/^ell/.test(t.id)?600:20)})}));
   jobs.sort((x,y)=>y.est-x.est);jobs.forEach((x,i)=>x.j=i);
-  const t0=performance.now(),prog={},left={},PEND={};
+  const t0=performance.now(),prog={},left={};
   tests.forEach(t=>{prog[t.id]={};tfs.forEach(tf=>prog[t.id][tf]=1);left[t.id]=0});
   jobs.forEach(x=>{prog[x.t.id][x.tf]=0;left[x.t.id]++});
   jobs.forEach(x=>{const card=$('c-'+x.t.id);if(!card)return;const bar=card.querySelector('.bar');bar.style.display='block';bar.firstElementChild.style.width='3%';card.querySelector('.st').innerHTML='<span class="pill run">running</span>'});
@@ -725,7 +698,7 @@ async function run(only){
   let doneN=0;const say=()=>{msg.textContent='Running '+jobs.length+' job'+(jobs.length>1?'s':'')+' ('+doneN+' done)'+(reused?' · '+reused+' reused from saved results':'')+'…'};
   if(jobs.length)say();else msg.textContent='Nothing changed: all '+reused+' results reused.';
   const main0=tfs.includes(TF())?TF():tfs[0],logs={};
-  const finish=(x,rec)=>{rec.k=x.k;rec.samp=SAMP;(mres[x.tf]=mres[x.tf]||{})[x.t.id]=rec;prog[x.t.id][x.tf]=1;show(x.t.id);doneN++;say();
+  const finish=(x,rec)=>{rec.k=x.k;(mres[x.tf]=mres[x.tf]||{})[x.t.id]=rec;prog[x.t.id][x.tf]=1;show(x.t.id);doneN++;say();
     if(!--left[x.t.id]){const c=$('c-'+x.t.id);if(c)c.querySelector('.bar').style.display='none';const r=mres[main0]&&mres[main0][x.t.id];if(r){results[x.t.id]=r;liveCard(x.t.id)}}};
   const queue=jobs.slice(),nW=Math.max(1,Math.min(jobs.length,(navigator.hardwareConcurrency||4)-1,8));
   const runWorker=(_,slot)=>new Promise(fin=>{
@@ -733,19 +706,18 @@ async function run(only){
     const w=ent.w;let cur=null,s0=0;
     const next=()=>{
       if(!running||!queue.length)return fin();
-      let q=queue.findIndex(x=>ent.loaded[x.tf]===LF(DATA[x.tf]));if(q<0)q=0;cur=queue.splice(q,1)[0];logs[cur.j]=[];
-      if(ent.loaded[cur.tf]===LF(DATA[cur.tf])){s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src,seed:SEEDS[SAMP]})}
+      let q=queue.findIndex(x=>ent.loaded[x.tf]===DATA[x.tf].fp);if(q<0)q=0;cur=queue.splice(q,1)[0];logs[cur.j]=[];
+      if(ent.loaded[cur.tf]===DATA[cur.tf].fp){s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
       else w.postMessage({cmd:'load',tf:cur.tf,data:DATA[cur.tf]})};
     w.onmessage=e=>{const m=e.data;
-      if(m.type==='loaded'){ent.loaded[m.tf]=LF(DATA[m.tf]);s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src,seed:SEEDS[SAMP]})}
+      if(m.type==='loaded'){ent.loaded[m.tf]=DATA[m.tf].fp;s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
       else if(m.type==='p'){if(cur){prog[cur.t.id][cur.tf]=m.p;show(cur.t.id)}}
       else if(m.type==='log'){if(cur)logs[cur.j].push(m.m)}
-      else if(m.type==='done'){if(m.nc&&cur)Object.assign(PEND[cur.tf]=PEND[cur.tf]||{},m.nc);finish(cur,{res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:logs[cur.j]});next()}
+      else if(m.type==='done'){finish(cur,{res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:logs[cur.j]});next()}
       else if(m.type==='err'||m.type==='loaderr'){finish(cur,{err:m.m,at:Date.now(),sec:0});next()}};
     w.onerror=e=>{if(cur)finish(cur,{err:e.message||'worker error',at:Date.now(),sec:0});try{w.terminate()}catch(_){}POOL[slot]=null;fin()};
     next()});
   await Promise.all(Array.from({length:nW},runWorker));
-  for(const tf of tfs){const p=PEND[tf];if(p&&Object.keys(p).length){const d=DATA[tf];Object.assign(d.cnt,p);d.cv++;try{await kvPut('cnt:'+tf,{fp:d.cfp,m:d.cnt})}catch(e){}}} /* save new counts: next tests reuse them */
   if(!running)return;
   const main=tfs.includes(TF())?TF():tfs[0];tests.forEach(t=>{const r=mres[main]&&mres[main][t.id];if(r)results[t.id]=r});
   lastTfs=tfs;LS.set('lab:last',lastTfs);LS.set('lab:mres',mres);LS.set('lab:mst',mst);LS.set('lab:res',results);
@@ -850,8 +822,8 @@ $('btnNone').onclick=()=>{all().forEach(t=>off[t.id]=true);LS.set('lab:off',off)
 $('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus()};
 $('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=()=>run();
 dlRow();tfRow();render();refreshStatus();
-/* warm start: load the data and start the workers now, so Add & Run begins instantly */
-setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1));for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=LF(d)};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},300);
+/* light warm start: one worker, 5 s after opening (many workers and all data at once made the tablet freeze) */
+setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=1;for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=d.fp};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},5000);
 </script>
 </body>
 </html>
