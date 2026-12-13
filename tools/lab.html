@@ -339,7 +339,7 @@ const BUILTIN=[
 
 /* ================= WORKER ================= */
 function workerMain(){
-  const COST=0.002,HOLD=84,STEP=6;let CUR=0;const CD={};
+  const COST=0.002,HOLD=84,STEP=6;let CUR=0,CURD=null;const CD={};
   const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
   const mon=t=>{const d=new Date(t);return d.getUTCFullYear()*12+d.getUTCMonth()};
   function atr(b,n){const o=[null];let a=null;for(let i=1;i<b.length;i++){const t=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a=a==null?t:a+(t-a)/n;o[i]=i>=n?a:null}return o}
@@ -397,12 +397,24 @@ function workerMain(){
         if(data.rsi&&!H.rsiCalc){try{H.rsiCalc=new Function(data.rsi+';return rsiCalc')()}catch(e){}}
         const X=data.x||{};D.fund=X.fund||{};D.fng=X.fng||null;D.stable=X.stable||null;
         if(D.fng)D.fng.lag=864e5;if(D.stable)D.stable.lag=864e5;
+        D.cc=data.cnt||{};D.nc={};
+        if(H.EWE&&!H.EWE.__cached){ /* every E.run is remembered (and saved by Lab), so any test from any source gets faster */
+          const E=H.EWE,orig=E.run;
+          E.run=function(bars,opt){
+            const D0=CURD;if(!D0||!bars||bars.length<2)return orig.apply(this,arguments);
+            const n=bars.length,o=opt||{};
+            const k=n+'|'+bars[0].t+'|'+bars[n-1].t+'|'+bars[0].c+'|'+bars[n>>1].c+'|'+bars[n-1].c+'|'+(o.rsi?o.rsi.length+','+o.rsi[o.rsi.length-1]:'')+'|'+(o.htf?JSON.stringify(o.htf):'')+'|'+Object.keys(o).filter(x=>x!=='rsi'&&x!=='htf').sort().map(x=>x+'='+o[x]).join(',');
+            if(D0.cc[k])return D0.cc[k];
+            const r=orig.apply(this,arguments);D0.cc[k]=r;
+            try{if(JSON.stringify(r).length<30000){structuredClone(r);D0.nc[k]=r}}catch(e){}
+            return r};
+          E.__cached=1}
         CD[q.tf]=D;postMessage({type:'loaded',tf:q.tf});return;
       }
-      CUR=q.j;const D=CD[q.tf];if(!D)throw new Error('data not loaded');
+      CUR=q.j;const D=CD[q.tf];if(!D)throw new Error('data not loaded');CURD=D;
       const fn=new Function('return ('+q.src+')')();
       const res=fn(H,D,m=>postMessage({type:'log',m,j:q.j}));
-      postMessage({type:'done',res,j:q.j});
+      const nc=D.nc;D.nc={};postMessage({type:'done',res,j:q.j,nc});
     }catch(err){postMessage({type:q.cmd==='load'?'loaderr':'err',m:String(err&&err.message||err),j:q.j,tf:q.tf})}
   };
 }
@@ -646,6 +658,8 @@ $('list').addEventListener('click',e=>{
 /* ================= RUN ================= */
 let workers=[],running=false;const POOL=[];
 const DC={},SRC={};
+const hashS=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
+const LF=d=>d.fp+'~'+d.cv; /* worker reloads when saved counts grew */
 async function loadSrc(){
   if(SRC.ok)return SRC;
   const g=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.text():null}catch(e){return null}};
@@ -664,7 +678,8 @@ async function loadData(tf){
   const main=main0.filter(Boolean),ex=ex0.filter(Boolean);
   if(main.length<9)throw new Error('Need at least 9 main coins ('+TFN[tf][2]+'). Download more.');
   const fp=[tf,meta.updated,N,M,btc.buf.length,btc.buf[btc.buf.length-7],x&&x.updated,src.spot&&src.spot.length,src.ell&&src.ell.length,src.rsi&&src.rsi.length].join('~');
-  const d={btc,main,ex,x:x||null,spot:src.spot,ell:src.ell,rsi:src.rsi,fp};DC[tf]={ck,d};return d;
+  const cfp=fp+'~'+hashS(src.ell||''),ce=await kvGet('cnt:'+tf).catch(()=>null);
+  const d={btc,main,ex,x:x||null,spot:src.spot,ell:src.ell,rsi:src.rsi,fp,cfp,cnt:(ce&&ce.fp===cfp&&ce.m)||{},cv:0};DC[tf]={ck,d};return d;
 }
 /* several timeframes in one run: every test x timeframe gets its own worker, a few at a time */
 const TFS=Object.keys(TFN);let tfsOn=LS.get('lab:tfs',[]),mres=LS.get('lab:mres',{}),mst=LS.get('lab:mst',{}),lastTfs=LS.get('lab:last',[]);
@@ -690,7 +705,7 @@ async function run(only){
   tests.forEach(t=>tfs.forEach(tf=>{const k=DATA[tf].fp+'~'+hash(t.src),old=mres[tf]&&mres[tf][t.id];
     if(!force&&old&&!old.err&&old.k===k){reused++;return}jobs.push({t,tf,k,j:jobs.length,est:(old&&old.sec)||(/^ell/.test(t.id)?600:20)})}));
   jobs.sort((x,y)=>y.est-x.est);jobs.forEach((x,i)=>x.j=i);
-  const t0=performance.now(),prog={},left={};
+  const t0=performance.now(),prog={},left={},PEND={};
   tests.forEach(t=>{prog[t.id]={};tfs.forEach(tf=>prog[t.id][tf]=1);left[t.id]=0});
   jobs.forEach(x=>{prog[x.t.id][x.tf]=0;left[x.t.id]++});
   jobs.forEach(x=>{const card=$('c-'+x.t.id);if(!card)return;const bar=card.querySelector('.bar');bar.style.display='block';bar.firstElementChild.style.width='3%';card.querySelector('.st').innerHTML='<span class="pill run">running</span>'});
@@ -706,18 +721,19 @@ async function run(only){
     const w=ent.w;let cur=null,s0=0;
     const next=()=>{
       if(!running||!queue.length)return fin();
-      let q=queue.findIndex(x=>ent.loaded[x.tf]===DATA[x.tf].fp);if(q<0)q=0;cur=queue.splice(q,1)[0];logs[cur.j]=[];
-      if(ent.loaded[cur.tf]===DATA[cur.tf].fp){s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
+      let q=queue.findIndex(x=>ent.loaded[x.tf]===LF(DATA[x.tf]));if(q<0)q=0;cur=queue.splice(q,1)[0];logs[cur.j]=[];
+      if(ent.loaded[cur.tf]===LF(DATA[cur.tf])){s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
       else w.postMessage({cmd:'load',tf:cur.tf,data:DATA[cur.tf]})};
     w.onmessage=e=>{const m=e.data;
-      if(m.type==='loaded'){ent.loaded[m.tf]=DATA[m.tf].fp;s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
+      if(m.type==='loaded'){ent.loaded[m.tf]=LF(DATA[m.tf]);s0=performance.now();w.postMessage({cmd:'run',j:cur.j,tf:cur.tf,src:cur.t.src})}
       else if(m.type==='p'){if(cur){prog[cur.t.id][cur.tf]=m.p;show(cur.t.id)}}
       else if(m.type==='log'){if(cur)logs[cur.j].push(m.m)}
-      else if(m.type==='done'){finish(cur,{res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:logs[cur.j]});next()}
+      else if(m.type==='done'){if(m.nc&&cur)Object.assign(PEND[cur.tf]=PEND[cur.tf]||{},m.nc);finish(cur,{res:m.res,sec:(performance.now()-s0)/1000,at:Date.now(),logs:logs[cur.j]});next()}
       else if(m.type==='err'||m.type==='loaderr'){finish(cur,{err:m.m,at:Date.now(),sec:0});next()}};
     w.onerror=e=>{if(cur)finish(cur,{err:e.message||'worker error',at:Date.now(),sec:0});try{w.terminate()}catch(_){}POOL[slot]=null;fin()};
     next()});
   await Promise.all(Array.from({length:nW},runWorker));
+  for(const tf of tfs){const p=PEND[tf];if(p&&Object.keys(p).length){const d=DATA[tf];Object.assign(d.cnt,p);d.cv++;try{await kvPut('cnt:'+tf,{fp:d.cfp,m:d.cnt})}catch(e){}}} /* save new counts: next tests reuse them */
   if(!running)return;
   const main=tfs.includes(TF())?TF():tfs[0];tests.forEach(t=>{const r=mres[main]&&mres[main][t.id];if(r)results[t.id]=r});
   lastTfs=tfs;LS.set('lab:last',lastTfs);LS.set('lab:mres',mres);LS.set('lab:mst',mst);LS.set('lab:res',results);
@@ -823,7 +839,7 @@ $('selTf').onchange=()=>{$('selYears').value=String(TFN[TF()][3]);refreshStatus(
 $('btnDl').onclick=download;$('btnDlX').onclick=downloadExtra;$('btnRun').onclick=()=>run();
 dlRow();tfRow();render();refreshStatus();
 /* warm start: load the data and start the workers now, so Add & Run begins instantly */
-setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1));for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=d.fp};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},300);
+setTimeout(async()=>{try{const tf=TF(),d=await loadData(tf),n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1));for(let i=0;i<n&&!running;i++){if(POOL[i])continue;const ent={w:new Worker(WORKER_URL),loaded:{}};POOL[i]=ent;ent.w.onmessage=e=>{if(e.data.type==='loaded')ent.loaded[tf]=LF(d)};ent.w.postMessage({cmd:'load',tf,data:d})}workers=POOL.map(e=>e&&e.w)}catch(e){}},300);
 </script>
 </body>
 </html>
