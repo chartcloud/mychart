@@ -470,7 +470,7 @@ let busy=false;
 /* Download: one or many timeframes at the same time. Nothing ticked = the Candles setting. One timeframe = the History setting; several = each uses its own history (shown next to it), so short candles do not become huge */
 const YL=y=>y<1?Math.round(y*12)+' mo':y+' y';
 let dlOn=LS.get('lab:dltfs',[]);
-function dlRow(){$('dlTfRow').innerHTML='<span class="f">Download together · none ticked = Candles setting</span>'+Object.keys(TFN).filter(t=>!TFN[t][4]).map(t=>'<label class="tc"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'<small>'+YL(TFN[t][3])+'</small></span></label>').join('')}
+function dlRow(){$('dlTfRow').innerHTML='<span class="f">Download together · none ticked = Candles setting</span>'+Object.keys(TFN).map(t=>'<label class="tc"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'<small>'+YL(TFN[t][3])+'</small></span></label>').join('')}
 $('dlTfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.dl;if(!t)return;dlOn=e.target.checked?[...new Set([...dlOn,t])]:dlOn.filter(x=>x!==t);LS.set('lab:dltfs',dlOn)});
 async function download(){
   if(busy)return;busy=true;
