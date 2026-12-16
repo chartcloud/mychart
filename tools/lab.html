@@ -140,7 +140,7 @@ dialog{border:1px solid var(--line);border-radius:20px}
     <div class="row" style="margin-top:8px">
       <div class="grow"><label class="f">Main coins</label><select id="selMain"><option>20</option><option selected>40</option><option>60</option><option>80</option></select></div>
       <div class="grow"><label class="f">Extra coins</label><select id="selEx"><option>0</option><option>10</option><option selected>20</option><option>40</option></select></div>
-      <div class="grow"><label class="f">Candles</label><select id="selTf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m">5 min</option><option value="15m">15 min</option><option value="30m">30 min</option><option value="1h">1 hour</option><option value="2h">2 hours</option><option value="4h" selected>4h</option><option value="6h">6 hours</option><option value="8h">8 hours</option><option value="12h">12 hours</option><option value="1d">1 day</option><option value="3d">3 days</option><option value="1w">1 week</option></select></div>
+      <div class="grow"><label class="f">Candles</label><select id="selTf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m">5 min</option><option value="15m">15 min</option><option value="30m">30 min</option><option value="45m">45 min</option><option value="1h">1 hour</option><option value="2h">2 hours</option><option value="3h">3 hours</option><option value="4h" selected>4h</option><option value="6h">6 hours</option><option value="8h">8 hours</option><option value="12h">12 hours</option><option value="14h">14 hours</option><option value="16h">16 hours</option><option value="18h">18 hours</option><option value="1d">1 day</option><option value="2d">2 days</option><option value="3d">3 days</option><option value="4d">4 days</option><option value="5d">5 days</option><option value="6d">6 days</option><option value="1w">1 week</option><option value="2w">2 weeks</option><option value="3w">3 weeks</option><option value="4w">4 weeks</option><option value="1M">1 month</option></select></div>
       <div class="grow"><label class="f">History</label><select id="selYears"><option value="0.08">1 month</option><option value="0.25">3 months</option><option value="0.5">6 months</option><option value="1">1 year</option><option value="2">2 years</option><option value="4" selected>4 years</option><option value="6">6 years</option><option value="10">10 years</option></select></div>
     </div>
   </details>
@@ -421,7 +421,26 @@ async function kvPut(k,v){const d=await db();return new Promise((ok,no)=>{const 
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const H4=144e5;
-const TFN={'1m':['c1m:','meta1m','1 min',.08],'3m':['c3m:','meta3m','3 min',.25],'5m':['c5m:','meta5m','5 min',.25],'15m':['c15m:','meta15m','15 min',.5],'30m':['c30:','meta30','30 min',1],'1h':['c60:','meta60','1 hour',2],'2h':['c2h:','meta2h','2 hours',3],'4h':['c7:','meta','4h',4],'6h':['c6h:','meta6h','6 hours',4],'8h':['c8h:','meta8h','8 hours',4],'12h':['c12h:','meta12h','12 hours',6],'1d':['c1d:','meta1d','1 day',10],'3d':['c3d:','meta3d','3 days',10],'1w':['c1w:','meta1w','1 week',10]};   /* [saved-data key, meta key, label, years of history to download]. The key is also the Binance interval */
+const TFN0={'1m':['c1m:','meta1m','1 min',.08],'3m':['c3m:','meta3m','3 min',.25],'5m':['c5m:','meta5m','5 min',.25],'15m':['c15m:','meta15m','15 min',.5],'30m':['c30:','meta30','30 min',1],'1h':['c60:','meta60','1 hour',2],'2h':['c2h:','meta2h','2 hours',3],'4h':['c7:','meta','4h',4],'6h':['c6h:','meta6h','6 hours',4],'8h':['c8h:','meta8h','8 hours',4],'12h':['c12h:','meta12h','12 hours',6],'1d':['c1d:','meta1d','1 day',10],'3d':['c3d:','meta3d','3 days',10],'1w':['c1w:','meta1w','1 week',10]};   /* [saved-data key, meta key, label, years of history to download]. The key is also the Binance interval */
+/* Timeframes built from saved candles, the same way the app builds them (no extra download): [source timeframe, label, step ms or 'M' for month] */
+const DER={'45m':['15m','45 min',27e5],'3h':['1h','3 hours',108e5],'14h':['2h','14 hours',504e5],'16h':['8h','16 hours',576e5],'18h':['6h','18 hours',648e5],'2d':['1d','2 days',1728e5],'4d':['1d','4 days',3456e5],'5d':['1d','5 days',432e6],'6d':['1d','6 days',5184e5],'2w':['1w','2 weeks',12096e5],'3w':['1w','3 weeks',18144e5],'4w':['1w','4 weeks',24192e5],'1M':['1d','1 month','M']};
+const NMS={'15m':9e5,'1h':36e5,'2h':72e5,'6h':216e5,'8h':288e5,'1d':864e5,'1w':6048e5};
+const ORD=['1m','3m','5m','15m','30m','45m','1h','2h','3h','4h','6h','8h','12h','14h','16h','18h','1d','2d','3d','4d','5d','6d','1w','2w','3w','4w','1M'];
+const TFN=Object.fromEntries(ORD.map(k=>{const d=DER[k];if(!d)return[k,TFN0[k]];const b=TFN0[d[0]];return[k,[b[0],b[1],d[1],b[3],d[0],d[2],d[2]!=='M'&&d[2]%6048e5===0]]}));   /* derived: [source key, source meta, label, source years, source timeframe, step, weekly] */
+const SRCTF=tf=>TFN[tf][4]||tf;
+/* candles are stored as 7 numbers each: time, open, high, low, close, volume, taker volume. A first or last candle that is not complete is dropped */
+function aggBuf(b,sms,step,week){
+  const off=week?3456e5:0,n=b.length/7,out=[];let cur=null;
+  const span=t=>{if(step==='M'){const d=new Date(t);return[Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1),Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)]}const k=Math.floor((t-off)/step);return[k*step+off,k*step+off+step]};
+  for(let i=0;i<n;i++){const j=i*7,t=b[j],[s,e]=span(t);
+    if(!cur||cur.s!==s){if(cur)out.push(cur);cur={s,e,f:t,l:t,a:[s,b[j+1],b[j+2],b[j+3],b[j+4],b[j+5],b[j+6]]}}
+    else{const a=cur.a;if(b[j+2]>a[2])a[2]=b[j+2];if(b[j+3]<a[3])a[3]=b[j+3];a[4]=b[j+4];a[5]+=b[j+5];a[6]+=b[j+6];cur.l=t}
+  }
+  if(cur)out.push(cur);
+  if(out.length&&out[0].f>out[0].s)out.shift();
+  if(out.length&&out[out.length-1].l+sms<out[out.length-1].e)out.pop();
+  const r=new Float64Array(out.length*7);out.forEach((c,i)=>r.set(c.a,i*7));return r;
+}
 const TF=()=>$('selTf').value,PFX=()=>TFN[TF()][0],MK=()=>TFN[TF()][1];   /* 4h and 30 min data are saved apart */
 async function api(path){
   let err;
@@ -451,13 +470,13 @@ let busy=false;
 /* Download: one or many timeframes at the same time. Nothing ticked = the Candles setting. One timeframe = the History setting; several = each uses its own history (shown next to it), so short candles do not become huge */
 const YL=y=>y<1?Math.round(y*12)+' mo':y+' y';
 let dlOn=LS.get('lab:dltfs',[]);
-function dlRow(){$('dlTfRow').innerHTML='<span class="f">Download together · none ticked = Candles setting</span>'+Object.keys(TFN).map(t=>'<label class="tc"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'<small>'+YL(TFN[t][3])+'</small></span></label>').join('')}
+function dlRow(){$('dlTfRow').innerHTML='<span class="f">Download together · none ticked = Candles setting</span>'+Object.keys(TFN).filter(t=>!TFN[t][4]).map(t=>'<label class="tc"><input type="checkbox" data-dl="'+t+'" '+(dlOn.includes(t)?'checked':'')+'><span>'+TFN[t][2]+'<small>'+YL(TFN[t][3])+'</small></span></label>').join('')}
 $('dlTfRow').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.dl;if(!t)return;dlOn=e.target.checked?[...new Set([...dlOn,t])]:dlOn.filter(x=>x!==t);LS.set('lab:dltfs',dlOn)});
 async function download(){
   if(busy)return;busy=true;
   const N=+$('selMain').value,M=+$('selEx').value;
-  const tfs=Object.keys(TFN).filter(t=>dlOn.includes(t));if(!tfs.length)tfs.push(TF());
-  const yearsOf=tf=>(tfs.length===1&&tf===TF())?+$('selYears').value:TFN[tf][3];
+  const tfs=[...new Set((dlOn.length?Object.keys(TFN).filter(t=>dlOn.includes(t)):[TF()]).map(SRCTF))];
+  const yearsOf=tf=>(tfs.length===1&&tf===SRCTF(TF()))?+$('selYears').value:TFN[tf][3];
   const bar=$('dlBar'),fill=bar.firstElementChild,msg=$('dlMsg');
   $('btnDl').disabled=true;$('btnRun').disabled=true;bar.style.display='block';fill.style.width='2%';
   const failBy={};tfs.forEach(t=>failBy[t]=0);
@@ -490,13 +509,13 @@ async function download(){
   refreshStatus();
 }
 async function savedLine(){
-  const parts=[];for(const tf of Object.keys(TFN)){const m=await kvGet(TFN[tf][1]);if(m)parts.push(TFN[tf][2]+' ✓ '+(m.rank.length+1)+' coins · '+YL(m.years))}
+  const parts=[];for(const tf of Object.keys(TFN).filter(t=>!TFN[t][4])){const m=await kvGet(TFN[tf][1]);if(m)parts.push(TFN[tf][2]+' ✓ '+(m.rank.length+1)+' coins · '+YL(m.years))}
   $('dlSaved').textContent=parts.length?'Saved on this device: '+parts.join(' | '):'';
 }
 async function refreshStatus(){
   xRefresh();savedLine();
-  const meta=await kvGet(MK()),el=$('dataStatus'),b=await kvGet(PFX()+'BTCUSDT');$('dataTitle').textContent='Data · '+TFN[TF()][2]+' candles';
-  if(!meta||!b){el.textContent='No '+TFN[TF()][2]+' data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
+  const meta=await kvGet(MK()),el=$('dataStatus'),b=await kvGet(PFX()+'BTCUSDT');$('dataTitle').textContent='Data · '+TFN[TF()][2]+' candles'+(TFN[TF()][4]?' (built from '+TFN[SRCTF(TF())][2]+')':'');
+  if(!meta||!b){el.textContent='No '+TFN[SRCTF(TF())][2]+' data yet. Press Download (first time takes a few minutes).';$('btnDl').textContent='Download data';return}
   const last=b&&b.buf?new Date(b.buf[b.buf.length-7]).toISOString().slice(0,16).replace('T',' ')+' UTC':'?';
   el.textContent='Saved: '+(meta.rank.length+1)+' coins · '+meta.years+' years · up to '+last;
   $('btnDl').textContent='Update / change data';
@@ -654,12 +673,12 @@ async function loadSrc(){
   Object.assign(SRC,{spot,ell,rsi});if(spot&&ell&&rsi)SRC.ok=true;return SRC;
 }
 async function loadData(tf){
-  const meta=await kvGet(TFN[tf][1]);if(!meta)throw new Error('No '+TFN[tf][2]+' data. Download it first');
+  const meta=await kvGet(TFN[tf][1]);if(!meta)throw new Error('No '+TFN[SRCTF(tf)][2]+' data. Download it first');
   const N=+$('selMain').value,M=+$('selEx').value,x=await kvGet('x:data'),key=[tf,meta.updated,N,M,x&&x.updated].join('~');
   const [src]=await Promise.all([loadSrc()]);
   const ck=key+'~'+(src.spot&&src.spot.length)+'~'+(src.ell&&src.ell.length)+'~'+(src.rsi&&src.rsi.length);
   if(DC[tf]&&DC[tf].ck===ck)return DC[tf].d;
-  const get=async s=>{const o=await kvGet(TFN[tf][0]+s);return o&&o.buf?{sym:s,buf:o.buf}:null};
+  const D=TFN[tf],get=async s=>{const o=await kvGet(D[0]+s);if(!o||!o.buf)return null;const bf=D[4]?aggBuf(o.buf,NMS[D[4]],D[5],D[6]):o.buf;return bf.length?{sym:s,buf:bf}:null};
   const [btc,main0,ex0]=await Promise.all([get('BTCUSDT'),Promise.all(meta.rank.slice(0,N).map(get)),Promise.all(meta.rank.slice(N,N+M).map(get))]);
   if(!btc)throw new Error('No Bitcoin data ('+TFN[tf][2]+')');
   const main=main0.filter(Boolean),ex=ex0.filter(Boolean);
